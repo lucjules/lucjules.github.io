@@ -3,7 +3,7 @@ COURS ET JEUX
 
 Ouvre "index.html" (double-clic) dans ton navigateur : c'est l'accueil général.
 Il mène à deux espaces : les cours (cours.html) et les jeux (jeux.html).
-Les cours mènent aux 5 matières, et chaque matière a sa propre page d'accueil avec ses chapitres.
+Les cours mènent aux 6 matières, et chaque matière a sa propre page d'accueil avec ses chapitres.
 
 index.html                      accueil général : cours ou jeux
 cours.html                      accueil des cours (recherche, sauvegarde de la progression)
@@ -19,6 +19,8 @@ sql/index.html                  Bases de données : sql-requetes-simples.html, e
 management/index.html           Management : introduction.html, chapitre1.html
 maths/index.html                Mathématiques : logique (4 chapitres), arithmetique (7), recurrence (2), second-degre (3), revision
                                 (le contenu est dans maths/cours-*.js, l'application dans maths/app.js)
+outils-fondamentaux/index.html  Outils fondamentaux (R1.07) : systemes, matrices, inversion, revision (le contenu est dans outils-fondamentaux/cours-*.js,
+                                l'application est celle des maths : maths/app.js)
 assets/                         styles (un style de base + un style par matière), icône
 assets/fonts/                   polices (hébergées dans le dossier, aucune connexion nécessaire)
 sw.js, manifest.webmanifest     application installable et disponible hors ligne (site en ligne)

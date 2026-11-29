@@ -5,9 +5,28 @@
 (function () {
 'use strict';
 
+/* ---------- réglages de la matière ----------
+   Par défaut : le cours de maths discrètes. Une autre matière construite sur le même moteur (voir outils-fondamentaux/)
+   définit avant ce fichier  var MATIERE = { dir, key, parts, pages, … }  pour remplacer ces valeurs. */
+const CFG = Object.assign({
+  dir: 'maths', key: 'mdb1-v2', mark: '∀∃', court: 'Maths', hubNom: 'Mathématiques', eyebrow: 'Mathématiques discrètes',
+  parts: ['logique', 'arith', 'recurrence', 'second', 'revision'],
+  pages: [['logique.html', 'Logique'], ['arithmetique.html', 'Arithmétique dans ℤ'], ['recurrence.html', 'Récurrence et suites'], ['second-degre.html', 'Second degré'], ['revision.html', 'Révisions et interro']],
+  pagesTitre: 'Les cours de maths',
+  plan: [
+    ['Jour 1', 'Logique : propositions, connecteurs, tables de vérité', 'Chapitres 1 et 2', 'QCM Logique'],
+    ['Jour 2', 'Logique : implication, circuits', 'Chapitres 3 et 4', 'Cartes Logique'],
+    ['Jour 3', 'Arithmétique : division, premiers, PGCD', 'Chapitres 1 à 3', 'QCM Arithmétique'],
+    ['Jour 4', 'Arithmétique : Euclide, Bézout, Gauss', 'Chapitres 4 et 5', 'Exercices diophantiens'],
+    ['Jour 5', 'Arithmétique : congruences, restes chinois', 'Chapitres 6 et 7', 'Cartes Arithmétique'],
+    ['Jour 6', 'Récurrence et second degré', 'Compléments', 'QCM mélangé'],
+    ['Jour 7', 'Interro blanche et révision des erreurs', 'Page « Révisions »', 'Refaire les QCM ratés']
+  ]
+}, window.MATIERE || {});
+
 /* ---------- données de la page ---------- */
 const TOUT = CH === 'all';
-const PARTS = (TOUT ? ['logique', 'arith', 'recurrence', 'second', 'revision'] : [CH]).map(k => COURS[k]).filter(Boolean);
+const PARTS = (TOUT ? CFG.parts : [CH]).map(k => COURS[k]).filter(Boolean);
 const PAGE = TOUT ? COURS.revision : COURS[CH];
 const CHAPS = [];
 PARTS.forEach(p => p.chapitres.forEach((c, i) => {
@@ -33,9 +52,9 @@ if (!TOOLS_ON.length) VIEWS.splice(VIEWS.indexOf('outils'), 1);
 /* ---------- sauvegarde ---------- */
 let store = { qcm: {}, cards: {}, theme: null, notes: [], plan: {}, read: {}, quiz: {}, done: {}, last: null, fiche: null };
 try { const ct = localStorage.getItem('cours-theme'); if (ct) store.theme = ct; } catch (e) {}
-try { const s = localStorage.getItem('mdb1-v2'); if (s) { const o = JSON.parse(s); if (o && typeof o === 'object') store = Object.assign(store, o); } } catch (e) {}
+try { const s = localStorage.getItem(CFG.key); if (s) { const o = JSON.parse(s); if (o && typeof o === 'object') store = Object.assign(store, o); } } catch (e) {}
 ['qcm', 'cards', 'read', 'quiz', 'done'].forEach(k => { if (!store[k] || typeof store[k] !== 'object') store[k] = {}; });
-function save() { try { localStorage.setItem('mdb1-v2', JSON.stringify(store)); } catch (e) {} hubSave(); }
+function save() { try { localStorage.setItem(CFG.key, JSON.stringify(store)); } catch (e) {} hubSave(); }
 function chSteps(c) {
   const q = c.quiz.length ? 1 : 0;
   const d = (store.read[c.id] ? 1 : 0) + (q && store.quiz[c.id] && store.quiz[c.id].best >= QUIZ_OK ? 1 : 0) + c.exos.filter(x => store.done[x.id]).length;
@@ -46,7 +65,7 @@ function hubSave() {
     let v;
     if (TOUT) { const b = (store.qcm.all && store.qcm.all.best) || 0; v = { done: b, total: 100, text: store.qcm.all ? 'Meilleure interro blanche : ' + b + ' %' : 'Pas encore commencé' }; }
     else { let d = 0, t = 0; OWN.forEach(c => { const s = chSteps(c); d += s.done; t += s.total; }); v = { done: d, total: t, unit: 'étapes validées' }; }
-    localStorage.setItem('hub:maths/' + HUBID, JSON.stringify(v));
+    localStorage.setItem('hub:' + CFG.dir + '/' + HUBID, JSON.stringify(v));
   } catch (e) {}
 }
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
@@ -63,15 +82,15 @@ function squelette() {
   nav.push('<span class="nav-g">S’entraîner</span>', lien('qcm', '?', 'QCM'), lien('cartes', '↻', 'Cartes mémoire'), lien('exos', '✓', 'Exercices corrigés'));
   if (TOOLS_ON.length) nav.push(lien('outils', 'ƒ', 'Calculateurs'));
   nav.push('<span class="nav-g">Réviser</span>', lien('memo', '★', 'Mémo : l’essentiel'), lien('notes', '✎', 'Notes et plan'));
-  const pages = [['logique.html', 'Logique'], ['arithmetique.html', 'Arithmétique dans ℤ'], ['recurrence.html', 'Récurrence et suites'], ['second-degre.html', 'Second degré'], ['revision.html', 'Révisions et interro']];
+  const pages = CFG.pages;
   const cur = location.pathname.split('/').pop();
   $('#app').innerHTML =
     '<div class="readbar" id="readbar"></div><div class="app"><aside class="side">' +
-    '<div class="toprow"><a class="homebtn" href="index.html" aria-label="Retour au hub Mathématiques" title="Retour au hub Mathématiques">⌂</a>' +
-    '<a class="brand" href="#accueil" data-view="accueil"><span class="brand-mark">∀∃</span><span><b>Maths · ' + esc(PAGE.nom) + '</b><small>BUT1 Informatique · IUT de Bordeaux</small></span></a>' +
+    '<div class="toprow"><a class="homebtn" href="index.html" aria-label="Retour au hub ' + esc(CFG.hubNom) + '" title="Retour au hub ' + esc(CFG.hubNom) + '">⌂</a>' +
+    '<a class="brand" href="#accueil" data-view="accueil"><span class="brand-mark">' + CFG.mark + '</span><span><b>' + CFG.court + ' · ' + esc(PAGE.nom) + '</b><small>BUT1 Informatique · IUT de Bordeaux</small></span></a>' +
     '<button class="ghost mob-theme" id="themeBtn2" type="button" aria-label="Changer de thème">◐</button></div>' +
     '<nav class="nav" id="nav" aria-label="Sections">' + nav.join('') + '</nav>' +
-    '<div class="side-foot"><div class="chlinks"><b>Les cours de maths</b>' + pages.map(p => '<a href="' + p[0] + '"' + (p[0] === cur ? ' aria-current="page"' : '') + '>' + p[1] + '</a>').join('') + '</div>' +
+    '<div class="side-foot"><div class="chlinks"><b>' + esc(CFG.pagesTitre) + '</b>' + pages.map(p => '<a href="' + p[0] + '"' + (p[0] === cur ? ' aria-current="page"' : '') + '>' + p[1] + '</a>').join('') + '</div>' +
     '<button class="ghost" id="themeBtn" type="button">Thème : automatique</button><span>Ta progression est gardée dans ce navigateur.</span></div></aside>' +
     '<main class="main" id="main">' + VIEWS.map(v => '<section class="view" id="v-' + v + '" hidden></section>').join('') + '</main></div>';
 }
@@ -171,7 +190,7 @@ function renderHome() {
   let pieges = []; PARTS.forEach(p => { pieges = pieges.concat(p.pieges || []); });
   const autres = TOUT ? '<h3 class="sec2">Revoir un cours</h3><div class="actions">' + COURS_PAGES().map(p => '<a class="act" href="' + p.page + '" style="text-decoration:none;color:inherit"><b>' + esc(p.nom) + '</b><span>' + p.chapitres.length + ' chapitre' + (p.chapitres.length > 1 ? 's' : '') + ' · ' + esc(p.titre) + '</span></a>').join('') + '</div>' : '';
   $('#v-accueil').innerHTML =
-    '<div class="hero"><span class="eyebrow">Mathématiques discrètes · ' + esc(PAGE.partie) + '</span><h1>' + R(PAGE.hero) + '</h1><p class="lead">' + R(PAGE.lead) + '</p>' +
+    '<div class="hero"><span class="eyebrow">' + esc(CFG.eyebrow) + ' · ' + esc(PAGE.partie) + '</span><h1>' + R(PAGE.hero) + '</h1><p class="lead">' + R(PAGE.lead) + '</p>' +
     '<div class="hero-meta"><span class="pill">📚 ' + nb(OWN.length, 'chapitre') + '</span><span class="pill">📝 ' + nb(EXOS.length, 'exercice') + ' corrigés</span><span class="pill">❓ ' + nb(QCM.length, 'question') + '</span><span class="pill">🗂 ' + nb(CARDS.length, 'carte') + '</span></div>' +
     '<div class="cta">' + (TOUT ? '<button type="button" class="btn" data-go="exam">Interro blanche (15 questions)</button><button type="button" class="btn sec" data-go="' + first.id + '">' + (started ? 'Reprendre : ' : 'Commencer : ') + R(first.court || first.titre) + '</button>'
       : '<button type="button" class="btn" data-go="' + first.id + '">' + (started ? 'Reprendre au chapitre ' + (first.idx + 1) : 'Commencer le chapitre 1') + '</button><button type="button" class="btn sec" data-go="exam">Interro blanche</button>') + '</div></div>' +
@@ -185,7 +204,7 @@ function renderHome() {
     '<h3 class="sec2">Ta progression</h3><div class="stats">' + st + '</div>' +
     (pieges.length ? '<h3 class="sec2">' + (pieges.length > 1 ? pieges.length + ' pièges classiques' : 'Piège classique') + '</h3><div class="pieges">' + pieges.map(p => '<div class="piege"><b>' + R(p[0]) + '</b>' + R(p[1]) + '</div>').join('') + '</div>' : '');
 }
-function COURS_PAGES() { return ['logique', 'arith', 'recurrence', 'second'].map(k => COURS[k]).filter(Boolean); }
+function COURS_PAGES() { return CFG.parts.filter(k => k !== 'revision').map(k => COURS[k]).filter(Boolean); }
 
 /* ---------- chapitre ---------- */
 function renderChapter(c) {
@@ -469,15 +488,7 @@ function renderMemo() {
 }
 
 /* ---------- notes et plan de révision ---------- */
-const PLAN = [
-  ['Jour 1', 'Logique : propositions, connecteurs, tables de vérité', 'Chapitres 1 et 2', 'QCM Logique'],
-  ['Jour 2', 'Logique : implication, circuits', 'Chapitres 3 et 4', 'Cartes Logique'],
-  ['Jour 3', 'Arithmétique : division, premiers, PGCD', 'Chapitres 1 à 3', 'QCM Arithmétique'],
-  ['Jour 4', 'Arithmétique : Euclide, Bézout, Gauss', 'Chapitres 4 et 5', 'Exercices diophantiens'],
-  ['Jour 5', 'Arithmétique : congruences, restes chinois', 'Chapitres 6 et 7', 'Cartes Arithmétique'],
-  ['Jour 6', 'Récurrence et second degré', 'Compléments', 'QCM mélangé'],
-  ['Jour 7', 'Interro blanche et révision des erreurs', 'Page « Révisions »', 'Refaire les QCM ratés']
-];
+const PLAN = CFG.plan;
 function renderNotes() {
   const el = $('#v-notes'), notes = store.notes || [];
   const totalCards = CARDS.length, doneCards = CARDS.filter(c => store.cards[c.f] === 'known').length, nd = EXOS.filter(x => store.done[x.id]).length;
