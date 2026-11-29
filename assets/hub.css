@@ -91,3 +91,7 @@ html[data-theme="light"] .s-jeux{--accent:#306230;--accent-soft:#e6f0d0;--accent
 
 /* Liste des chapitres dans une carte de matière */
 .chl{margin:.3em 0;padding-left:1.4em;font-size:.88rem;color:var(--ink2)}.chl li{margin:.1em 0}.comptes{font-size:.8rem;margin:.2em 0}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]) .s-outils{--accent:#5fd0e8;--accent-soft:#10303a;--accent-ink:#06161b}}
+html[data-theme="dark"] .s-outils{--accent:#5fd0e8;--accent-soft:#10303a;--accent-ink:#06161b}
+html[data-theme="light"] .s-outils{--accent:#0e7490;--accent-soft:#d9f1f7;--accent-ink:#fff}
+.s-outils{--accent:#0e7490;--accent-soft:#d9f1f7;--accent-ink:#fff}

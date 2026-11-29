@@ -3,7 +3,7 @@
    essayé d'abord (pour avoir la dernière version) et le cache sert de secours.
    VERSION et FICHIERS sont générés par outils/construire.js : ne pas les modifier à la main. */
 // <généré>
-const VERSION = 'bf201e2c18';
+const VERSION = '9ff1f0a5bb';
 const FICHIERS = [
   './',
   '404.html',
@@ -104,6 +104,17 @@ const FICHIERS = [
   'maths/recurrence.html',
   'maths/revision.html',
   'maths/second-degre.html',
+  'outils-fondamentaux/cours-inversion.js',
+  'outils-fondamentaux/cours-matrices.js',
+  'outils-fondamentaux/cours-synthese.js',
+  'outils-fondamentaux/cours-systemes.js',
+  'outils-fondamentaux/index.html',
+  'outils-fondamentaux/inversion.html',
+  'outils-fondamentaux/matiere.js',
+  'outils-fondamentaux/matrices.html',
+  'outils-fondamentaux/outils-algebre.js',
+  'outils-fondamentaux/revision.html',
+  'outils-fondamentaux/systemes.html',
   'sql/acsi-mcd.html',
   'sql/exercices-requetes.html',
   'sql/exercices-requetes.js',

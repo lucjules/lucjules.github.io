@@ -20,6 +20,7 @@ Mon site, en deux espaces choisis depuis l'accueil (`index.html`) :
 | [Bases de données](sql/index.html) (R1.05 · SQL) | Modèle relationnel et requêtes simples, 1 bis : exercices de requêtes simples, ACSI : le modèle conceptuel des données (MCD) |
 | [Management](management/index.html) (R1.08) | Introduction à la gestion, Stratégie |
 | [Mathématiques](maths/index.html) (maths discrètes) | **Logique** (4 chapitres : propositions et quantificateurs, algèbre de Boole, implication et contraposée, circuits et additionneurs), **Arithmétique dans ℤ** (7 chapitres : division euclidienne, premiers, PGCD et PPCM, Euclide et Bézout, diophantien, congruences, restes chinois), **Récurrence et suites**, **Second degré**, **Révisions** (méthodes, TD de synthèse, sujet d'interro). Chaque chapitre : objectifs, leçon avec définitions, méthodes et démonstrations, démos interactives (crible, horloge, circuits, calculateurs), « À retenir », auto-test, exercices avec indice, méthode et correction détaillée |
+| [Outils fondamentaux](outils-fondamentaux/index.html) (R1.07 · algèbre linéaire) | **Systèmes linéaires** (4 chapitres, TD 1 à 3 : droites et plans, substitution et combinaisons, variables libres, échelonnés, pivot de Gauss, systèmes à paramètres), **Calcul matriciel** (4 chapitres, TD 4 et 5 : types de matrices, produit et ses pièges, factorielles et binôme de Newton, puissances par récurrence et matrices nilpotentes), **Inversion de matrices** (4 chapitres, TD 6 et 7 : inverse et formule 2 × 2, polynôme annulateur, Gauss-Jordan, résolution de AX = B), **Synthèse et DS** (TD 8 : méthodes-types, exercices de DS, sujet d'interro chronométré). Même fonctionnement que les maths : objectifs, leçon, démos, auto-test, exercices avec indice, méthode et correction détaillée, calculateurs exacts (fractions) qui montrent les étapes |
 
 ## Fonctionnement
 
@@ -58,7 +59,11 @@ maths/*.html           une page par partie (logique, arithmetique, recurrence, s
 maths/cours-*.js       le CONTENU des chapitres, un fichier par partie (voir « Ajouter ou modifier un chapitre de maths »)
 maths/lib.js           outils d'écriture du cours : formules ($x^2$), boîtes (définition, théorème, méthode…), tableaux, « À toi », démos
 maths/outils.js        calculateurs et démos interactives (table de vérité, additionneurs, crible, horloge, PGCD, congruences, second degré…)
-maths/app.js           l'application : parcours, chapitres, auto-tests, exercices, QCM, cartes, mémo, notes (la progression est dans le navigateur)
+maths/app.js           l'application (réglable par `window.MATIERE` : voir `outils-fondamentaux/matiere.js`) : parcours, chapitres, auto-tests, exercices, QCM, cartes, mémo, notes (la progression est dans le navigateur)
+outils-fondamentaux/*.html  les pages d'Outils fondamentaux (index = accueil ; systemes, matrices, inversion, revision) : mêmes coquilles que les pages de maths
+outils-fondamentaux/cours-*.js  le CONTENU des chapitres d'algèbre linéaire (cours-systemes, cours-matrices, cours-inversion, cours-synthese)
+outils-fondamentaux/outils-algebre.js  calculateurs exacts : pivot de Gauss, produit, puissances, Gauss-Jordan, binôme, droites ; contient aussi le noyau de calcul testé par outils/tester-algebre.js
+outils-fondamentaux/matiere.js  réglages de la matière lus par maths/app.js (dossier, clé de sauvegarde, pages, plan de révision)
 sql/exercices-requetes.js   bases et exercices du chapitre 1 bis (voir « Ajouter un exercice SQL »)
 assets/sql-moteur.js   moteur SQL commun aux pages de la matière Bases de données
 assets/common.js       code commun à toutes les pages (thème, QCM, hors ligne)
@@ -72,7 +77,8 @@ outils/construire.js   régénère l'index de recherche et la liste hors ligne
 outils/tester-voie-libre.js   tests du jeu Voie libre (parcours franchissable, mécanismes, progression, rendu 3D)
 outils/tester-exercices-sql.js  vérifie les bases et les exercices du chapitre 1 bis
 outils/tester-systeme.js      vérifie le cours Intro système : chaque exercice (sa solution passe dans le terminal simulé), le terminal lui-même, chaque page dans un navigateur
-outils/tester-maths.js        vérifie le cours de maths : chaque chapitre, démo et mini-exercice, formules, exercices, QCM et cartes
+outils/tester-maths.js        vérifie le cours de maths et celui d'Outils fondamentaux : chaque chapitre, démo et mini-exercice, formules, exercices, QCM et cartes
+outils/tester-algebre.js      vérifie le noyau de calcul exact d'Outils fondamentaux et les résultats donnés dans les corrections des TD 1 à 8 (sans navigateur)
 outils/filon-infini/         sources de Filon Infini : moteur, interface, générateur d'arbres calibré par simulation (gen.js) et build.js
 outils/tester-mine-clic.js    tests du jeu Mine Clic (clics, achats, Max, capacités, missions, coffres, dimensions, renaissance, pouvoirs, sauvegarde, téléphone)
 outils/simuler-mine-clic.js   simulateur d'économie de Mine Clic : mesure la durée d'une partie complète d'un joueur « glouton » (et compare deux versions du jeu)
@@ -103,6 +109,10 @@ Le contenu des maths est dans `maths/cours-<partie>.js` (logique, arith, recurre
 Dans le texte : `$x^2 + 1$` (formule dans une phrase), `$$ … $$` (formule en bloc, `;; commentaire` en fin de ligne), `frac{a}{b}`, `sqrt{n}`, `x_{n+1}`, `\\{ \\}` pour des accolades ; boîtes `bDef`, `bProp`, `bThm`, `bMeth`, `bEx`, `bRem`, `bTrap`, `bAlgo`, `bProof` ; tableaux `tt(...)`, étapes `steps([...])`, systèmes `sys([...])` ; mini-exercice vérifié sur place `quick('Question', 'réponse', 'explication')` ; outil intégré `demo('pgcd', { pgA: '8820', pgB: '3150' })` (outils : `tv`, `adder`, `demi`, `complet`, `circf`, `div`, `fact`, `sieve`, `pgcd`, `dio`, `clock`, `cong`, `quad`, `timer`). Les détails sont en tête de `maths/lib.js`.
 
 Pour ajouter un chapitre à une page existante, l'ajouter à la liste `chapitres` du bon fichier, puis mettre à jour la carte de la partie dans `maths/index.html` (liste des chapitres). `node outils/tester-maths.js` vérifie le résultat ; la GitHub Action régénère la recherche et la liste hors ligne.
+
+## Ajouter ou modifier un chapitre d'Outils fondamentaux
+
+Même principe que pour les maths (`maths/lib.js` et `maths/app.js` sont partagés) : le contenu est dans `outils-fondamentaux/cours-<partie>.js` (systemes, matrices, inversion, synthese), la page de la partie dans `outils-fondamentaux/<partie>.html`, les réglages dans `outils-fondamentaux/matiere.js`. En plus de la syntaxe des maths, les formules acceptent des **matrices** `mat{1,2;3,4}` (lignes séparées par `;`, cellules par `,`, `|` pour le trait d'une matrice augmentée), des **coefficients binomiaux** `binom{n}{k}`, et `ls([[ 'x', '+ 2y', '= 3' ], …], ['(L_1)', …])` écrit un système linéaire aligné. Les démos `gauss`, `prod`, `puiss`, `inv`, `binom`, `droites` et `param` s'insèrent avec `demo('gauss', { gsSys: 'x + y = 1\nx - y = 3' })`. `node outils/tester-algebre.js` contrôle les calculs ; ajoute-y le résultat de tout nouvel exercice numérique.
 
 ## Le cours Intro système
 

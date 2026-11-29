@@ -14,7 +14,7 @@
 (function (G) {
   'use strict';
 
-  var MOTS_DROITS = { PGCD: 1, PPCM: 1, mod: 1, min: 1, max: 1, div: 1, ent: 1, vrai: 1, faux: 1, NAND: 1, NOR: 1, XOR: 1, ET: 1, OU: 1, NON: 1, in: 1, out: 1, card: 1, sin: 1, cos: 1, ln: 1, exp: 1, Re: 1, ssi: 1 };
+  var MOTS_DROITS = { PGCD: 1, PPCM: 1, mod: 1, min: 1, max: 1, div: 1, ent: 1, vrai: 1, faux: 1, NAND: 1, NOR: 1, XOR: 1, ET: 1, OU: 1, NON: 1, in: 1, out: 1, card: 1, sin: 1, cos: 1, ln: 1, exp: 1, Re: 1, ssi: 1, diag: 1, det: 1, tr: 1, rg: 1, GL: 1, Id: 1, ker: 1 };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
 
   /* ---------- formules ---------- */
@@ -43,10 +43,12 @@
       if (c === '_') { i++; out += '<sub>' + argument() + '</sub>'; continue; }
       if (c === '{') { out += mj(groupe()); continue; }
       if (c === '\\' && (s[i + 1] === '{' || s[i + 1] === '}')) { out += s[i + 1]; i += 2; continue; }   // \{ et \} : accolades affichées
-      m = /^(frac|sqrt|text|bar)\{/.exec(s.slice(i));
+      m = /^(frac|sqrt|text|bar|mat|binom)\{/.exec(s.slice(i));
       if (m) {
         i += m[1].length;
-        if (m[1] === 'frac') { var a = groupe(), b = groupe(); out += '<span class="fr"><span class="nu">' + mj(a) + '</span><span class="de">' + mj(b) + '</span></span>'; }
+        if (m[1] === 'mat') out += matrice(groupe());
+        else if (m[1] === 'binom') { var n1 = groupe(), k1 = groupe(); out += '<span class="bn"><span class="bnb">(</span><span class="bnc"><span>' + mj(n1) + '</span><span>' + mj(k1) + '</span></span><span class="bnb">)</span></span>'; }
+        else if (m[1] === 'frac') { var a = groupe(), b = groupe(); out += '<span class="fr"><span class="nu">' + mj(a) + '</span><span class="de">' + mj(b) + '</span></span>'; }
         else if (m[1] === 'sqrt') { out += '<span class="rad">√<span class="rv">' + mj(groupe()) + '</span></span>'; }
         else if (m[1] === 'bar') out += '<span class="ov">' + mj(groupe()) + '</span>';
         else out += '<span class="up">' + esc(groupe()) + '</span>';
@@ -62,6 +64,27 @@
       out += c === '-' ? '−' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : c === '&' ? '&amp;' : c;
     }
     return out;
+  }
+
+  // mat{1, 2 | 3 ; 4, 5 | 6} : matrice (lignes séparées par « ; », cellules par « , », « | » = trait vertical, utile pour (A | B))
+  function matrice(src) {
+    var lignes = [], cur = [], cell = '', d = 0, rule = false, k;
+    function fin(sepRule) { cur.push({ t: cell.trim(), rule: false }); cell = ''; if (sepRule) cur[cur.length - 1].rule = true; }
+    for (k = 0; k < src.length; k++) {
+      var c = src[k];
+      if (c === '\\') { cell += c + (src[k + 1] || ''); k++; continue; }
+      if (c === '{') d++; else if (c === '}') d--;
+      if (!d && c === ',') fin(false);
+      else if (!d && c === '|') fin(true);
+      else if (!d && c === ';') { fin(false); lignes.push(cur); cur = []; }
+      else cell += c;
+    }
+    if (cell.trim() !== '' || cur.length) { fin(false); lignes.push(cur); }
+    var nc = lignes.reduce(function (m, l) { return Math.max(m, l.length); }, 0);
+    // grille CSS (et non un <table>, qui ferait fermer le paragraphe par le navigateur quand la matrice est dans une phrase)
+    return '<span class="mt"><span class="mtg" style="grid-template-columns:repeat(' + nc + ',auto)">' + lignes.map(function (l) {
+      return l.map(function (x) { return '<span' + (x.rule ? ' class="rl"' : '') + '>' + mj(x.t) + '</span>'; }).join('');
+    }).join('') + '</span></span>';
   }
 
   // Typographie française : espace insécable avant : ; ! ? » et après « (sans toucher aux balises)
@@ -120,6 +143,12 @@
   };
   // sys(['x ≡ 2 (3)', 'x ≡ 3 (5)']) : système d'équations ou de congruences, avec accolade
   G.sys = function (l) { return '<div class="sys"><div class="sysr">' + l.map(function (x) { return '<div>' + R('$' + x + '$') + '</div>'; }).join('') + '</div></div>'; };
+  // ls([['x', '+ 2y', '+ z', '= 4'], ['x', '+ y', '- z', '= 3']], ['L_1', 'L_2']) : système linéaire aligné, avec accolade et étiquettes de lignes
+  G.ls = function (rows, labs) {
+    return '<div class="sys lsys"><table class="lst"><tbody>' + rows.map(function (r, i) {
+      return '<tr>' + r.map(function (c) { return '<td>' + mj(String(c)) + '</td>'; }).join('') + (labs ? '<td class="lab">' + mj(labs[i] || '') + '</td>' : '') + '</tr>';
+    }).join('') + '</tbody></table></div>';
+  };
   G.steps = function (l) { return '<ol class="steps">' + l.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>'; };
 
   /* ---------- « À toi » : mini-exercice avec réponse courte vérifiée sur place ----------

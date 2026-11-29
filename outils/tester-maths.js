@@ -1,6 +1,6 @@
-/* Vérifie le cours de maths (maths/*.html), lancé par la GitHub Action :
+/* Vérifie le cours de maths (maths/*.html) et celui d'Outils fondamentaux (outils-fondamentaux/*.html), lancé par la GitHub Action :
      node outils/tester-maths.js        (depuis la racine du site ; Playwright et Chromium nécessaires)
-   Pour chaque page (logique, arithmétique, récurrence, second degré, révisions), dans un navigateur :
+   Pour chaque page (maths : logique, arithmétique, récurrence, second degré, révisions ; outils fondamentaux : systèmes, matrices, inversion, synthèse), dans un navigateur :
    - aucune erreur JavaScript ;
    - chaque chapitre s'affiche, avec toutes ses parties, sans formule mal écrite (reste de « $ », « frac{ »…) ;
    - chaque démo interactive se monte ;
@@ -11,7 +11,8 @@
 const { chromium } = require('playwright');
 const path = require('path');
 const RACINE = path.resolve(__dirname, '..');
-const PAGES = ['logique', 'arithmetique', 'recurrence', 'second-degre', 'revision'];
+const PAGES = ['maths/logique', 'maths/arithmetique', 'maths/recurrence', 'maths/second-degre', 'maths/revision',
+  'outils-fondamentaux/systemes', 'outils-fondamentaux/matrices', 'outils-fondamentaux/inversion', 'outils-fondamentaux/revision'];
 
 (async () => {
   const navigateur = await chromium.launch();
@@ -22,7 +23,7 @@ const PAGES = ['logique', 'arithmetique', 'recurrence', 'second-degre', 'revisio
     const erreurs = [];
     page.on('pageerror', e => erreurs.push('erreur JavaScript : ' + String(e).slice(0, 200)));
     page.on('console', m => { if (m.type() === 'error') erreurs.push('console : ' + m.text().slice(0, 200)); });
-    await page.goto('file://' + path.join(RACINE, 'maths', pg + '.html'));
+    await page.goto('file://' + path.join(RACINE, pg + '.html'));
     await page.waitForTimeout(400);
     const r = await page.evaluate(() => {
       const M = window.MATHS, pb = [], suspect = (txt, ou) => {
@@ -79,7 +80,7 @@ const PAGES = ['logique', 'arithmetique', 'recurrence', 'second-degre', 'revisio
     await page.close();
   }
   // Une même carte ou question ne doit pas figurer dans deux chapitres (la page « révisions » les rassemble toutes)
-  const reps = Object.entries(cartes).filter(([, v]) => v.filter(p => p !== 'revision').length > 1);
+  const reps = Object.entries(cartes).filter(([, v]) => v.filter(p => !/\/revision$/.test(p)).length > 1);
   reps.slice(0, 10).forEach(([f, v]) => console.log('  ✗ carte présente dans plusieurs pages : ' + f + ' (' + v.join(', ') + ')'));
   echecs += reps.length;
   await navigateur.close();

@@ -413,3 +413,26 @@ section.sec h3{margin:24px 0 8px;font-size:18px}
   .box,.piege,.xo,.eq,table,figure,.qz,.retenir,.try{break-inside:avoid}
   .xhelp[hidden],.xhelp[data-for="sol"][hidden]{display:block!important}
 }
+
+/* ===== Matrices, systèmes alignés, coefficients binomiaux (cours d'algèbre) ===== */
+.mt{display:inline-block;vertical-align:middle;position:relative;padding:0 .5em;margin:0 .15em}
+.mt::before,.mt::after{content:"";position:absolute;top:1px;bottom:1px;width:.34em;border:1.6px solid currentColor}
+.mt::before{left:0;border-right:0;border-radius:3px 0 0 3px}
+.mt::after{right:0;border-left:0;border-radius:0 3px 3px 0}
+.mtg{display:inline-grid;vertical-align:middle;margin:3px 0}
+.mtg>span{padding:.12em .55em;text-align:center;white-space:nowrap;min-width:1.2em}
+.mtg>span.rl{border-right:1.4px solid currentColor}
+.bn{display:inline-flex;align-items:center;vertical-align:middle;margin:0 .1em}
+.bnb{font-size:2em;font-weight:200;line-height:1;transform:scaleY(1.15)}
+.bnc{display:inline-flex;flex-direction:column;text-align:center;line-height:1.15;font-size:.9em}
+.lsys{justify-content:center}
+table.lst{border-collapse:separate;border-spacing:0;border-left:3px solid currentColor;border-radius:14px 0 0 14px;padding-left:12px;font-family:var(--f-math);font-size:1.1em}
+table.lst td{padding:2px 6px;text-align:left;white-space:nowrap}
+table.lst td.lab{font:italic 13px var(--f-body);color:var(--ink-2);padding-left:18px}
+.mgrid{display:inline-grid;gap:6px;align-items:center}
+.mgrid input{width:4.2em;text-align:center;padding:7px 4px}
+.gstep{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0;background:var(--surface)}
+.gstep h5{margin:0 0 6px;font:600 14px var(--f-body);color:var(--ink-2)}
+.gstep .op{font-family:var(--f-math);color:var(--brand);font-weight:600}
+.gstep.cur{border-color:var(--brand)}
+.gok{color:var(--ok);font-weight:600}
