@@ -3,16 +3,18 @@
    essayé d'abord (pour avoir la dernière version) et le cache sert de secours.
    VERSION et FICHIERS sont générés par outils/construire.js : ne pas les modifier à la main. */
 // <généré>
-const VERSION = '9ff1f0a5bb';
+const VERSION = '88136827a3';
 const FICHIERS = [
   './',
   '404.html',
   'algo/cycle1.html',
   'algo/cycle2.html',
   'algo/cycle3.html',
+  'algo/cycle4.html',
   'algo/index.html',
   'algo/ressources-cycle3/Cycle3.zip',
   'algo/ressources-cycle3/analyseTableaux.zip',
+  'algo/ressources-cycle4/Statuettes.zip',
   'assets/algo.css',
   'assets/apple-touch-icon.png',
   'assets/base.css',

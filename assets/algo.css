@@ -65,3 +65,44 @@
 .jf-kind,.jf-tabs{margin:.6em 0}
 .jf-kind .tab,.jf-tabs .tab{color:var(--ink2);border:2px solid var(--line);background:var(--paper)}
 .jf-kind .tab[aria-selected="true"],.jf-tabs .tab[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+/* Cycle 4 : recherche et tri (visualiseur pas à pas, banc d'essai, fichiers écrits) */
+.vz-kinds,.bn-modes{flex-wrap:wrap;margin:.8em 0 1em}
+.vz-kinds .tab,.bn-modes .tab{color:var(--ink2);border:2px solid var(--line);background:var(--paper)}
+.vz-kinds .tab[aria-selected="true"],.bn-modes .tab[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.visu .vz-edit{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin-bottom:10px}
+.visu .vz-edit label,.bench .bn-form label{display:flex;flex-direction:column;gap:3px;font:600 .8rem var(--f-body);color:var(--ink2)}
+.visu .vz-tab{width:min(26em,100%)}
+.visu .vz-val{width:6em}
+.vz-stage{overflow-x:auto;padding:2px 2px 6px}
+.vz-arr{margin:.4em 0;overflow:visible}
+.vz-arr .arr-cell{transition:background .15s,border-color .15s,opacity .15s}
+.vz-arr .arr-cell.vz-cmp{background:var(--warn-soft);border-color:var(--warn);position:relative;z-index:1}
+.vz-arr .arr-cell.vz-found{background:var(--ok-soft);border-color:var(--ok);color:var(--ok);position:relative;z-index:1}
+.vz-arr .arr-cell.vz-min{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);position:relative;z-index:1}
+.vz-arr .arr-cell.vz-sorted{background:var(--ok-soft);color:var(--ok)}
+.vz-arr .arr-cell.vz-out{opacity:.3}
+.arr-ptr{flex:0 0 auto;min-width:2.8em;margin-left:-1.5px;padding:0 .2em;text-align:center;font:700 .78rem var(--f-mono);color:var(--accent);min-height:1.3em;white-space:nowrap}
+.vz-msg{min-height:3em;margin:.4em 0 .2em}
+.vz-count{margin:.2em 0;font:600 .85rem var(--f-mono);color:var(--ink2)}
+.bench .bn-form{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}
+.bench .bn-f{width:9.5em}
+.bn-text{width:100%;box-sizing:border-box;font:.85rem var(--f-mono);padding:8px 10px;border:2px solid var(--ink);border-radius:var(--r);background:var(--paper);color:var(--ink);resize:vertical}
+.bn-bar{display:flex;flex-wrap:wrap;gap:8px;margin:.6em 0}
+.bn-msg{margin:.6em 0 0;color:var(--ink2);min-height:1.4em}
+.bn-out{margin-top:.6em}
+.chart{overflow-x:auto;background:#fff;border:1.5px solid var(--line);border-radius:var(--r);padding:6px}
+.chart-svg{display:block;max-width:100%;height:auto;margin:0 auto}
+.bn-actions{display:flex;flex-wrap:wrap;gap:8px;margin:.6em 0}
+.bn-sum{margin:.6em 0}.bn-sum ul{margin:.4em 0 0;padding-left:1.2em}
+.bn-det{margin:.6em 0}.bn-det>summary{cursor:pointer;font-weight:700}
+.files-panel{margin:.8em 0;padding:10px 12px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--paper2)}
+.fp-h{font-weight:700;margin-bottom:6px}
+.fp-file{margin:.3em 0}.fp-file>summary{cursor:pointer}
+.fp-file pre{margin:.4em 0 0;padding:8px 10px;max-height:14em;overflow:auto;border:1.5px solid var(--line);border-radius:6px;background:var(--paper);font:.82rem var(--f-mono)}
+.files-panel .btn{margin-top:8px}
+/* Petits écrans : les noms de fonctions, onglets de fichiers et codes en ligne passent à la ligne au lieu de déborder */
+.fn-card>summary{flex-wrap:wrap;row-gap:4px}
+.fn-name{min-width:0;overflow-wrap:anywhere}
+.jf-tabs{flex-wrap:wrap}
+li code,td code{overflow-wrap:anywhere}
