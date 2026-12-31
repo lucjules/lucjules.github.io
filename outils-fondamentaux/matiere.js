@@ -1,7 +1,7 @@
 /* Réglages de la matière « Outils fondamentaux » (R1.07), lus par maths/app.js : le cours réutilise le moteur des maths
    (leçons, QCM, cartes, exercices corrigés, calculateurs, notes) avec ses propres pages, sa progression et son plan de révision. */
 var MATIERE = {
-  dir: 'outils-fondamentaux', key: 'outils-fond-v1', mark: '∑', court: 'Outils fond.', hubNom: 'Outils fondamentaux', eyebrow: 'Outils fondamentaux · R1.07',
+  dir: 'outils-fondamentaux', accent: { clair: ['#0e7490', '#d9f1f7', '#ffffff'], sombre: ['#5fd0e8', '#10303a', '#06161b'] }, key: 'outils-fond-v1', mark: '∑', court: 'Outils fond.', hubNom: 'Outils fondamentaux', eyebrow: 'Outils fondamentaux · R1.07',
   parts: ['systemes', 'matrices', 'inversion', 'revision'],
   pages: [['systemes.html', 'Systèmes linéaires'], ['matrices.html', 'Calcul matriciel'], ['inversion.html', 'Inversion de matrices'], ['revision.html', 'Synthèse et DS']],
   pagesTitre: 'Les cours d’Outils fondamentaux',

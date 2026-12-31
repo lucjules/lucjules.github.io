@@ -42,7 +42,7 @@ function importer(texte){
   if(!confirm('Importer la sauvegarde du '+dateFr(s.date)+' ?\nLa progression de cet appareil sera remplacée pour tous les chapitres qu\'elle contient.'))return;
   try{cles.forEach(function(k){localStorage.setItem(k,String(s.donnees[k]))})}
   catch(e){message('L\'import a échoué : le navigateur refuse d\'enregistrer les données.',false);return}
-  try{var t=localStorage.getItem('cours-theme');if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme}catch(e){}
+  try{if(window.appliquerTheme)appliquerTheme(etatTheme())}catch(e){}
   $('bk-code').value='';
   if(window.hubProgress)window.hubProgress();
   message('Progression importée ('+cles.length+' élément'+(cles.length>1?'s':'')+').',true);

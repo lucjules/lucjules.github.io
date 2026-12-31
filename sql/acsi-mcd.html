@@ -7,7 +7,7 @@
 <meta name="description" content="ACSI R1.05 : le modèle conceptuel des données (MCD), entités, associations, cardinalités et contraintes d'intégrité, avec exercices corrigés et un atelier de cardinalités.">
 <meta name="color-scheme" content="light dark">
 <link rel="manifest" href="../manifest.webmanifest">
-<meta name="theme-color" content="#1f4fd8">
+<meta name="theme-color" content="#a14b0a">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <link rel="stylesheet" href="../assets/fonts/fonts.css">
@@ -615,7 +615,6 @@ function route() {
   window.updateProgress(); closeDrawer(); window.scrollTo(0, 0); m.focus({ preventScroll: true });
 }
 function closeDrawer() { document.body.classList.remove('drawer-open'); const b = $('#menu-btn'); if (b) b.setAttribute('aria-expanded', 'false'); }
-function setTheme(t) { try { localStorage.setItem('cours-theme', t || ''); } catch (e) { /* indisponible */ } if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }
 
 function act(b) {
   const k = b.dataset.act, sec = b.closest('.ex');
@@ -658,8 +657,7 @@ function init() {
   });
   $('#menu-btn').addEventListener('click', () => { const o = document.body.classList.toggle('drawer-open'); $('#menu-btn').setAttribute('aria-expanded', String(o)); });
   $('#theme-btn').addEventListener('click', () => {
-    const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
-    setTheme(dark ? 'light' : 'dark');
+    cycleTheme();
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
   window.addEventListener('hashchange', route);

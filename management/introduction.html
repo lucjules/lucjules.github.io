@@ -7,7 +7,7 @@
 <meta name="description" content="Introduction à la gestion (R1.08) : l'entreprise, sa valeur ajoutée, la répartition de la richesse, les fonctions de Fayol et les niveaux de gestion.">
 <meta name="color-scheme" content="light dark">
 <link rel="manifest" href="../manifest.webmanifest">
-<meta name="theme-color" content="#1f4fd8">
+<meta name="theme-color" content="#8a1f7a">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <link rel="stylesheet" href="../assets/fonts/fonts.css">
@@ -395,7 +395,6 @@ function route() {
   mountWidgets(m); window.updateProgress(); closeDrawer(); window.scrollTo(0, 0); m.focus({ preventScroll: true });
 }
 function closeDrawer() { document.body.classList.remove('drawer-open'); const b = $('#menu-btn'); if (b) b.setAttribute('aria-expanded', 'false'); }
-function setTheme(t) { try { localStorage.setItem('cours-theme', t || ''); } catch (e) { /* indisponible */ } if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }
 
 function act(b) {
   const k = b.dataset.act, sec = b.closest('.ex'); const id = sec && sec.dataset.ex, def = id && EX[id];
@@ -443,8 +442,7 @@ function init() {
   });
   $('#menu-btn').addEventListener('click', () => { const o = document.body.classList.toggle('drawer-open'); $('#menu-btn').setAttribute('aria-expanded', String(o)); });
   $('#theme-btn').addEventListener('click', () => {
-    const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
-    setTheme(dark ? 'light' : 'dark');
+    cycleTheme();
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
   window.addEventListener('hashchange', route);
