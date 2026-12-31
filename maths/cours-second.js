@@ -2,7 +2,7 @@
 COURS.second = {
 id: 'second', nom: 'Second degré', page: 'second-degre.html', partie: 'Sous-chapitre 1.4', titre: 'Fonctions du second degré',
 hero: 'Le trinôme sous toutes ses coutures : racines, signe, sommet',
-lead: 'Trois chapitres : résoudre une équation du second degré, étudier le signe d’un trinôme et résoudre des inéquations, puis trouver le sommet d’une parabole pour optimiser.',
+lead: 'Trois leçons : résoudre une équation du second degré, étudier le signe d’un trinôme et résoudre des inéquations, puis trouver le sommet d’une parabole pour optimiser.',
 outils: ['quad'],
 pieges: [
   ['Racine double, Δ = 0', 'La parabole touche l’axe en un seul point : $f(x) = a(x - x_0)^2$, qui garde le signe de $a$.'],

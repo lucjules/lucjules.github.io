@@ -2,7 +2,7 @@
 COURS.inversion = {
 id: 'inversion', nom: 'Inversion de matrices', page: 'inversion.html', partie: 'Sous-chapitre 2.3', titre: 'Inverse d’une matrice, Gauss-Jordan et systèmes AX = B',
 hero: 'Diviser… par une matrice : inverse, polynôme annulateur et Gauss-Jordan',
-lead: 'Quatre chapitres : la notion d’inverse et ses règles de calcul, les cas particuliers (diagonale, triangulaire, polynôme annulateur), l’algorithme de Gauss-Jordan pour inverser n’importe quelle matrice, puis la résolution d’un système $AX = B$ avec l’inverse.',
+lead: 'Quatre leçons : la notion d’inverse et ses règles de calcul, les cas particuliers (diagonale, triangulaire, polynôme annulateur), l’algorithme de Gauss-Jordan pour inverser n’importe quelle matrice, puis la résolution d’un système $AX = B$ avec l’inverse.',
 outils: ['inv', 'gauss', 'prod'],
 pieges: [
   ['L’ordre dans (AB)⁻¹', '$(AB)^{-1} = B^{-1}A^{-1}$ : l’ordre s’inverse (on défait d’abord $B$).'],

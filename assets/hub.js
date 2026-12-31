@@ -3,7 +3,7 @@
 (function(){
 document.addEventListener('click',function(e){if(e.target.closest('#theme-btn'))cycleTheme()});
 function prog(){var cards=document.querySelectorAll('[data-prog]');cards.forEach(function(c){var keys=c.dataset.prog.split(','),d=0,t=0,any=false;var opened=0;keys.forEach(function(k){try{var v=localStorage.getItem('hub:'+k);if(v){v=JSON.parse(v);d+=v.done;t+=v.total;any=true;opened++}}catch(e){}});
- var bar=c.querySelector('.hmeter i'),txt=c.querySelector('.hprog');if(any&&t){bar.style.width=Math.round(100*d/t)+'%';var u=' exercices réussis',tx=null;if(keys.length===1){try{var w=JSON.parse(localStorage.getItem('hub:'+keys[0]));if(w.unit)u=' '+w.unit;if(w.text)tx=w.text}catch(e){}}else{try{var w0=JSON.parse(localStorage.getItem('hub:'+keys[0]));if(w0.unit)u=' '+w0.unit}catch(e){}}txt.textContent=tx||(d+' / '+t+u+(opened<keys.length?' (chapitres déjà ouverts)':''))}else{txt.textContent='Pas encore commencé'}})}
+ var bar=c.querySelector('.hmeter i'),txt=c.querySelector('.hprog');if(any&&t){bar.style.width=Math.round(100*d/t)+'%';var u=' exercices réussis',tx=null;if(keys.length===1){try{var w=JSON.parse(localStorage.getItem('hub:'+keys[0]));if(w.unit)u=' '+w.unit;if(w.text)tx=w.text}catch(e){}}else{try{var w0=JSON.parse(localStorage.getItem('hub:'+keys[0]));if(w0.unit)u=' '+w0.unit}catch(e){}}txt.textContent=tx||(d+' / '+t+u+(opened<keys.length?' (parties déjà ouvertes)':''))}else{txt.textContent='Pas encore commencé'}})}
 window.hubProgress=prog;
 // Bouton « Installer l'app » (Chrome, Edge, Android) ; sur iPhone, une astuce pour l'écran d'accueil
 var inst=document.getElementById('install-btn'),astuce=document.getElementById('install-ios'),invite=null;

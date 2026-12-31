@@ -2,7 +2,7 @@
 COURS.matrices = {
 id: 'matrices', nom: 'Calcul matriciel', page: 'matrices.html', partie: 'Sous-chapitre 2.2', titre: 'Matrices, produit, factorielles, binôme et puissances',
 hero: 'Le langage des matrices : produit, pièges, binôme de Newton et puissances',
-lead: 'Quatre chapitres : découvrir les matrices et leurs opérations, maîtriser le produit (et ses pièges), réviser les factorielles et le binôme de Newton, puis calculer des puissances de matrices par récurrence et par le binôme matriciel.',
+lead: 'Quatre leçons : découvrir les matrices et leurs opérations, maîtriser le produit (et ses pièges), réviser les factorielles et le binôme de Newton, puis calculer des puissances de matrices par récurrence et par le binôme matriciel.',
 outils: ['prod', 'puiss', 'binom'],
 pieges: [
   ['Le produit n’est pas commutatif', 'En général $AB ≠ BA$ (et l’un des deux peut même ne pas exister).'],
