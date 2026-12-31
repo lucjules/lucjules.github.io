@@ -42,3 +42,5 @@ Notes
 - Pour ajouter un chapitre plus tard : dépose son fichier .html dans le dossier de la matière
   et ajoute une carte dans la page index.html de cette matière (et le chapitre dans cours.html).
   Sur GitHub, la recherche et le mode hors ligne se mettent à jour tout seuls (voir README.md).
+
+Aujourd'hui (aujourd-hui.html) : cartes dues en répétition espacée, journal d'erreurs et révision express, d'après la progression locale de ce navigateur.

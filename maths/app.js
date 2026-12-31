@@ -469,8 +469,8 @@ function renderCards(rebuild) {
   if (c) {
     $('#fc', el).addEventListener('click', flipCard);
     $('#fc', el).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); flipCard(); } });
-    $('#cKnown', el).addEventListener('click', () => { store.cards[c.f] = 'known'; save(); cardAdvance(); });
-    $('#cAgain', el).addEventListener('click', () => { store.cards[c.f] = 'again'; save(); cardAdvance(); });
+    $('#cKnown', el).addEventListener('click', () => { store.cards[c.f] = 'known'; save(); if (window.Apprentissage) Apprentissage.noterCarte('maths', c.f, c.v, true); cardAdvance(); });
+    $('#cAgain', el).addEventListener('click', () => { store.cards[c.f] = 'again'; save(); if (window.Apprentissage) Apprentissage.noterCarte('maths', c.f, c.v, false); cardAdvance(); });
   }
 }
 /* l'aria-label remplace le contenu pour un lecteur d'écran : il doit porter la face visible, pas seulement l'action */
