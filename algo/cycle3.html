@@ -4277,9 +4277,17 @@ const Store = {
   data: { done: {}, lessons: {}, lang: 'ex', code: {}, atelier: '' },
   load() {
     try { const s = localStorage.getItem(this.key); if (s) Object.assign(this.data, JSON.parse(s)); } catch (e) { /* stockage indisponible */ }
+    // Langage ExAlgo/Java partagé entre les 4 cycles (clé commune « algo-lang ») :
+    // le choix fait dans un cycle vaut pour les autres ; à défaut, on reprend celui de ce cycle.
+    try {
+      const partage = localStorage.getItem('algo-lang');
+      if (partage === 'ex' || partage === 'java') this.data.lang = partage;
+      else if (this.data.lang === 'ex' || this.data.lang === 'java') localStorage.setItem('algo-lang', this.data.lang);
+    } catch (e) { /* stockage indisponible */ }
   },
   save() {
     try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) { /* stockage indisponible */ }
+    try { if (this.data.lang === 'ex' || this.data.lang === 'java') localStorage.setItem('algo-lang', this.data.lang); } catch (e) { /* stockage indisponible */ }
   }
 };
 

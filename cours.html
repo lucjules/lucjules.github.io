@@ -39,11 +39,13 @@
 <p id="install-ios" class="note-line muted" hidden>Sur iPhone ou iPad : bouton Partager, puis « Sur l'écran d'accueil » pour l'avoir comme une app, même hors connexion.</p>
 <details class="backup">
 <summary>Sauvegarder ou transférer ma progression</summary>
-<p class="muted">Pour retrouver ta progression sur un autre appareil (ou après avoir vidé ton navigateur) : exporte-la ici, puis importe-la depuis cette même page sur l'autre appareil.</p>
+<p class="muted">Pour retrouver ta progression sur un autre appareil (ou après avoir vidé ton navigateur) : exporte-la ici, puis importe-la depuis cette même page sur l'autre appareil. La sauvegarde ne contient que la progression des cours : tes parties de jeux ne sont ni exportées, ni importées, ni effacées ici.</p>
 <div class="bk-row"><button type="button" class="btn" id="bk-dl">Télécharger un fichier</button><button type="button" class="btn ghost" id="bk-copy">Copier un code</button></div>
 <label for="bk-code" class="bk-label">Importer : colle un code ou choisis un fichier de sauvegarde</label>
 <textarea id="bk-code" rows="3" spellcheck="false" placeholder="Colle ici le code copié sur ton autre appareil"></textarea>
 <div class="bk-row"><button type="button" class="btn" id="bk-import">Importer le code</button><button type="button" class="btn ghost" id="bk-file-btn">Choisir un fichier…</button><input type="file" id="bk-file" accept=".json,application/json,text/plain" hidden></div>
+<label for="bk-reset-matiere" class="bk-label">Réinitialiser la progression d'une matière</label>
+<div class="bk-row"><select id="bk-reset-matiere" class="bk-select"><option value="algo">Algorithmique</option><option value="systeme">Système</option><option value="sql">Bases de données</option><option value="management">Management</option><option value="maths">Mathématiques (chapitres 1 et 2)</option></select><button type="button" class="btn ghost" id="bk-reset-btn">Réinitialiser cette matière</button><button type="button" class="btn ghost" id="bk-reset-all">Tout réinitialiser (cours)</button></div>
 <p id="bk-msg" class="bk-msg" role="status"></p>
 </details>
 </main>

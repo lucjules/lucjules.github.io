@@ -98,3 +98,4 @@ html[data-theme="light"] .s-jeux{--accent:#306230;--accent-soft:#e6f0d0;--accent
 html[data-theme="dark"] .s-outils{--accent:#5fd0e8;--accent-soft:#10303a;--accent-ink:#06161b}
 html[data-theme="light"] .s-outils{--accent:#0e7490;--accent-soft:#d9f1f7;--accent-ink:#fff}
 .s-outils{--accent:#0e7490;--accent-soft:#d9f1f7;--accent-ink:#fff}
+.bk-select{font:inherit;color:var(--ink);background:var(--paper2);border:2px solid var(--line);border-radius:8px;padding:.45em .6em}
