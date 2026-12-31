@@ -3,7 +3,9 @@
      node outils/construire.js                                      (depuis la racine du site)
    - assets/recherche-index.js : index de la recherche de la page d'accueil, construit en ouvrant
      chaque chapitre dans un navigateur et en lisant le texte de chaque leçon ;
-   - sw.js : liste des fichiers à garder hors ligne et numéro de version du cache. */
+   - sw.js : liste des fichiers essentiels précachés hors ligne et numéro de version du cache.
+     Le reste (chapitres, jeux, index de recherche, zip) est mis en cache à la demande par le
+     service worker, quand la page est visitée : la première visite ne télécharge plus tout le site. */
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -77,6 +79,18 @@ function fichiersDuSite() {
   return res;
 }
 
+/* Précache sélectif : coquille du site (accueils, hubs, styles, scripts communs,
+   polices latines, icônes, redirections). Chapitres, jeux, index de recherche,
+   archives zip et subsets de polices inutiles en français sont exclus : le service
+   worker les met en cache quand ils sont réellement visités. */
+function estEssentiel(f) {
+  if (f.startsWith('jeux/') || f.endsWith('.zip')) return false;
+  if (f === 'assets/recherche-index.js') return false;
+  if (/-(cyrillic|greek|vietnamese)/.test(f)) return false;
+  return !f.includes('/') || f.startsWith('assets/') || f.endsWith('/index.html') ||
+    f.startsWith('outils-fondamentaux/');
+}
+
 (async () => {
   const navigateur = await chromium.launch();
   const page = await navigateur.newPage({ locale: 'fr-FR', timezoneId: 'Europe/Paris' });
@@ -92,13 +106,20 @@ function fichiersDuSite() {
     '/* Généré par outils/construire.js : ne pas modifier à la main. */\nwindow.RECHERCHE_INDEX=' + JSON.stringify(index) + ';\n');
 
   const fichiers = fichiersDuSite();
+  const essentiels = fichiers.filter(estEssentiel);
+  const dossiers = [...new Set(fichiers.filter(f => f.includes('/')).map(f => f.split('/')[0]))].sort();
+  // Version calculée sur les seuls essentiels : modifier un chapitre ou un jeu
+  // ne force plus le re-téléchargement du précache entier.
   const h = crypto.createHash('sha1');
-  for (const f of fichiers) h.update(f).update(fs.readFileSync(path.join(RACINE, f)));
+  for (const f of essentiels) h.update(f).update(fs.readFileSync(path.join(RACINE, f)));
   const sw = path.join(RACINE, 'sw.js');
   const bloc = '// <généré>\nconst VERSION = \'' + h.digest('hex').slice(0, 10) + '\';\nconst FICHIERS = [\n  \'./\',\n' +
-    fichiers.map(f => '  \'' + f + '\'').join(',\n') + '\n];\n// </généré>';
+    essentiels.map(f => '  \'' + f + '\'').join(',\n') +
+    '\n];\nconst DOSSIERS = new Set(' + JSON.stringify(dossiers) + ');\n// </généré>';
   fs.writeFileSync(sw, fs.readFileSync(sw, 'utf8').replace(/\/\/ <généré>[\s\S]*?\/\/ <\/généré>/, bloc));
 
   const taille = fs.statSync(path.join(RACINE, 'assets/recherche-index.js')).size;
-  console.log(index.length + ' sections indexées (' + Math.round(taille / 1024) + ' Ko), ' + fichiers.length + ' fichiers pour le hors ligne.');
+  const poids = essentiels.reduce((n, f) => n + fs.statSync(path.join(RACINE, f)).size, 0);
+  console.log(index.length + ' sections indexées (' + Math.round(taille / 1024) + ' Ko), ' +
+    essentiels.length + ' fichiers essentiels précachés (' + Math.round(poids / 1024) + ' Ko), le reste en cache à la demande.');
 })().catch(e => { console.error(e.message || e); process.exit(1); });
