@@ -549,6 +549,131 @@ function wClock(root){
   });
 }
 
+function toolAffine(root){
+  const sens0=PRESET.afSens==='dechiffrement'?'dechiffrement':'chiffrement';
+  root.innerHTML='<div class="tool"><p class="muted">Lettres numérotées A = 0, …, Z = 25. Chiffrement : y ≡ ax + b (mod 26), avec PGCD(a, 26) = 1. Les accents sont retirés, les espaces et la ponctuation sont conservés.</p>'+
+   '<div class="fields">'+fld('afA','a','5')+fld('afB','b','8')+
+   '<label class="field"><span>Sens</span><select class="inp" data-k="afSens"><option value="chiffrement"'+(sens0==='chiffrement'?' selected':'')+'>Chiffrer</option><option value="dechiffrement"'+(sens0==='dechiffrement'?' selected':'')+'>Déchiffrer</option></select></label>'+
+   fld('afTexte','Texte','CODE','wide')+'</div><div class="out"></div></div>';
+  const sel=K(root,'afSens');
+  sel.addEventListener('change',()=>sel.dispatchEvent(new Event('input',{bubbles:true})));
+  wire(root,['afA','afB','afSens','afTexte'],()=>{
+    const aBrut=bint(K(root,'afA').value,'a'),bBrut=bint(K(root,'afB').value,'b');
+    const a=Number(bmod(aBrut,26n)),b=Number(bmod(bBrut,26n));
+    const d=Number(egcd(BigInt(a),26n).g);
+    const valides='1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25';
+    if(d!==1){
+      const pas=26/d,lettre=n=>String.fromCharCode(65+n);
+      $('.out',root).innerHTML='<p><span class="err">Clé refusée : PGCD('+a+', 26) = '+d+' ≠ 1.</span></p>'+
+       '<p>Avec a = '+a+', les lettres '+lettre(0)+' (0) et '+lettre(pas)+' ('+pas+') donnent la même lettre chiffrée '+lettre(b)+' : le déchiffrement serait impossible. Choisis a premier avec 26 : <span class="res">'+valides+'</span>.</p>';
+      return;
+    }
+    const u=Number(inv(BigInt(a),26n));
+    const dechiffrer=sel.value==='dechiffrement';
+    const texte=K(root,'afTexte').value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+    let res='';const rows=[];let lettres=0;
+    for(const c of texte){
+      if(c<'A'||c>'Z'){res+=c;continue;}
+      lettres++;
+      const x=c.charCodeAt(0)-65;
+      const brut=dechiffrer?u*(x-b):a*x+b;
+      const y=((brut%26)+26)%26;
+      const sortie=String.fromCharCode(65+y);
+      res+=sortie;
+      if(rows.length<40)rows.push([c,x,(dechiffrer?u+' × ('+x+' − '+b+')':a+' × '+x+' + '+b)+' = '+String(brut).replace('-','−'),y,sortie]);
+    }
+    let h='<p>Clé réduite modulo 26 : <b>a = '+a+'</b>, <b>b = '+b+'</b>'+(aBrut!==BigInt(a)||bBrut!==BigInt(b)?' <span class="muted">(à partir de a = '+fmtB(aBrut)+', b = '+fmtB(bBrut)+')</span>':'')+
+     '. PGCD(a, 26) = 1 et l’inverse de '+a+' modulo 26 est <b>'+u+'</b> (car '+a+' × '+u+' = '+(a*u)+' ≡ 1).</p>'+
+     '<div class="f">'+(dechiffrer?'D(y) ≡ '+u+'(y − '+b+') (mod 26)':'E(x) ≡ '+a+'x + '+b+' (mod 26)')+'</div>';
+    if(!lettres)h+='<p class="muted">Écris un texte avec des lettres pour voir le résultat pas à pas.</p>';
+    else{
+      h+='<p class="big-res" style="margin:10px 0 8px">'+esc(res)+'</p>'+
+       tt(['Lettre','Numéro',dechiffrer?'u(y − b)':'ax + b','mod 26','Résultat'],rows,{raw:true,num:true})+
+       (lettres>rows.length?'<p class="muted">Tableau limité aux 40 premières lettres ('+lettres+' lettres au total) ; le résultat ci-dessus est complet.</p>':'');
+    }
+    h+='<p class="muted">Valeurs de a possibles (premières avec 26) : '+valides+'.</p>';
+    $('.out',root).innerHTML=h;
+  });
+}
+
+/* Fractions exactes en BigInt, pour l’outil « Sommes » */
+function frNorm(p,q){if(q<0n){p=-p;q=-q;}if(p===0n)return [0n,1n];const g=egcd(babs(p),q).g;return [p/g,q/g];}
+const frAdd=(f,g)=>frNorm(f[0]*g[1]+g[0]*f[1],f[1]*g[1]);
+const frMul=(f,g)=>frNorm(f[0]*g[0],f[1]*g[1]);
+const frStr=f=>f[1]===1n?fmtB(f[0]):fmtB(f[0])+'/'+fmtB(f[1]);
+function frApprox(f){
+  if(f[1]===1n)return '';
+  const x=Number(f[0])/Number(f[1]);
+  if(!isFinite(x))return '';
+  return ' ≈ '+String(Math.round(x*1e6)/1e6).replace('-','−').replace('.',',');
+}
+function parseRationnel(v){
+  v=String(v).trim().replace(/\s/g,'').replace('−','-').replace(',','.');
+  let m=/^(-?\d+)\/(-?\d+)$/.exec(v);
+  if(m){
+    if(m[1].replace('-','').length>6||m[2].replace('-','').length>6)throw new Error('La raison r est trop grande.');
+    if(BigInt(m[2])===0n)throw new Error('Le dénominateur de r ne peut pas être nul.');
+    return frNorm(BigInt(m[1]),BigInt(m[2]));
+  }
+  m=/^(-?)(\d+)(?:\.(\d+))?$/.exec(v);
+  if(!m)throw new Error('La raison r doit être un nombre ou une fraction, par exemple 2, 1/2 ou 0,5.');
+  if(m[2].length>6||(m[3]||'').length>6)throw new Error('La raison r est trop grande.');
+  const dec=m[3]||'';
+  return frNorm(BigInt((m[1]||'')+m[2]+dec),10n**BigInt(dec.length));
+}
+function toolSommes(root){
+  const types=[['entiers','1 + 2 + … + n'],['carres','1² + 2² + … + n²'],['geo','Géométrique 1 + r + … + rⁿ⁻¹'],['telescopique','Télescopique Σ 1/(k(k+1))']];
+  const type0=types.some(t=>t[0]===PRESET.smType)?PRESET.smType:'entiers';
+  root.innerHTML='<div class="tool"><p class="muted">Somme partielle calculée terme à terme, en fraction exacte, puis comparée à la formule fermée.</p>'+
+   '<div class="fields"><label class="field"><span>Type de somme</span><select class="inp wide" data-k="smType">'+
+   types.map(t=>'<option value="'+t[0]+'"'+(t[0]===type0?' selected':'')+'>'+t[1]+'</option>').join('')+'</select></label>'+
+   fld('smN','n (1 à 50)','5')+fld('smR','r (géométrique)','2')+'</div><div class="out"></div></div>';
+  const sel=K(root,'smType');
+  sel.addEventListener('change',()=>sel.dispatchEvent(new Event('input',{bubbles:true})));
+  wire(root,['smType','smN','smR'],()=>{
+    const nBrut=bint(K(root,'smN').value,'n');
+    if(nBrut<1n||nBrut>50n)throw new Error('n doit être un entier entre 1 et 50.');
+    const n=Number(nBrut),type=sel.value;
+    let termes=[],formule,sigma,formuleTxt;
+    if(type==='entiers'){
+      for(let k=1;k<=n;k++)termes.push([BigInt(k),1n]);
+      formule=frNorm(BigInt(n*(n+1)),2n);
+      sigma='∑<sub>k=1</sub><sup>n</sup> k';formuleTxt='n(n + 1)/2';
+    }else if(type==='carres'){
+      for(let k=1;k<=n;k++)termes.push([BigInt(k*k),1n]);
+      formule=frNorm(BigInt(n*(n+1)*(2*n+1)),6n);
+      sigma='∑<sub>k=1</sub><sup>n</sup> k²';formuleTxt='n(n + 1)(2n + 1)/6';
+    }else if(type==='geo'){
+      const r=parseRationnel(K(root,'smR').value);
+      let p=[1n,1n];
+      for(let k=0;k<n;k++){termes.push(p);p=frMul(p,r);}
+      if(r[0]===r[1])formule=[BigInt(n),1n];
+      else{
+        const rn=frNorm(p[0]-p[1],p[1]); /* p vaut rⁿ après la boucle : rⁿ − 1 */
+        formule=frNorm(rn[0]*r[1],rn[1]*(r[0]-r[1])); /* division par (r − 1) */
+      }
+      sigma='∑<sub>k=0</sub><sup>n−1</sup> r<sup>k</sup> avec r = '+frStr(r);
+      formuleTxt=r[0]===r[1]?'n (car r = 1)':'(rⁿ − 1)/(r − 1)';
+    }else{
+      for(let k=1;k<=n;k++)termes.push(frNorm(1n,BigInt(k*(k+1))));
+      formule=frNorm(BigInt(n),BigInt(n+1));
+      sigma='∑<sub>k=1</sub><sup>n</sup> 1/(k(k + 1))';
+      formuleTxt='1 − 1/(n + 1) = n/(n + 1), car 1/(k(k + 1)) = 1/k − 1/(k + 1)';
+    }
+    let partielle=[0n,1n];
+    termes.forEach(t=>{partielle=frAdd(partielle,t);});
+    const signe=t=>t[0]<0n?' − '+frStr([-t[0],t[1]]):' + '+frStr(t);
+    let liste;
+    if(termes.length<=15)liste=frStr(termes[0])+termes.slice(1).map(signe).join('');
+    else liste=frStr(termes[0])+termes.slice(1,8).map(signe).join('')+' + …'+signe(termes[termes.length-1]);
+    const ok=partielle[0]*formule[1]===formule[0]*partielle[1];
+    $('.out',root).innerHTML='<p class="big-res" style="margin:0 0 8px">S<sub>'+n+'</sub> = '+frStr(partielle)+frApprox(partielle)+'</p>'+
+     '<h4>Termes ('+n+')</h4><div class="res">'+liste+'</div>'+
+     '<h4>Formule fermée</h4><div class="f">'+sigma+' = '+formuleTxt+'\nPour n = '+n+' : '+frStr(formule)+frApprox(formule)+'</div>'+
+     '<p>'+(ok?'<span class="ok-t">Vérification ✓</span> : la somme des termes, calculée en fraction exacte, égale la formule fermée.':'<span class="err">Écart entre la somme des termes et la formule fermée.</span>')+'</p>';
+  });
+}
+
 /* ===== Registre des outils (onglet « Calculateurs » et démos dans les leçons) ===== */
 const TOOLS=[
   {id:'tv',name:'Table de vérité',fn:toolTV,desc:'Tape une expression, obtiens sa table colonne par colonne.'},
@@ -560,5 +685,7 @@ const TOOLS=[
   {id:'dio',name:'ax + by = c',fn:toolDio,desc:'Équation diophantienne : existence et solutions générales.'},
   {id:'clock',name:'Horloge modulaire',fn:wClock,desc:'Visualise a modulo n sur un cadran.'},
   {id:'cong',name:'Congruences',fn:toolCong,desc:'ax ≡ b (n), puissances modulo n, restes chinois.'},
+  {id:'affine',name:'Chiffrement affine',fn:toolAffine,desc:'Chiffre et déchiffre modulo 26, avec l’inverse de a.'},
+  {id:'sommes',name:'Sommes',fn:toolSommes,desc:'Entiers, carrés, géométrique, télescopique : somme exacte et formule fermée.'},
   {id:'quad',name:'Second degré',fn:toolQuad,desc:'Discriminant, racines, forme canonique, courbe.'}
 ];

@@ -50,7 +50,7 @@ const VIEWS = ['accueil', 'cours', 'qcm', 'cartes', 'exos', 'outils', 'memo', 'n
 if (!TOOLS_ON.length) VIEWS.splice(VIEWS.indexOf('outils'), 1);
 
 /* ---------- sauvegarde ---------- */
-let store = { qcm: {}, cards: {}, notes: [], plan: {}, read: {}, quiz: {}, done: {}, last: null, fiche: null };
+let store = { qcm: {}, cards: {}, notes: [], plan: {}, read: {}, quiz: {}, done: {}, redaction: {}, last: null, fiche: null };
 try { const s = localStorage.getItem(CFG.key); if (s) { const o = JSON.parse(s); if (o && typeof o === 'object') store = Object.assign(store, o); } } catch (e) {}
 /* Accent de la matière (cyan des Outils fondamentaux) : mêmes valeurs que la carte du hub */
 if (CFG.accent) { const sombre = () => document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -60,7 +60,7 @@ if (CFG.accent) { const sombre = () => document.documentElement.dataset.theme ==
   poserAccent(); new MutationObserver(poserAccent).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', poserAccent); }
 delete store.theme; // thème géré par common.js (clé partagée cours-theme)
-['qcm', 'cards', 'read', 'quiz', 'done'].forEach(k => { if (!store[k] || typeof store[k] !== 'object') store[k] = {}; });
+['qcm', 'cards', 'read', 'quiz', 'done', 'redaction'].forEach(k => { if (!store[k] || typeof store[k] !== 'object') store[k] = {}; });
 function save() { try { localStorage.setItem(CFG.key, JSON.stringify(store)); } catch (e) {} hubSave(); }
 function chSteps(c) {
   const q = c.quiz.length ? 1 : 0;
@@ -302,17 +302,34 @@ function renderQuiz(host, c) {
   };
 }
 
-/* exercices : indice → méthode → correction */
+/* exercices : indice → méthode → grille de rédaction → correction */
+/* grille d'auto-évaluation de la rédaction (exercices de niveau ≥ 2) : 5 items communs, cochés stockés
+   dans store.redaction[x.id] (tableau d'indices), dans le store existant de la matière. */
+const REDACTION = [
+  'Hypothèses et données énoncées, objectif annoncé',
+  'Cas critique discuté avant toute division ou simplification',
+  'Structure de preuve complète (initialisation / hérédité / conclusion si récurrence ; commutation justifiée si binôme)',
+  'Justifications nommées (théorème, loi ou condition d’application)',
+  'Conclusion explicite et vérification du résultat'
+];
+function redactionHtml(x) {
+  const coches = Array.isArray(store.redaction[x.id]) ? store.redaction[x.id] : [];
+  return '<div class="xhelp" data-for="redaction" hidden><span class="hl">Grille de rédaction · <span class="xred-n">' + coches.length + ' / ' + REDACTION.length + '</span></span>' +
+    '<p class="xred-intro">Après avoir rédigé ta réponse sur papier, coche ce que ta copie contient vraiment — avant d’ouvrir la correction.</p>' +
+    '<div class="xred">' + REDACTION.map((t, i) => '<label class="xred-item"><input type="checkbox" data-red="' + i + '"' + (coches.indexOf(i) >= 0 ? ' checked' : '') + '><span>' + esc(t) + '</span></label>').join('') + '</div></div>';
+}
 const LV = n => '★'.repeat(n || 1) + '☆'.repeat(3 - (n || 1));
 function xoHtml(x) {
   const h = [];
   if (x.indice) h.push(['indice', '💡 Indice']);
   if (x.meth) h.push(['meth', '🔧 Méthode']);
+  if ((x.niv || 1) >= 2) h.push(['redaction', '✍️ Grille de rédaction']);
   h.push(['sol', '✅ Correction détaillée']);
   return '<article class="xo' + (store.done[x.id] ? ' fait' : '') + '" data-x="' + x.id + '"><header class="xh"><span class="xn">' + esc(x.n) + '</span><span class="lv" title="Difficulté">' + LV(x.niv) + '</span>' +
     (x.src ? '<span class="src">' + esc(x.src) + '</span>' : '') + '<label class="xdone"><input type="checkbox"' + (store.done[x.id] ? ' checked' : '') + '> Fait</label></header>' +
     '<div class="xq">' + R(x.q) + '</div><div class="xa">' + h.map(b => '<button type="button" class="ghost sm" data-help="' + b[0] + '" aria-expanded="false">' + b[1] + '</button>').join('') + '</div>' +
     (x.indice ? '<div class="xhelp" data-for="indice" hidden>' + R(x.indice) + '</div>' : '') + (x.meth ? '<div class="xhelp" data-for="meth" hidden>' + R(x.meth) + '</div>' : '') +
+    ((x.niv || 1) >= 2 ? redactionHtml(x) : '') +
     '<div class="xhelp" data-for="sol" hidden>' + R(x.s) + '</div></article>';
 }
 document.addEventListener('click', e => {
@@ -326,6 +343,15 @@ document.addEventListener('change', e => {
   a.classList.toggle('fait', e.target.checked); save(); marquerNav();
   const c = BYID[(EXOS.find(x => x.id === id) || {}).c], pill = $('.blk-h .pill', a.closest('#v-cours') || document.body);
   if (c && a.closest('#v-cours') && $('#' + c.id + '-exos .pill')) $('#' + c.id + '-exos .pill').textContent = c.exos.filter(x => store.done[x.id]).length + ' / ' + c.exos.length + ' faits';
+});
+document.addEventListener('change', e => {
+  if (!e.target.matches('.xred input[data-red]')) return;
+  const a = e.target.closest('.xo'), id = a.dataset.x, i = +e.target.dataset.red;
+  const coches = (Array.isArray(store.redaction[id]) ? store.redaction[id] : []).filter(v => v !== i);
+  if (e.target.checked) coches.push(i);
+  coches.sort((p, q) => p - q);
+  store.redaction[id] = coches; save();
+  const n = $('.xred-n', a); if (n) n.textContent = coches.length + ' / ' + REDACTION.length;
 });
 const xoFiltres = { c: 'all', niv: 0, etat: 'tous' };
 function renderExos() {

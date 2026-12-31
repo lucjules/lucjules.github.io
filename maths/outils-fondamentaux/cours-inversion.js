@@ -2,8 +2,8 @@
 COURS.inversion = {
 id: 'inversion', nom: 'Inversion de matrices', page: 'inversion.html', partie: 'Sous-chapitre 2.3', titre: 'Inverse d’une matrice, Gauss-Jordan et systèmes AX = B',
 hero: 'Diviser… par une matrice : inverse, polynôme annulateur et Gauss-Jordan',
-lead: 'Quatre leçons : la notion d’inverse et ses règles de calcul, les cas particuliers (diagonale, triangulaire, polynôme annulateur), l’algorithme de Gauss-Jordan pour inverser n’importe quelle matrice, puis la résolution d’un système $AX = B$ avec l’inverse.',
-outils: ['inv', 'gauss', 'prod'],
+lead: 'Cinq leçons : la notion d’inverse et ses règles de calcul, les cas particuliers (diagonale, triangulaire, polynôme annulateur), l’algorithme de Gauss-Jordan pour inverser n’importe quelle matrice, la résolution d’un système $AX = B$ avec l’inverse, puis les déterminants, la règle de Cramer et la comatrice.',
+outils: ['inv', 'gauss', 'prod', 'det'],
 pieges: [
   ['L’ordre dans (AB)⁻¹', '$(AB)^{-1} = B^{-1}A^{-1}$ : l’ordre s’inverse (on défait d’abord $B$).'],
   ['La formule 2 × 2', 'On échange les termes diagonaux $a$ et $d$ ; on change le signe des termes $b$ et $c$ ; on divise par $ad - bc$.'],
@@ -37,7 +37,9 @@ ${bEx('Deux calculs', `<ul><li>$A = mat{-1,-2;3,5}$ : $ad - bc = -5 + 6 = 1 ≠ 
 <li>$B = mat{2,1;5,3}$ : $ad - bc = 6 - 5 = 1$ ; $B^{-1} = mat{3,-1;-5,2}$.</li>
 <li>$C = mat{1,2;3,6}$ : $ad - bc = 6 - 6 = 0$ : <b>non inversible</b> (la 2e ligne est le triple de la 1re).</li></ul>`)}
 ${bTrap('Les deux confusions de la formule', '<p>(1) Échanger $a$ et $d$ mais changer le signe de $b$ et $c$ seulement : ne pas mélanger les deux opérations ! (2) Oublier le facteur $frac{1}{ad - bc}$ (voir le piège n° 3 du DS) : à écrire en facteur global ou à distribuer sur chaque coefficient.</p>')}
-${bProof('pourquoi la formule marche', `<p>$mat{a,b;c,d}mat{d,-b;-c,a} = mat{ad - bc,-ab + ba;cd - dc,-cb + da} = (ad - bc)I_2$. Si $ad - bc ≠ 0$, on divise : on obtient $I_2$, donc $mat{d,-b;-c,a}/(ad - bc)$ est un inverse. Si $ad - bc = 0$, le produit vaut $0$ : $A$ est un diviseur de zéro, donc non inversible.</p>`)}
+${bProof('pourquoi la formule marche', `<p>Posons $M = mat{d,-b;-c,a}$ et $δ = ad - bc$. Un calcul direct donne, dans les deux sens : $$AM = mat{ad - bc,-ab + ba;cd - dc,-cb + da} = δI_2, MA = mat{da - bc,db - bd;-ca + ac,-cb + ad} = δI_2$$</p>
+<p><b>Si $δ ≠ 0$</b> : en divisant par $δ$, $A(frac{1}{δ}M) = (frac{1}{δ}M)A = I_2$ : $A$ est inversible et $A^{-1} = frac{1}{δ}M$.</p>
+<p><b>Si $δ = 0$</b> : alors $AM = 0$. Supposons par l’absurde que $A$ soit inversible ; en multipliant $AM = 0$ à gauche par $A^{-1}$, on obtient $M = A^{-1} × 0 = 0$. Or $M = 0$ signifie $d = 0$, $b = 0$, $c = 0$ et $a = 0$, c’est-à-dire $A = 0$ — mais la matrice nulle n’est pas inversible ($0 × B = 0 ≠ I_2$ pour toute $B$) : contradiction. Donc $A$ n’est pas inversible. (Attention : conclure directement « $AM = 0$ donc $A$ est un diviseur de zéro » serait fautif si $M$ était nulle ; c’est le passage par $M = 0 ⇒ A = 0$ qui rend l’argument correct dans tous les cas.)</p>`)}
 ${demo('inv', { ivA: '2 1 ; 5 3', ivB: '' }, 'Teste l’inversion d’une matrice 2 × 2 : l’outil affiche le déterminant puis les étapes')}
 ${quick('Calcule $ad - bc$ pour $mat{3,1;7,2}$.', '-1|−1', '$ad - bc = 3 × 2 - 1 × 7 = 6 - 7 = -1$.')}` },
 
@@ -376,6 +378,172 @@ exos: [
     indice: '$A^{-1} = mat{1,-1;0,1}$.',
     meth: 'À droite pour $XA = B$, à gauche pour $AX = B$.',
     s: `<p>$XA = B ⇒ X = BA^{-1} = mat{2,3;1,4}mat{1,-1;0,1} = mat{2,1;1,3}$.</p><p>$AX = B ⇒ X = A^{-1}B = mat{1,-1;0,1}mat{2,3;1,4} = mat{1,-1;1,4}$. Les deux résultats sont différents.</p>` })
+]
+},
+
+{
+id: 'i5', court: 'Déterminants et règle de Cramer', titre: 'Déterminants, cofacteurs, règle de Cramer et comatrice', duree: '1 h 45',
+resume: 'Le déterminant généralise $ad - bc$ : aire signée en dimension 2, règle de Sarrus en dimension 3, développement par cofacteurs, propriétés de calcul, déterminant $4 × 4$ par opérations sur les lignes, règle de Cramer et inverse par la comatrice.',
+intro: 'Depuis le début, le nombre $ad - bc$ décide de tout en dimension 2 : système de Cramer ou non, matrice inversible ou non. Ce chapitre lui donne son vrai nom — le <b>déterminant</b> — et l’étend aux matrices carrées de toute taille. Un seul nombre qui dit si une matrice est inversible, comment les aires et les volumes sont déformés, et qui permet même de lire une inconnue d’un système sans le résoudre entièrement (<b>règle de Cramer</b>) ou de construire l’inverse (<b>comatrice</b>).',
+objectifs: [
+  'calculer un déterminant $2 × 2$ et $3 × 3$ (Sarrus) et l’interpréter comme une <b>aire signée</b> ;',
+  '<b>développer par cofacteurs</b> le long d’une ligne ou d’une colonne bien choisie ;',
+  'utiliser les <b>propriétés</b> : échange de lignes, factorisation, $L_i ← L_i + λL_j$, triangulaire, $det(AB)$, $det(A^{-1})$ ;',
+  'calculer un déterminant $4 × 4$ en combinant <b>opérations sur les lignes</b> et développement ;',
+  'simplifier un <b>déterminant paramétré</b> et discuter l’inversibilité selon le paramètre ;',
+  'appliquer la <b>règle de Cramer</b> pour obtenir une inconnue, et la formule $A^{-1} = frac{1}{det(A)} ᵗ(com(A))$.'
+],
+prerequis: ['Formule de l’inverse $2 × 2$ et test $ad - bc ≠ 0$ (premier chapitre de cette partie).', 'Gauss-Jordan et résolution de $AX = B$ (chapitres précédents).', 'Produit matriciel et matrice transposée (échange lignes/colonnes).'],
+sections: [
+{ t: 'Le déterminant 2 × 2 : une aire signée', h: `
+${bDef('Déterminant d’une matrice $2 × 2$', `<p>Pour $A = mat{a,b;c,d}$, le <b>déterminant</b> de $A$ est $$det(A) = ad - bc$$ On le note aussi avec des barres verticales à la place des parenthèses de la matrice.</p>`)}
+<p><b>Interprétation géométrique.</b> Les colonnes de $A$ sont deux vecteurs $u = (a, c)$ et $v = (b, d)$ du plan. Ils engendrent un <b>parallélogramme</b> dont l’aire vaut $|det(A)|$. Le <b>signe</b> dit l’orientation : positif si on tourne de $u$ vers $v$ dans le sens direct (trigonométrique), négatif sinon. Échanger les deux colonnes échange $u$ et $v$ : l’aire reste la même, le signe change.</p>
+${bEx('Aire et orientation', `<ul><li>$A = mat{3,1;0,2}$ : $det(A) = 3 × 2 - 1 × 0 = 6$. Le parallélogramme engendré par $(3, 0)$ et $(1, 2)$ a pour aire 6, orientation directe.</li>
+<li>$B = mat{1,3;2,0}$ (colonnes échangées) : $det(B) = 1 × 0 - 3 × 2 = -6$ : même aire, orientation renversée.</li>
+<li>$C = mat{2,4;1,2}$ : $det(C) = 4 - 4 = 0$. Les colonnes $(2, 1)$ et $(4, 2)$ sont <b>colinéaires</b> : le parallélogramme est aplati, d’aire nulle.</li></ul>`)}
+${bThm('Déterminant et inversibilité', `<p>Une matrice carrée $A$ est <b>inversible si et seulement si $det(A) ≠ 0$</b>. En dimension 2, c’est le test $ad - bc ≠ 0$ déjà connu ; il reste vrai en toute dimension : déterminant nul ⇔ colonnes « liées » (l’une est combinaison des autres) ⇔ pas d’inverse.</p>`)}
+${bRem('En dimension 3 : un volume', '<p>Pour une matrice $3 × 3$, $|det(A)|$ est le <b>volume</b> du parallélépipède engendré par les trois colonnes, et le signe donne l’orientation de l’espace. Déterminant nul : les trois vecteurs sont dans un même plan, le volume est écrasé à 0.</p>')}
+${quick('Calcule $det(mat{2,3;1,4})$.', '5', '$det = 2 × 4 - 3 × 1 = 8 - 3 = 5 ≠ 0$ : la matrice est inversible, et l’aire du parallélogramme vaut 5.')}` },
+
+{ t: 'Dimension 3 : la règle de Sarrus', h: `
+${bMeth('Règle de Sarrus (uniquement en $3 × 3$)', `<p>On recopie les deux premières colonnes à droite de la matrice. On additionne les produits des trois diagonales « descendantes », on soustrait ceux des trois diagonales « montantes » :</p>
+$$det(A) = a_{11}a_{22}a_{33} + a_{12}a_{23}a_{31} + a_{13}a_{21}a_{32} - a_{13}a_{22}a_{31} - a_{11}a_{23}a_{32} - a_{12}a_{21}a_{33}$$`)}
+${bEx('Un calcul complet', `<p>$A = mat{1,2,3;0,1,4;5,6,0}$.</p>
+<ul><li>Diagonales descendantes : $1 × 1 × 0 = 0$, $2 × 4 × 5 = 40$, $3 × 0 × 6 = 0$ : somme $40$.</li>
+<li>Diagonales montantes : $3 × 1 × 5 = 15$, $1 × 4 × 6 = 24$, $2 × 0 × 0 = 0$ : somme $39$.</li></ul>
+<p>$det(A) = 40 - 39 = 1 ≠ 0$ : $A$ est inversible (c’est la matrice dont l’inverse à coefficients entiers a déjà été rencontré).</p>`)}
+${bTrap('Sarrus ne marche QUE en 3 × 3', '<p>La règle de Sarrus est un moyen mnémotechnique propre à la dimension 3. En dimension 4, recopier des colonnes et faire des diagonales donne un résultat <b>faux</b> : il faut développer par cofacteurs (section suivante), éventuellement après des opérations sur les lignes.</p>')}
+${quick('Calcule par Sarrus $det(mat{1,0,2;2,1,1;0,3,1})$.', '10', 'Descendantes : $1×1×1 + 0×1×0 + 2×2×3 = 1 + 0 + 12 = 13$. Montantes : $2×1×0 + 1×1×3 + 0×2×1 = 3$. Déterminant : $13 - 3 = 10$.')}` },
+
+{ t: 'Développement par cofacteurs', h: `
+${bDef('Mineur et cofacteur', `<p>Pour une matrice carrée $A$ d’ordre $n$ et un coefficient $a_{ij}$, le <b>mineur</b> $M_{ij}$ est le déterminant de la matrice obtenue en <b>supprimant la ligne $i$ et la colonne $j$</b>. Le <b>cofacteur</b> est le mineur muni du signe en damier : $$C_{ij} = (-1)^{i+j}M_{ij}$$ Le damier des signes commence par $+$ en haut à gauche : $mat{+,-,+,-;- ,+,-,+;+,-,+,-}$…</p>`)}
+${bThm('Développement le long d’une ligne ou d’une colonne', `<p>Le déterminant s’obtient en développant le long de <b>n’importe quelle</b> ligne $i$ ou colonne $j$ : $$det(A) = ∑_{j} a_{ij}C_{ij} = ∑_{i} a_{ij}C_{ij}$$ On choisit donc la ligne ou la colonne qui contient <b>le plus de zéros</b> : chaque zéro annule un terme.</p>`)}
+${bEx('Choisir la bonne colonne', `<p>$A = mat{2,0,1;3,1,2;1,0,1}$. La colonne 2 ne contient qu’un coefficient non nul, $a_{22} = 1$, de cofacteur $C_{22} = (+1)det(mat{2,1;1,1}) = 2 - 1 = 1$. Donc $$det(A) = 0 × C_{12} + 1 × 1 + 0 × C_{32} = 1$$ Un seul déterminant $2 × 2$ au lieu de trois !</p>`)}
+${bEx('Retrouver Sarrus', `<p>Développer $mat{1,2,3;0,1,4;5,6,0}$ le long de la première ligne donne $1 × det(mat{1,4;6,0}) - 2 × det(mat{0,4;5,0}) + 3 × det(mat{0,1;5,6}) = (0 - 24) - 2(0 - 20) + 3(0 - 5) = -24 + 40 - 15 = 1$ : le même résultat que Sarrus, ce qui est rassurant.</p>`)}
+${bMeth('Stratégie de calcul', `${steps(['Cherche une ligne ou une colonne avec <b>beaucoup de zéros</b> et développe le long d’elle.', 'S’il n’y en a pas, <b>crée des zéros</b> par des opérations $L_i ← L_i + λL_j$ (qui ne changent pas le déterminant, section suivante), puis développe.', 'En $3 × 3$ sans zéro, Sarrus est souvent le plus rapide ; en $2 × 2$, c’est $ad - bc$.'])}`)}
+${demo('det', { dtA: '1 2 3 ; 0 1 4 ; 5 6 0' }, 'Développement par cofacteurs terme à terme, et Sarrus en 3 × 3 : change la matrice')}
+${quick('Dans le damier des cofacteurs, quel est le signe de $C_{23}$ ? (écris + ou -)', '-|−|moins', '$(-1)^{2+3} = (-1)^5 = -1$ : le cofacteur $C_{23}$ est l’opposé du mineur $M_{23}$.')}` },
+
+{ t: 'Les propriétés qui font gagner du temps', h: `
+${bProp('Effet des opérations sur les lignes (idem pour les colonnes)', `<ol>
+<li><b>Échange</b> de deux lignes : le déterminant <b>change de signe</b>.</li>
+<li><b>Factorisation</b> : multiplier une ligne par $λ$ multiplie le déterminant par $λ$. On peut donc « sortir » un facteur commun d’une ligne.</li>
+<li><b>Combinaison</b> : $L_i ← L_i + λL_j$ (avec $i ≠ j$) <b>ne change pas</b> le déterminant. C’est l’opération clé pour créer des zéros avant de développer.</li>
+<li>Deux lignes <b>égales ou proportionnelles</b>, ou une ligne <b>nulle</b> : déterminant <b>nul</b> (conséquence des points précédents).</li>
+<li><b>Transposée</b> : $det(ᵗA) = det(A)$ ; tout ce qui vaut pour les lignes vaut pour les colonnes.</li></ol>`)}
+${bProp('Matrices particulières et produits', `<ol>
+<li><b>Triangulaire</b> (ou diagonale) : le déterminant est le <b>produit des termes diagonaux</b>. Exemple : $det(mat{1,2,3;0,4,5;0,0,6}) = 1 × 4 × 6 = 24$.</li>
+<li><b>Produit</b> : $det(AB) = det(A)det(B)$.</li>
+<li><b>Inverse</b> : si $A$ est inversible, $det(A^{-1}) = frac{1}{det(A)}$ (car $det(A)det(A^{-1}) = det(I) = 1$).</li>
+<li><b>Multiple scalaire</b> : pour $A$ d’ordre $n$, $det(λA) = λ^n det(A)$ : le facteur $λ$ sort de <b>chacune</b> des $n$ lignes.</li></ol>`)}
+${bTrap('det(λA) ≠ λ det(A) en général', '<p>Multiplier <b>une ligne</b> par $λ$ multiplie le déterminant par $λ$, mais multiplier <b>toute la matrice</b> par $λ$ multiplie chacune des $n$ lignes : $det(λA) = λ^n det(A)$. Pour $A$ d’ordre 3 et $λ = 2$ : facteur $2^3 = 8$, pas 2. Même piège : $det(A + B) ≠ det(A) + det(B)$ en général.</p>')}
+${bEx('Enchaîner les propriétés', `<p>On sait que $det(A) = -3$ pour une matrice $A$ d’ordre 3. Alors : échanger deux lignes donne $3$ ; multiplier une ligne par 2 donne $-6$ ; $L_1 ← L_1 + 5L_2$ laisse $-3$ ; $det(ᵗA) = -3$ ; $det(2A) = 2^3 × (-3) = -24$ ; $det(A^{-1}) = -frac{1}{3}$ ; et si $det(B) = 4$, $det(AB) = -12$.</p>`)}
+${quick('Si $A$ est d’ordre 3 et $det(A) = 2$, que vaut $det(-A)$ ?', '-2|−2', '$det(-A) = (-1)^3 det(A) = -det(A) = -2$ : en ordre impair, changer le signe de toute la matrice change le signe du déterminant.')}` },
+
+{ t: 'Déterminant 4 × 4 et déterminant paramétré', h: `
+<p>En dimension 4, développer directement donne quatre déterminants $3 × 3$ : c’est long et source d’erreurs. La bonne méthode : <b>créer des zéros</b> dans une colonne par des combinaisons $L_i ← L_i + λL_j$ (déterminant inchangé), puis développer le long de cette colonne : il ne reste qu’<b>un seul</b> déterminant $3 × 3$.</p>
+${bEx('Un déterminant $4 × 4$ pas à pas', `<p>$A = mat{1,2,0,1;2,1,3,0;0,1,1,2;1,0,2,1}$. On annule la première colonne sous le pivot : $L_2 ← L_2 - 2L_1$ et $L_4 ← L_4 - L_1$ (déterminant inchangé) :</p>
+$$det(A) = det(mat{1,2,0,1;0,-3,3,-2;0,1,1,2;0,-2,2,0})$$
+<p>Développement le long de la première colonne : seul $a_{11} = 1$ survit, avec le signe $+$ :</p>
+$$det(A) = det(mat{-3,3,-2;1,1,2;-2,2,0})$$
+<p>On développe ce $3 × 3$ le long de sa dernière ligne $(-2, 2, 0)$ : cofacteurs $(-1)^{3+1}det(mat{3,-2;1,2}) = 8$ et $(-1)^{3+2}det(mat{-3,-2;1,2}) = -(-6 + 2) = 4$, d’où $det(A) = (-2) × 8 + 2 × 4 + 0 = -16 + 8 = -8 ≠ 0$ : $A$ est inversible.</p>`)}
+${bMeth('Déterminant paramétré : simplifier avant de développer', `${steps(['Repère les <b>opérations qui simplifient</b> : soustraire une colonne (ou une ligne) aux autres fait apparaître des facteurs communs.', '<b>Factorise</b> dans chaque ligne ou colonne dès que possible : chaque facteur sorti multiplie le déterminant.', 'Développe seulement à la fin, quand la matrice est devenue simple (souvent triangulaire ou avec une ligne de zéros).', 'Factorise le résultat : les valeurs du paramètre qui l’annulent sont celles où la matrice <b>n’est pas inversible</b>.'])}`)}
+${bEx('Le déterminant de Vandermonde $3 × 3$', `<p>Pour des réels $x, y, z$ : $$D = det(mat{1,1,1;x,y,z;x^2,y^2,z^2})$$ On fait $C_2 ← C_2 - C_1$ et $C_3 ← C_3 - C_1$ (déterminant inchangé) : $$D = det(mat{1,0,0;x,y - x,z - x;x^2,y^2 - x^2,z^2 - x^2})$$ Développement le long de la première ligne : $D = det(mat{y - x,z - x;y^2 - x^2,z^2 - x^2})$. On factorise $y - x$ dans la première colonne et $z - x$ dans la seconde (avec $y^2 - x^2 = (y - x)(y + x)$) : $$D = (y - x)(z - x)det(mat{1,1;y + x,z + x}) = (y - x)(z - x)(z - y)$$ Le déterminant est nul si et seulement si deux des nombres $x, y, z$ sont égaux : deux colonnes deviennent alors identiques.</p>`)}
+${bRem('Lire l’inversibilité sur la forme factorisée', '<p>Pour une matrice qui dépend d’un paramètre $m$, on calcule $det$ comme un polynôme en $m$, on le <b>factorise</b>, et ses racines sont exactement les valeurs critiques où la matrice n’est pas inversible — le même réflexe qu’avec $ad - bc$ factorisé en dimension 2.</p>')}
+${quick('Que vaut $det(mat{2,5,9;0,-3,7;0,0,4})$ ?', '-24|−24', 'Matrice triangulaire supérieure : produit de la diagonale, $2 × (-3) × 4 = -24$.')}` },
+
+{ t: 'Règle de Cramer et comatrice', h: `
+${bThm('Règle de Cramer', `<p>Si $A$ est inversible ($det(A) ≠ 0$) et $AX = B$, alors chaque inconnue s’obtient par un quotient de déterminants : $$x_j = frac{det(A_j)}{det(A)}$$ où $A_j$ est la matrice $A$ dans laquelle on a <b>remplacé la colonne $j$ par le second membre $B$</b>. Un système avec $det(A) ≠ 0$ est dit <b>de Cramer</b> : il a une solution unique.</p>`)}
+${bEx('Une seule inconnue, sans tout résoudre', `<p>Système $2x + 3y = 7$, $x + 2y = 4$ : $A = mat{2,3;1,2}$, $det(A) = 1$. Alors $$x = frac{det(mat{7,3;4,2})}{1} = 14 - 12 = 2, y = frac{det(mat{2,7;1,4})}{1} = 8 - 7 = 1$$ On retrouve la solution $(2, 1)$. L’intérêt de Cramer : si on ne veut qu’<b>une</b> inconnue (par exemple $y$ seulement), deux déterminants suffisent, sans pivot complet.</p>`)}
+${bTrap('Cramer seulement si det(A) ≠ 0', '<p>Si $det(A) = 0$, la règle de Cramer ne s’applique pas : le système a zéro ou une infinité de solutions, et il faut revenir au pivot de Gauss pour trancher. Et en grande dimension, Cramer demande $n + 1$ déterminants : c’est une formule théorique, pas un algorithme de calcul numérique.</p>')}
+${bDef('Comatrice', `<p>La <b>comatrice</b> de $A$, notée $com(A)$, est la matrice des cofacteurs : son coefficient $(i, j)$ est $C_{ij} = (-1)^{i+j}M_{ij}$.</p>`)}
+${bThm('Inverse par la comatrice', `<p>Si $det(A) ≠ 0$ : $$A^{-1} = frac{1}{det(A)} ᵗ(com(A))$$ <b>Attention à la transposée</b> : on transpose la comatrice avant de diviser par le déterminant. En dimension 2, on retrouve la formule connue : $com(mat{a,b;c,d}) = mat{d,-c;-b,a}$, sa transposée est $mat{d,-b;-c,a}$, et $A^{-1} = frac{1}{ad - bc}mat{d,-b;-c,a}$.</p>`)}
+${bEx('Comatrice d’une triangulaire', `<p>$A = mat{1,2,0;0,1,3;0,0,2}$, $det(A) = 2$. Les cofacteurs : $C_{11} = det(mat{1,3;0,2}) = 2$, $C_{12} = -det(mat{0,3;0,2}) = 0$, $C_{13} = det(mat{0,1;0,0}) = 0$, $C_{21} = -det(mat{2,0;0,2}) = -4$, $C_{22} = det(mat{1,0;0,2}) = 2$, $C_{23} = -det(mat{1,2;0,0}) = 0$, $C_{31} = det(mat{2,0;1,3}) = 6$, $C_{32} = -det(mat{1,0;0,3}) = -3$, $C_{33} = det(mat{1,2;0,1}) = 1$. Donc $$com(A) = mat{2,0,0;-4,2,0;6,-3,1}, A^{-1} = frac{1}{2}mat{2,-4,6;0,2,-3;0,0,1} = mat{1,-2,3;0,1,-frac{3}{2};0,0,frac{1}{2}}$$ Contrôle : première ligne de $A$ fois $A^{-1}$ : $(1, -2 + 2, 3 - 3) = (1, 0, 0)$ ✓. En pratique, Gauss-Jordan reste plus rapide dès la dimension 3 ; la comatrice sert surtout en théorie et pour les petites matrices à paramètre.</p>`)}
+${demo('det', { dtA: '2 1 ; 5 3' }, 'Teste un déterminant 2 × 2, puis une matrice 4 × 4 de ton choix')}
+${quick('Pour $AX = B$ avec $det(A) = 4$ et $det(A_2) = -8$ (colonne 2 remplacée par $B$), que vaut $x_2$ ?', '-2|−2', 'Règle de Cramer : $x_2 = frac{-8}{4} = -2$.')}` }
+],
+retenir: [
+  '$det(mat{a,b;c,d}) = ad - bc$ : <b>aire signée</b> du parallélogramme des colonnes ; nul ⇔ colonnes colinéaires.',
+  '$A$ inversible ⇔ $det(A) ≠ 0$, en toute dimension.',
+  '<b>Sarrus</b> : uniquement en $3 × 3$ (diagonales descendantes moins montantes).',
+  '<b>Cofacteur</b> $C_{ij} = (-1)^{i+j}M_{ij}$ ; développement le long de la ligne/colonne avec le plus de zéros.',
+  'Échange de lignes : signe $-$ ; ligne multipliée par $λ$ : déterminant multiplié par $λ$ ; $L_i ← L_i + λL_j$ : <b>inchangé</b>.',
+  'Triangulaire : produit de la diagonale. $det(AB) = det(A)det(B)$ ; $det(A^{-1}) = frac{1}{det(A)}$ ; $det(λA) = λ^n det(A)$.',
+  '$4 × 4$ : créer des zéros par combinaisons, puis développer. Paramétré : simplifier, factoriser, lire les valeurs critiques.',
+  '<b>Cramer</b> : $x_j = frac{det(A_j)}{det(A)}$ (colonne $j$ remplacée par $B$), si $det(A) ≠ 0$.',
+  '$A^{-1} = frac{1}{det(A)} ᵗ(com(A))$ : ne pas oublier la <b>transposée</b> de la comatrice.'
+],
+pieges: [
+  ['Sarrus en 4 × 4', 'La règle de Sarrus est fausse hors dimension 3 : cofacteurs ou opérations.'],
+  ['det(λA)', '$det(λA) = λ^n det(A)$ : le facteur sort de chaque ligne.'],
+  ['Oubli de la transposée', '$A^{-1} = frac{1}{det(A)} ᵗ(com(A))$, pas $frac{1}{det(A)}com(A)$.'],
+  ['Cramer avec det nul', 'Si $det(A) = 0$ : pas de Cramer, retour au pivot de Gauss.']
+],
+quiz: [
+  Q('Le déterminant de (3 1 ; 2 4) vaut…', ['10', '14', '5', '−10'], '3 × 4 − 1 × 2 = 10.'),
+  Q('Une matrice carrée est inversible si et seulement si…', ['son déterminant est non nul', 'son déterminant vaut 1', 'elle est triangulaire', 'elle est symétrique'], 'det(A) ≠ 0 ⇔ A inversible.'),
+  Q('La règle de Sarrus s’applique…', ['uniquement en dimension 3', 'en toute dimension', 'uniquement en dimension 2', 'uniquement aux triangulaires'], 'En 4 × 4, elle donne un résultat faux.'),
+  Q('Échanger deux lignes d’une matrice…', ['change le signe du déterminant', 'ne change rien', 'double le déterminant', 'annule le déterminant'], 'L’orientation est renversée : signe opposé.'),
+  Q('L’opération L₁ ← L₁ + 5L₂…', ['ne change pas le déterminant', 'multiplie le déterminant par 5', 'change le signe', 'annule le déterminant'], 'Ajouter un multiple d’une autre ligne laisse le déterminant inchangé.'),
+  Q('Si A est d’ordre 3 et det(A) = 5, det(2A) vaut…', ['40', '10', '25', '5'], 'det(2A) = 2³ × 5 = 40.'),
+  Q('Si det(A) = −2 et det(B) = 3, det(AB) vaut…', ['−6', '1', '6', '−5'], 'det(AB) = det(A)det(B) = −6.'),
+  Q('Dans la règle de Cramer, x₂ s’obtient en remplaçant…', ['la colonne 2 de A par B, puis en divisant par det(A)', 'la ligne 2 de A par B', 'B par la colonne 2 de A', 'A par son inverse'], 'xⱼ = det(Aⱼ)/det(A), colonne j remplacée par le second membre.')
+],
+cartes: [
+  C('Déterminant 2 × 2 et géométrie', 'det = ad − bc ; |det| = aire du parallélogramme des colonnes, signe = orientation.'),
+  C('Critère d’inversibilité par le déterminant', 'A inversible ⇔ det(A) ≠ 0.'),
+  C('Cofacteur Cᵢⱼ', '(−1)ⁱ⁺ʲ fois le mineur (déterminant sans la ligne i ni la colonne j).'),
+  C('Effet de Lᵢ ← Lᵢ + λLⱼ sur le déterminant', 'Aucun : il est inchangé (échange de lignes : signe opposé).'),
+  C('det(AB), det(A⁻¹), det(λA)', 'det(A)det(B) ; 1/det(A) ; λⁿdet(A) si A est d’ordre n.'),
+  C('Règle de Cramer et comatrice', 'xⱼ = det(Aⱼ)/det(A) ; A⁻¹ = (1/det(A)) ᵗ(com(A)).')
+],
+exos: [
+  X('Exercice 1', { id: 'i5-1', niv: 1, src: 'Entraînement', q: `<p>Calculer par la règle de Sarrus : $det(mat{2,-1,3;1,4,0;3,2,1})$ et $det(mat{0,2,1;3,-1,2;4,0,5})$. Que peut-on dire de l’inversibilité de ces deux matrices ?</p>`,
+    indice: 'Diagonales descendantes moins diagonales montantes.',
+    meth: 'Sarrus, puis test $det ≠ 0$.',
+    s: `<ul><li>Première matrice : descendantes $2×4×1 + (-1)×0×3 + 3×1×2 = 8 + 0 + 6 = 14$ ; montantes $3×4×3 + 2×0×2 + (-1)×1×1 = 36 + 0 - 1 = 35$. Déterminant : $14 - 35 = -21 ≠ 0$ : inversible.</li>
+<li>Deuxième matrice : descendantes $0×(-1)×5 + 2×2×4 + 1×3×0 = 16$ ; montantes $1×(-1)×4 + 0×2×0 + 2×3×5 = -4 + 30 = 26$. Déterminant : $16 - 26 = -10 ≠ 0$ : inversible.</li></ul>` }),
+  X('Exercice 2', { id: 'i5-2', niv: 2, src: 'Entraînement', q: `<p>Calculer par développement par cofacteurs, en choisissant à chaque fois la ligne ou la colonne la plus favorable : $det(mat{4,1,0;2,0,3;1,2,1})$ et $det(mat{2,0,1,3;1,1,0,2;0,3,2,1;4,0,0,1})$.</p>`,
+    indice: 'Première matrice : la colonne 3 contient un zéro. Deuxième : crée des zéros dans la première colonne, ou développe le long de la dernière ligne $(4, 0, 0, 1)$.',
+    meth: 'Développement le long de la ligne/colonne avec le plus de zéros.',
+    s: `<p><b>Première matrice</b>, développement le long de la colonne 3 $(0, 3, 1)$ : $$det = 0 - 3 × det(mat{4,1;1,2}) + 1 × det(mat{4,1;2,0}) = -3 × 7 + (-2) = -23$$ (signes du damier : $C_{23}$ négatif, $C_{33}$ positif).</p>
+<p><b>Deuxième matrice</b>, développement le long de la dernière ligne $(4, 0, 0, 1)$ : $$det = -4 × det(mat{0,1,3;1,0,2;3,2,1}) + 1 × det(mat{2,0,1;1,1,0;0,3,2})$$ Le premier $3 × 3$ vaut, par Sarrus, $(0 + 6 + 6) - (0 + 0 + 1) = 11$ ; le second vaut $2 × det(mat{1,0;3,2}) + 1 × det(mat{1,1;0,3}) = 4 + 3 = 7$. Donc $det = -44 + 7 = -37$.</p>` }),
+  X('Exercice 3', { id: 'i5-3', niv: 2, src: 'Entraînement', q: `<p>Soient $A$ et $B$ deux matrices d’ordre 3 avec $det(A) = -3$ et $det(B) = 4$. Calculer, sans connaître $A$ ni $B$ : le déterminant de $A$ après échange de ses deux premières lignes ; après multiplication de sa première ligne par 2 ; après $L_1 ← L_1 + 5L_2$ ; $det(ᵗA)$ ; $det(2A)$ ; $det(A^{-1})$ ; $det(AB)$ ; $det(A^2)$.</p>`,
+    indice: 'Applique les propriétés une par une ; attention à $det(2A)$ en ordre 3.',
+    meth: 'Propriétés du déterminant.',
+    s: `<ul><li>Échange de lignes : $3$.</li><li>Première ligne multipliée par 2 : $2 × (-3) = -6$.</li><li>$L_1 ← L_1 + 5L_2$ : inchangé, $-3$.</li><li>$det(ᵗA) = -3$.</li><li>$det(2A) = 2^3 × (-3) = -24$.</li><li>$det(A^{-1}) = frac{1}{-3} = -frac{1}{3}$.</li><li>$det(AB) = (-3) × 4 = -12$.</li><li>$det(A^2) = det(A)^2 = 9$.</li></ul>` }),
+  X('Exercice 4', { id: 'i5-4', niv: 2, src: 'Entraînement', q: `<p>Calculer $det(mat{2,1,3,0;1,0,2,1;3,2,1,1;0,1,0,2})$ par opérations sur les lignes puis développement. Préciser chaque opération et son effet sur le déterminant.</p>`,
+    indice: 'Échange $L_1 ↔ L_2$ pour avoir un pivot 1 en haut à gauche (attention au signe), puis annule le reste de la première colonne.',
+    meth: 'Créer des zéros dans la première colonne, développer le long d’elle.',
+    s: `<p>$L_1 ↔ L_2$ change le signe : $$det = -det(mat{1,0,2,1;2,1,3,0;3,2,1,1;0,1,0,2})$$ Puis $L_2 ← L_2 - 2L_1$ et $L_3 ← L_3 - 3L_1$ (déterminant inchangé) : $$det = -det(mat{1,0,2,1;0,1,-1,-2;0,2,-5,-2;0,1,0,2})$$ Développement le long de la première colonne : $$det = -det(mat{1,-1,-2;2,-5,-2;1,0,2})$$ Sarrus : descendantes $1×(-5)×2 + (-1)×(-2)×1 + (-2)×2×0 = -10 + 2 = -8$ ; montantes $(-2)×(-5)×1 + 1×(-2)×0 + (-1)×2×2 = 10 - 4 = 6$. Le $3 × 3$ vaut $-8 - 6 = -14$, donc le déterminant cherché vaut $-(-14) = 14 ≠ 0$ : la matrice est inversible.</p>` }),
+  X('Exercice 5', { id: 'i5-5', niv: 3, src: 'Entraînement', q: `<p>Pour $x ∈ ℝ$, calculer sous forme factorisée $D(x) = det(mat{x,1,1;1,x,1;1,1,x})$. Pour quelles valeurs de $x$ la matrice est-elle inversible ?</p>`,
+    indice: 'Soustrais la première colonne aux deux autres, ou la première ligne aux deux autres, pour faire apparaître le facteur $x - 1$.',
+    meth: 'Opérations sur les colonnes, factorisation, développement.',
+    s: `<p>$C_2 ← C_2 - C_1$ et $C_3 ← C_3 - C_1$ (déterminant inchangé) : $$D(x) = det(mat{x,1 - x,1 - x;1,x - 1,0;1,0,x - 1})$$ On factorise $x - 1$ dans la colonne 2 (avec $1 - x = -(x - 1)$) et dans la colonne 3 : $$D(x) = (x - 1)^2 det(mat{x,-1,-1;1,1,0;1,0,1})$$ Le dernier déterminant vaut, par Sarrus : descendantes $x×1×1 + (-1)×0×1 + (-1)×1×0 = x$ ; montantes $(-1)×1×1 + x×0×0 + (-1)×1×1 = -2$ ; différence $x - (-2) = x + 2$. Donc $$D(x) = (x - 1)^2(x + 2)$$ La matrice est inversible si et seulement si $x ≠ 1$ et $x ≠ -2$. (Pour $x = 1$, les trois lignes sont égales ; pour $x = -2$, la somme des trois lignes est nulle.)</p>` }),
+  X('Exercice 6', { id: 'i5-6', niv: 2, src: 'Entraînement', q: `<p>On considère le système $2x + y - z = 2$, $x + 3y + 2z = 1$, $3x + z = 7$. Montrer que c’est un système de Cramer, puis calculer <b>uniquement $y$</b> par la règle de Cramer. Vérifier ensuite en résolvant complètement par la méthode de ton choix.</p>`,
+    indice: '$A = mat{2,1,-1;1,3,2;3,0,1}$ ; pour $y$, remplace la colonne 2 par le second membre $(2, 1, 7)$.',
+    meth: 'Déterminant de $A$, déterminant avec colonne remplacée, quotient.',
+    s: `<p>$det(A)$ par Sarrus : descendantes $2×3×1 + 1×2×3 + (-1)×1×0 = 6 + 6 = 12$ ; montantes $(-1)×3×3 + 2×2×0 + 1×1×1 = -9 + 1 = -8$ ; $det(A) = 12 - (-8) = 20 ≠ 0$ : système de Cramer, solution unique.</p>
+<p>Pour $y$ : $$y = frac{det(mat{2,2,-1;1,1,2;3,7,1})}{20}$$ Numérateur par Sarrus : descendantes $2×1×1 + 2×2×3 + (-1)×1×7 = 2 + 12 - 7 = 7$ ; montantes $(-1)×1×3 + 2×2×7 + 2×1×1 = -3 + 28 + 2 = 27$ ; numérateur $7 - 27 = -20$. Donc $y = frac{-20}{20} = -1$.</p>
+<p>Vérification : avec $y = -1$, les équations donnent $2x - z = 3$, $x + 2z = 4$, $3x + z = 7$, d’où $x = 2$ et $z = 1$ : solution $(2, -1, 1)$, qui satisfait bien les trois équations.</p>` }),
+  X('Exercice 7', { id: 'i5-7', niv: 1, src: 'Entraînement', q: `<p>Résoudre par la règle de Cramer le système $x + 2y = 5$, $3x + 4y = 11$. Que se passerait-il si la deuxième équation était $2x + 4y = 11$ ?</p>`,
+    indice: 'Calcule d’abord $det(A)$, puis les deux numérateurs.',
+    meth: 'Cramer en dimension 2 ; cas $det = 0$.',
+    s: `<p>$A = mat{1,2;3,4}$, $det(A) = 4 - 6 = -2 ≠ 0$ : système de Cramer. $$x = frac{det(mat{5,2;11,4})}{-2} = frac{20 - 22}{-2} = 1, y = frac{det(mat{1,5;3,11})}{-2} = frac{11 - 15}{-2} = 2$$ Solution $(1, 2)$ ; vérification : $1 + 4 = 5$ et $3 + 8 = 11$ ✓.</p>
+<p>Avec $2x + 4y = 11$ : $det(mat{1,2;2,4}) = 0$, Cramer ne s’applique pas. Les deux droites sont parallèles distinctes ($x + 2y = 5$ contre $x + 2y = frac{11}{2}$) : aucune solution.</p>` }),
+  X('Exercice 8', { id: 'i5-8', niv: 3, src: 'Entraînement', q: `<p>Pour $m ∈ ℝ$, on pose $M_m = mat{m,1,0;0,m,1;1,0,m}$. Calculer $det(M_m)$ sous forme factorisée et discuter l’inversibilité de $M_m$ selon $m$. Pour $m = 0$, donner $M_0^{-1}$.</p>`,
+    indice: 'Développe le long de la première ligne : il n’y a que deux termes non nuls.',
+    meth: 'Développement par cofacteurs, factorisation de $m^3 + 1$.',
+    s: `<p>Développement le long de la première ligne : $$det(M_m) = m × det(mat{m,1;0,m}) - 1 × det(mat{0,1;1,m}) + 0 = m × m^2 - (0 - 1) = m^3 + 1 = (m + 1)(m^2 - m + 1)$$ Le facteur $m^2 - m + 1$ a pour discriminant $1 - 4 = -3 < 0$ : il ne s’annule jamais sur $ℝ$. Donc $M_m$ est inversible si et seulement si $m ≠ -1$.</p>
+<p>Pour $m = 0$ : $M_0 = mat{0,1,0;0,0,1;1,0,0}$ envoie $(x, y, z)$ sur $(y, z, x)$ ; son inverse envoie $(x, y, z)$ sur $(z, x, y)$, soit $M_0^{-1} = mat{0,0,1;1,0,0;0,1,0}$ (on vérifie $M_0M_0^{-1} = I_3$).</p>` }),
+  X('Exercice 9', { id: 'i5-9', niv: 2, src: 'Entraînement', q: `<p>Calculer la comatrice de $A = mat{2,0,1;1,3,2;0,1,1}$, puis $A^{-1}$ par la formule $A^{-1} = frac{1}{det(A)} ᵗ(com(A))$. Contrôler le résultat.</p>`,
+    indice: 'Neuf cofacteurs, avec le damier des signes $+ - + / - + - / + - +$. N’oublie pas la transposée à la fin.',
+    meth: 'Cofacteurs un par un, transposée, division par le déterminant.',
+    s: `<p>Les cofacteurs : $C_{11} = det(mat{3,2;1,1}) = 1$, $C_{12} = -det(mat{1,2;0,1}) = -1$, $C_{13} = det(mat{1,3;0,1}) = 1$, $C_{21} = -det(mat{0,1;1,1}) = 1$, $C_{22} = det(mat{2,1;0,1}) = 2$, $C_{23} = -det(mat{2,0;0,1}) = -2$, $C_{31} = det(mat{0,1;3,2}) = -3$, $C_{32} = -det(mat{2,1;1,2}) = -3$, $C_{33} = det(mat{2,0;1,3}) = 6$. Donc $$com(A) = mat{1,-1,1;1,2,-2;-3,-3,6}$$ Le déterminant, par développement le long de la première ligne : $det(A) = 2 × 1 + 0 × (-1) + 1 × 1 = 3$. D’où $$A^{-1} = frac{1}{3}mat{1,1,-3;-1,2,-3;1,-2,6} = mat{frac{1}{3},frac{1}{3},-1;-frac{1}{3},frac{2}{3},-1;frac{1}{3},-frac{2}{3},2}$$ Contrôle : première ligne de $A$ fois $A^{-1}$ : $(frac{2}{3} + frac{1}{3}, frac{2}{3} - frac{2}{3}, -2 + 2) = (1, 0, 0)$ ✓.</p>` }),
+  X('Exercice 10', { id: 'i5-10', niv: 2, src: 'Entraînement', q: `<p>Sans développer complètement, calculer $det(mat{1,2,3;4,5,6;7,8,10})$ en commençant par des opérations sur les lignes. La matrice est-elle inversible ? Comparer avec $det(mat{1,2,3;4,5,6;7,8,9})$.</p>`,
+    indice: '$L_2 ← L_2 - 4L_1$ et $L_3 ← L_3 - 7L_1$ créent des zéros dans la première colonne.',
+    meth: 'Combinaisons (déterminant inchangé), puis développement.',
+    s: `<p>$L_2 ← L_2 - 4L_1$ donne $(0, -3, -6)$ et $L_3 ← L_3 - 7L_1$ donne $(0, -6, -11)$ : $$det = det(mat{1,2,3;0,-3,-6;0,-6,-11}) = 1 × det(mat{-3,-6;-6,-11}) = 33 - 36 = -3 ≠ 0$$ La matrice est inversible. En revanche $det(mat{1,2,3;4,5,6;7,8,9}) = 0$ (même calcul : la dernière ligne devient $(0, -6, -12)$, proportionnelle à $(0, -3, -6)$) : c’est la matrice non inversible déjà rencontrée avec Gauss-Jordan, et le déterminant nul le confirme d’un coup d’œil.</p>` })
 ]
 }
 ]

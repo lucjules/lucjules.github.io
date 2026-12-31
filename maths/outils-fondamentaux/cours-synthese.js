@@ -4,7 +4,7 @@ COURS.revision = {
 id: 'revision', nom: 'Synthèse et DS', page: 'revision.html', partie: 'Chapitre 2 · Synthèse', titre: 'Synthèse et préparation au Devoir Surveillé',
 hero: 'Tout le module, mélangé : méthodes-types, exercices de DS et interro blanche',
 lead: 'Une fiche « que faire quand… », des exercices de synthèse dans le style du DS (systèmes à paramètre, inversion, polynôme annulateur, puissances) et un sujet d’interrogation avec un chronomètre. Les QCM, cartes, exercices et calculateurs couvrent ici <b>tous</b> les leçons.',
-outils: ['gauss', 'prod', 'puiss', 'inv', 'binom'],
+outils: ['gauss', 'prod', 'puiss', 'inv', 'binom', 'det', 'hill', 'numpy'],
 pieges: [
   ['Refaire un pivot inutile', 'Si $A^{-1}$ a été calculée à la question 1, la question 2 se fait par $X = A^{-1}B$, sans nouveau pivot.'],
   ['L’ordre de la multiplication', '$AX = B ⇒ X = A^{-1}B$ (jamais $BA^{-1}$).'],
@@ -201,6 +201,89 @@ exos: [
     indice: '$A^2 = mat{7,6;-3,-2}$.',
     meth: 'Polynôme annulateur avec $β = 2 ≠ 0$.',
     s: `<p>$A^2 = mat{9 - 2,6;-3,-2} = mat{7,6;-3,-2}$ et $A^2 - 3A + 2I = mat{7 - 9 + 2,6 - 6;-3 + 3,-2 + 2} = 0$ ✓.</p><p>Alors $A(3I - A) = 2I$ et $β = 2 ≠ 0$ : $A$ est inversible, $$A^{-1} = frac{1}{2}(3I - A) = frac{1}{2}mat{0,-2;1,3} = mat{0,-1;frac{1}{2},frac{3}{2}}$$ (même valeur avec la formule : $ad - bc = 2$ ✓).</p><p>$A^2 = 3A - 2I$ donc $A^3 = 3A^2 - 2A = 3(3A - 2I) - 2A = 7A - 6I = mat{15,14;-7,-6}$.</p>` })
+]
+},
+
+{
+id: 'v4', court: 'Sujet type DS', titre: 'Sujet type DS d’outils fondamentaux', duree: '1 h 30',
+resume: 'Un devoir surveillé complet de 1 h 30 : 7 exercices (système à paramètre, déterminants et Cramer, binôme nilpotent, Gauss-Jordan, polynôme annulateur, factorielles, Hill), barème explicite sur 20 points.',
+intro: 'Voici un <b>sujet type de devoir surveillé</b> couvrant tout le module d’outils fondamentaux. Fais-le <b>sur papier, chronomètre lancé</b>, sans regarder le cours, puis corrige-toi avec le barème : les corrections indiquent les <b>points de rédaction</b> attendus, là où se gagnent et se perdent les points en DS.',
+objectifs: [
+  'gérer <b>1 h 30</b> sur 7 exercices indépendants ;',
+  'discuter un <b>paramètre</b> sans diviser avant d’avoir isolé les cas critiques ;',
+  'rédiger avec les <b>justifications attendues</b> (commutation, déterminant non nul, vérification) et s’auto-évaluer sur 20 points.'
+],
+prerequis: ['Systèmes et pivot de Gauss, matrices, déterminants, inversion, binôme de Newton, coefficients binomiaux et chiffrement de Hill.'],
+sections: [
+{ t: 'Format de l’épreuve', h: `
+<p><b>Durée : 1 h 30</b> · 7 exercices indépendants · <b>barème sur 20 points</b> : exercice 1 (3 pts), exercice 2 (3 pts), exercice 3 (3 pts), exercice 4 (3 pts), exercice 5 (3 pts), exercice 6 (2 pts), exercice 7 (3 pts). Total : $3 + 3 + 3 + 3 + 3 + 2 + 3 = 20$ points.</p>
+${demo('timer', null, 'Chronomètre : règle 1 h 30 et lance-toi')}
+${bMeth('Stratégie pendant l’épreuve', `${steps(['Lis <b>tout le sujet</b> (5 minutes) : repère l’exercice le plus sûr et les enchaînements (« en déduire »).', 'Budget moyen : environ <b>12 minutes par exercice</b>. Bloqué plus de 5 minutes ? Passe au suivant.', 'Note chaque <b>opération de ligne</b> ($L_2 ← L_2 - 2L_1$) et chaque <b>condition</b> (déterminant non nul, commutation) : ce sont des points de rédaction.', 'Garde <b>10 minutes</b> pour vérifier : remplacer dans le système, calculer $A × A^{-1}$, déchiffrer ce qu’on vient de chiffrer.'])}`)}
+${bTrap('Ce qui coûte des points en DS', '<ul><li>Diviser par une expression en $m$ <b>sans discuter</b> les valeurs critiques.</li><li>Appliquer le binôme <b>sans écrire la commutation</b>.</li><li>Utiliser Cramer ou une inverse <b>sans vérifier</b> que le déterminant est non nul.</li><li>Refaire un pivot alors qu’une inverse est déjà calculée : $X = A^{-1}B$ suffit.</li></ul>')}` }
+],
+retenir: [
+  '<b>Stratégie d’épreuve :</b> lire tout le sujet, commencer par le plus sûr, environ 12 minutes par exercice, garder 10 minutes de vérification.',
+  'Paramètre : <b>factoriser, valeurs critiques, cas régulier + cas singuliers</b> — jamais de division avant la discussion.',
+  'Binôme : <b>commutation écrite</b>, nilpotence, troncature, coefficients $binom{n}{k}$ et puissances de $λ$.',
+  'Inverse, Cramer, Hill : toujours <b>annoncer la condition</b> (déterminant non nul, inversible modulo 26) avant le calcul, et vérifier à la fin.'
+],
+quiz: [], cartes: [],
+exos: [
+  X('Exercice 1 (3 pts) — Système à paramètre discuté', { id: 'v4-1', niv: 3, src: 'Sujet type DS', q: `<p>Discuter, selon les valeurs du réel $m$, le système :</p>${ls([['x', '+ y', '+ z', '= 2'], ['x', '+ 2y', '+ (m + 1)z', '= 3'], ['2x', '+ (m - 1)y', '+ 6z', '= 5']], ['(L_1)', '(L_2)', '(L_3)'])}`,
+    indice: 'Élimine $x$ avec $L_1$ : $L_2 - L_1$ donne $y + mz = 1$ et $L_3 - 2L_1$ donne $(m - 3)y + 4z = 1$.',
+    meth: 'Pivot de Gauss en gardant $L_1$, factoriser le coefficient de $z$, valeurs critiques, puis trois cas.',
+    s: `<p>$L_2 ← L_2 - L_1$ : $y + mz = 1$. $L_3 ← L_3 - 2L_1$ : $(m - 3)y + 4z = 1$. Puis $L_3 ← L_3 - (m - 3)L_2$ : $[4 - m(m - 3)]z = 1 - (m - 3)$, soit $-(m - 4)(m + 1)z = -(m - 4)$, c’est-à-dire <b>$(m - 4)(m + 1)z = m - 4$</b>. <b>Valeurs critiques : $m = 4$ et $m = -1$.</b></p>
+<ul><li><b>$m ∉ \\{4, -1\\}$</b> : on peut diviser par $(m - 4)(m + 1) ≠ 0$ : $z = frac{1}{m + 1}$, puis $y = 1 - mz = frac{1}{m + 1}$ et $x = 2 - y - z = frac{2m}{m + 1}$. Solution unique : $S = \\{(frac{2m}{m + 1}, frac{1}{m + 1}, frac{1}{m + 1})\\}$.</li>
+<li><b>$m = 4$</b> : l’équation devient $0 = 0$ ; il reste $y + 4z = 1$ avec $z = t$ libre : $y = 1 - 4t$, $x = 2 - y - z = 1 + 3t$. $S = \\{(1 + 3t, 1 - 4t, t) | t ∈ ℝ\\}$ : infinité de solutions.</li>
+<li><b>$m = -1$</b> : l’équation devient $0 × z = -5$ : impossible, $S = ∅$.</li></ul>
+<p>Contrôle pour $m = 0$ : $(0, 1, 1)$ vérifie $0 + 1 + 1 = 2$, $0 + 2 + 1 = 3$, $0 - 1 + 6 = 5$ ✓.</p>
+<p><b>Points de rédaction :</b> noter les opérations de lignes ; <b>factoriser avant de diviser</b> et annoncer les valeurs critiques ; traiter les trois cas séparément avec $S$ dans chacun ; vérifier sur une valeur numérique de $m$.</p>` }),
+
+  X('Exercice 2 (3 pts) — Déterminants et formules de Cramer', { id: 'v4-2', niv: 3, src: 'Sujet type DS', q: `<ol><li>Calculer $det(A)$ pour $A = mat{2,1,0;1,3,1;0,1,2}$, puis résoudre par les formules de Cramer le système $AX = B$ avec $B = mat{1;2;3}$.</li><li>Calculer le déterminant de $mat{1,2,0,1;0,3,1,2;0,0,-1,4;2,0,0,1}$.</li></ol>`,
+    indice: 'Question 2 : $L_4 ← L_4 - 2L_1$ ne change pas le déterminant et crée trois zéros dans la première colonne.',
+    meth: 'Développement selon une ligne ou une colonne ; Cramer seulement après avoir vérifié $det(A) ≠ 0$.',
+    s: `<ol><li>Développement selon la première ligne : $det(A) = 2 × (3 × 2 - 1 × 1) - 1 × (1 × 2 - 0 × 0) + 0 = 2 × 5 - 2 = 8 ≠ 0$ : $A$ est inversible, Cramer s’applique. $det(A_x) = det(mat{1,1,0;2,3,1;3,1,2}) = 1 × (6 - 1) - 1 × (4 - 3) = 4$, donc $x = frac{4}{8} = frac{1}{2}$. $det(A_y) = det(mat{2,1,0;1,2,1;0,3,2}) = 2 × (4 - 3) - 1 × (2 - 0) = 0$, donc $y = 0$. $det(A_z) = det(mat{2,1,1;1,3,2;0,1,3}) = 2 × (9 - 2) - 1 × (3 - 0) + 1 × (1 - 0) = 14 - 3 + 1 = 12$, donc $z = frac{12}{8} = frac{3}{2}$. Solution unique : $(frac{1}{2}, 0, frac{3}{2})$. Vérification : $2 × frac{1}{2} + 0 = 1$ ; $frac{1}{2} + 0 + frac{3}{2} = 2$ ; $0 + 2 × frac{3}{2} = 3$ ✓.</li>
+<li>$L_4 ← L_4 - 2L_1$ donne $mat{1,2,0,1;0,3,1,2;0,0,-1,4;0,-4,0,-1}$ sans changer le déterminant. Développement selon la première colonne : $det = 1 × det(mat{3,1,2;0,-1,4;-4,0,-1}) = 3 × (1 - 0) - 1 × (0 + 16) + 2 × (0 - 4) = 3 - 16 - 8 = -21$.</li></ol>
+<p><b>Points de rédaction :</b> écrire $det(A) = 8 ≠ 0$ <b>avant</b> Cramer ; préciser quelle colonne est remplacée dans $A_x, A_y, A_z$ ; pour le $4 × 4$, annoncer que l’opération de ligne ne change pas le déterminant ; vérifier la solution dans le système.</p>` }),
+
+  X('Exercice 3 (3 pts) — Binôme matriciel et nilpotente', { id: 'v4-3', niv: 3, src: 'Sujet type DS', q: `<p>Soit $A = mat{2,1,0;0,2,2;0,0,2}$. Écrire $A = 2I_3 + N$, calculer $N^2$ et $N^3$, justifier l’usage du binôme de Newton et en déduire $A^n$ pour tout entier $n ≥ 2$.</p>`,
+    indice: '$N = mat{0,1,0;0,0,2;0,0,0}$ : $N^2$ n’a qu’un coefficient non nul, en haut à droite.',
+    meth: 'Nilpotence d’indice 3 ⇒ binôme tronqué à 3 termes, sans oublier $binom{n}{2}$ ni les puissances de 2.',
+    s: `<p>$N = A - 2I_3 = mat{0,1,0;0,0,2;0,0,0}$, $N^2 = mat{0,0,2;0,0,0;0,0,0}$ et $N^3 = 0$ : $N$ est <b>nilpotente d’indice 3</b>. De plus $2I_3$ <b>commute</b> avec $N$ (toute matrice scalaire commute avec toutes les matrices) : la formule du binôme de Newton s’applique et la somme se tronque à $k = 2$ :</p>
+<p>$$A^n = (2I_3 + N)^n = 2^nI_3 + binom{n}{1}2^{n-1}N + binom{n}{2}2^{n-2}N^2 = mat{2^n,n2^{n-1},n(n - 1)2^{n-2};0,2^n,n2^n;0,0,2^n}$$</p>
+<p>(coefficient $(1,3)$ : $frac{n(n - 1)}{2} × 2^{n-2} × 2 = n(n - 1)2^{n-2}$ ; coefficient $(2,3)$ : $n2^{n-1} × 2 = n2^n$.) Contrôle pour $n = 2$ : la formule donne $mat{4,4,2;0,4,8;0,0,4}$, et $A^2 = mat{4,4,2;0,4,8;0,0,4}$ par calcul direct ✓.</p>
+<p><b>Points de rédaction :</b> écrire explicitement « $2I_3$ commute avec $N$ » avant le binôme ; montrer $N^3 = 0$ pour justifier la troncature ; ne pas oublier les coefficients $binom{n}{k}$ <b>ni</b> les facteurs $2^{n-k}$ ; contrôler sur $n = 2$.</p>` }),
+
+  X('Exercice 4 (3 pts) — Inverse par Gauss-Jordan', { id: 'v4-4', niv: 2, src: 'Sujet type DS', q: `<p>À l’aide de l’algorithme de Gauss-Jordan sur $(A | I_3)$, montrer que $A = mat{1,1,0;2,3,1;1,2,2}$ est inversible et calculer $A^{-1}$. Vérifier le résultat.</p>`,
+    indice: 'Commence par $L_2 ← L_2 - 2L_1$ et $L_3 ← L_3 - L_1$, puis $L_3 ← L_3 - L_2$.',
+    meth: 'Gauss-Jordan $(A | I) → (I | A^{-1})$, opérations notées, contrôle par le produit $A × A^{-1}$.',
+    s: `<p>$(A | I_3) = mat{1,1,0|1,0,0;2,3,1|0,1,0;1,2,2|0,0,1}$.</p>
+<p>$L_2 ← L_2 - 2L_1$ et $L_3 ← L_3 - L_1$ : $mat{1,1,0|1,0,0;0,1,1|-2,1,0;0,1,2|-1,0,1}$. $L_3 ← L_3 - L_2$ : $mat{1,1,0|1,0,0;0,1,1|-2,1,0;0,0,1|1,-1,1}$ : trois pivots non nuls, <b>$A$ est inversible</b>. $L_2 ← L_2 - L_3$ : $0, 1, 0 | -3, 2, -1$. $L_1 ← L_1 - L_2$ : $1, 0, 0 | 4, -2, 1$. Donc $$A^{-1} = mat{4,-2,1;-3,2,-1;1,-1,1}$$</p>
+<p>Vérification : première ligne de $A × A^{-1}$ : $(4 - 3, -2 + 2, 1 - 1) = (1, 0, 0)$ ✓ (et de même pour les autres lignes).</p>
+<p><b>Points de rédaction :</b> noter chaque opération de ligne ; conclure à l’inversibilité dès les trois pivots obtenus ; lire $A^{-1}$ dans le bloc de droite ; <b>vérifier</b> par un produit de contrôle.</p>` }),
+
+  X('Exercice 5 (3 pts) — Polynôme annulateur', { id: 'v4-5', niv: 2, src: 'Sujet type DS', q: `<p>Soit $A = mat{4,1;-2,1}$.</p><ol><li>Montrer que $A^2 - 5A + 6I_2 = 0$.</li><li>En déduire que $A$ est inversible et donner $A^{-1}$.</li><li>Exprimer $A^3$ sous la forme $αA + βI_2$, puis expliciter ses coefficients.</li></ol>`,
+    indice: '$A^2 = mat{14,5;-10,-1}$. Pour l’inverse, factorise $A$ dans $6I_2 = 5A - A^2$.',
+    meth: 'Polynôme annulateur avec terme constant $6 ≠ 0$ ⇒ inverse ; réduction des puissances par $A^2 = 5A - 6I$.',
+    s: `<ol><li>$A^2 = mat{16 - 2,4 + 1;-8 - 2,-2 + 1} = mat{14,5;-10,-1}$. Alors $A^2 - 5A + 6I_2 = mat{14 - 20 + 6,5 - 5;-10 + 10,-1 - 5 + 6} = mat{0,0;0,0}$ ✓.</li>
+<li>Donc $A(5I_2 - A) = 6I_2$ avec $6 ≠ 0$ : $A$ est inversible et $A^{-1} = frac{1}{6}(5I_2 - A) = frac{1}{6}mat{1,-1;2,4}$. Contrôle : $det(A) = 4 × 1 - 1 × (-2) = 6 ≠ 0$ ✓, cohérent avec le facteur 6.</li>
+<li>$A^2 = 5A - 6I_2$, donc $A^3 = A × A^2 = 5A^2 - 6A = 5(5A - 6I_2) - 6A = 19A - 30I_2 = mat{76 - 30,19;-38,19 - 30} = mat{46,19;-38,-11}$.</li></ol>
+<p><b>Points de rédaction :</b> calculer $A^2$ coefficient par coefficient ; souligner que le terme constant $6$ est <b>non nul</b>, c’est lui qui donne l’inversibilité ; factoriser $A$ du bon côté ; réutiliser la relation pour $A^3$ au lieu de multiplier à la main.</p>` }),
+
+  X('Exercice 6 (2 pts) — Factorielles et coefficients binomiaux', { id: 'v4-6', niv: 2, src: 'Sujet type DS', q: `<ol><li>Simplifier, pour $n ∈ ℕ$ : $frac{(n + 2)!}{n!}$ et $binom{n}{2} + binom{n}{n-2}$ (pour $n ≥ 2$).</li><li>Résoudre dans $ℕ$ l’équation $binom{n}{2} = 45$.</li><li>Développer $(1 + x)^5$.</li></ol>`,
+    indice: '$(n + 2)! = (n + 2)(n + 1)n!$ et $binom{n}{n-2} = binom{n}{2}$ par symétrie.',
+    meth: 'Dérouler la plus grande factorielle ; $binom{n}{2} = frac{n(n - 1)}{2}$ donne une équation du second degré à discuter dans $ℕ$.',
+    s: `<ol><li>$frac{(n + 2)!}{n!} = (n + 2)(n + 1)$. Par symétrie $binom{n}{n-2} = binom{n}{2} = frac{n(n - 1)}{2}$, donc $binom{n}{2} + binom{n}{n-2} = n(n - 1)$.</li>
+<li>$binom{n}{2} = 45$ s’écrit $frac{n(n - 1)}{2} = 45$, soit $n^2 - n - 90 = 0$, c’est-à-dire $(n - 10)(n + 9) = 0$. Dans $ℕ$ (et $n ≥ 2$ pour que $binom{n}{2}$ ait un sens), seule la racine $n = 10$ convient : <b>$n = 10$</b> (contrôle : $binom{10}{2} = 45$ ✓).</li>
+<li>$(1 + x)^5 = 1 + 5x + 10x^2 + 10x^3 + 5x^4 + x^5$ (ligne 5 du triangle de Pascal : $1, 5, 10, 10, 5, 1$).</li></ol>
+<p><b>Points de rédaction :</b> justifier la symétrie $binom{n}{n-2} = binom{n}{2}$ ; rejeter explicitement la racine négative car on résout dans $ℕ$ ; citer le triangle de Pascal ou la formule du binôme pour le développement.</p>` }),
+
+  X('Exercice 7 (3 pts) — Chiffrement de Hill modulo 26', { id: 'v4-7', niv: 3, src: 'Sujet type DS', q: `<p>On code les lettres par $A = 0, B = 1, …, Z = 25$. Le chiffrement de Hill de clé $K = mat{3,3;2,5}$ transforme un bloc de deux lettres $mat{x;y}$ en $mat{x';y'} ≡ K mat{x;y} (26)$.</p><ol><li>Pourquoi le déchiffrement est-il possible ? Calculer la matrice de déchiffrement $K^{-1}$ modulo 26.</li><li>Chiffrer le bloc « OK », puis vérifier en déchiffrant le résultat.</li></ol>`,
+    indice: '$det(K) = 9$ et l’inverse de 9 modulo 26 est 3 car $9 × 3 = 27 ≡ 1 (26)$.',
+    meth: 'Hill déchiffrable si et seulement si $PGCD(det(K), 26) = 1$ ; inverse $2 × 2$ modulo 26, coefficients ramenés dans $[0, 25]$.',
+    s: `<ol><li>$det(K) = 3 × 5 - 3 × 2 = 9$ et $PGCD(9, 26) = 1$ : 9 est inversible modulo 26, d’inverse 3 ($27 ≡ 1$). Le déchiffrement est donc possible, avec $$K^{-1} ≡ 3 × mat{5,-3;-2,3} = mat{15,-9;-6,9} ≡ mat{15,17;20,9} (26)$$</li>
+<li>« OK » donne $x = 14$, $y = 10$ : $x' = 3 × 14 + 3 × 10 = 72 ≡ 20 = U$ et $y' = 2 × 14 + 5 × 10 = 78 ≡ 0 = A$. « OK » devient <b>« UA »</b>. Vérification par déchiffrement : $K^{-1}mat{20;0} = mat{15 × 20;20 × 20} = mat{300;400} ≡ mat{14;10} (26)$ car $300 = 11 × 26 + 14$ et $400 = 15 × 26 + 10$ : on retrouve « OK » ✓.</li></ol>
+<p><b>Points de rédaction :</b> énoncer la condition $PGCD(det(K), 26) = 1$ avant tout calcul ; montrer l’inverse de 9 modulo 26 ; ramener chaque coefficient dans $[0, 25]$ ; vérifier en déchiffrant.</p>` })
 ]
 }
 ]

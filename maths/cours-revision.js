@@ -3,7 +3,7 @@ COURS.revision = {
 id: 'revision', nom: 'Révisions', page: 'revision.html', partie: 'Chapitre 1 · Révisions', titre: 'Révisions générales',
 hero: 'Tout le programme, mélangé : méthodes, synthèse et interro blanche',
 lead: 'Une fiche « que faire quand… », les exercices de synthèse de logique et d’arithmétique, et le sujet d’interrogation avec un chronomètre. Les QCM, cartes, exercices et calculateurs couvrent ici tous les leçons.',
-outils: ['tv', 'adder', 'div', 'fact', 'sieve', 'pgcd', 'dio', 'clock', 'cong', 'quad'],
+outils: ['tv', 'adder', 'div', 'fact', 'sieve', 'pgcd', 'dio', 'clock', 'cong', 'quad', 'affine', 'sommes'],
 pieges: [
   ['Réciproque ≠ contraposée', '$P ⇒ Q$ est équivalente à $¬Q ⇒ ¬P$, pas à $Q ⇒ P$.'],
   ['Le reste en C et en Java', '<code>-113 % 8</code> vaut −1 en C, 7 en Python. La division euclidienne exige $0 ≤ r < b$.'],
@@ -204,5 +204,88 @@ s: `<ul><li>12 est un <b>diviseur</b> de 24 ($24 = 12 × 2$).</li><li>0 est un <
 <li>$-1013 = 125 × (-9) + 112$, car $125 × 9 = 1125$ et $1125 - 1013 = 112$. Le reste est <b>112</b>.</li></ul>` })
 ]
 },
+{
+id: 'v4', court: 'Sujet type DS', titre: 'Sujet type DS de maths discrètes', duree: '1 h 30',
+resume: 'Un devoir surveillé complet de 1 h 30, sans calculatrice : 8 exercices courts, barème explicite sur 20 points, corrections avec les points de rédaction attendus.',
+intro: 'Voici un <b>sujet type de devoir surveillé</b> couvrant tout le programme de maths discrètes : logique, circuits, PGCD, divisibilité, Bézout, congruences, chiffrement affine et récurrence. Fais-le <b>sur papier, sans calculatrice, chronomètre lancé</b>, puis corrige-toi honnêtement avec le barème : en DS, la <b>rédaction</b> rapporte autant que le résultat.',
+objectifs: [
+  'gérer <b>1 h 30</b> sur 8 exercices courts et indépendants ;',
+  'rédiger chaque réponse avec les <b>justifications attendues</b> (hypothèses, cas critiques, conclusion) ;',
+  's’auto-évaluer avec un <b>barème explicite sur 20 points</b> et la grille de rédaction.'
+],
+prerequis: ['Logique (quantificateurs, circuits), arithmétique (PGCD, Bézout, congruences, restes chinois, chiffrement affine) et récurrence.'],
+sections: [
+{ t: 'Format de l’épreuve', h: `
+<p><b>Durée : 1 h 30</b> · <b>sans calculatrice</b> · 8 exercices courts et indépendants · <b>barème sur 20 points</b> : exercice 1 (2,5 pts), exercice 2 (2,5 pts), exercice 3 (2,5 pts), exercice 4 (2 pts), exercice 5 (3 pts), exercice 6 (2,5 pts), exercice 7 (2,5 pts), exercice 8 (2,5 pts). Total : $2{,}5 + 2{,}5 + 2{,}5 + 2 + 3 + 2{,}5 + 2{,}5 + 2{,}5 = 20$ points.</p>
+${demo('timer', null, 'Chronomètre : règle 1 h 30 et lance-toi')}
+${bMeth('Stratégie pendant l’épreuve', `${steps(['Lis <b>tout le sujet</b> (5 minutes) et commence par l’exercice qui te semble le plus sûr : les exercices sont indépendants.', 'Budget moyen : environ <b>10 minutes par exercice</b>. Bloqué plus de 5 minutes ? Passe au suivant, tu reviendras.', 'Écris les <b>hypothèses et la conclusion</b> de chaque exercice : ce sont des points de rédaction, pas du remplissage.', 'Garde <b>10 minutes</b> à la fin pour relire et vérifier les calculs en remplaçant dans les énoncés.'])}`)}
+${bTrap('Ce qui coûte des points en DS', '<ul><li>Un résultat juste <b>sans justification</b> ne rapporte qu’une partie des points.</li><li>Diviser ou simplifier par une expression <b>sans discuter</b> si elle peut être nulle.</li><li>Oublier l’<b>ensemble des solutions</b> complet (paramètre $k ∈ ℤ$, classe modulo $n$…).</li><li>Une récurrence sans <b>initialisation</b> ou sans <b>conclusion</b> explicite.</li></ul>')}` }
+],
+retenir: [
+  '<b>Stratégie d’épreuve :</b> lire tout le sujet, commencer par le plus sûr, environ 10 minutes par exercice, ne jamais rester bloqué.',
+  'Chaque réponse = <b>hypothèses énoncées + justification nommée + conclusion explicite</b> : c’est là que sont les points de rédaction.',
+  'Avant de diviser ou simplifier, <b>discuter le cas critique</b> (expression nulle, PGCD ≠ 1, module non premier…).',
+  'Toujours <b>vérifier</b> en remplaçant dans l’énoncé, et garder 10 minutes de relecture.'
+],
+pieges: [],
+quiz: [], cartes: [],
+exos: [
+X('Exercice 1 (2,5 pts) — Logique et quantificateurs', { id: 'v4-1', niv: 2, src: 'Sujet type DS', q: `<p>On considère les propositions $P$ : $∀x ∈ ℝ, ∃y ∈ ℝ, y > x$ et $Q$ : $∃y ∈ ℝ, ∀x ∈ ℝ, y > x$.</p><ol><li>Donner la valeur de vérité de $P$ et de $Q$, en justifiant.</li><li>Écrire la négation de $P$ et celle de $Q$.</li></ol>`,
+indice: 'Pour $P$, le $y$ peut dépendre de $x$ (par exemple $y = x + 1$) ; pour $Q$, un même $y$ devrait dépasser tous les réels, y compris lui-même.',
+meth: 'Prouver un $∀∃$ : exhiber $y$ en fonction de $x$. Réfuter un $∃∀$ : appliquer l’énoncé à un cas bien choisi. Nier : échanger $∀/∃$ sans changer l’ordre.',
+s: `<ol><li>$P$ est <b>vraie</b> : pour tout réel $x$, le réel $y = x + 1$ vérifie $y > x$. $Q$ est <b>fausse</b> : si un tel $y$ existait, en prenant $x = y$ on obtiendrait $y > y$, ce qui est impossible. Il n’existe pas de plus grand réel.</li>
+<li>Négation de $P$ : $∃x ∈ ℝ | ∀y ∈ ℝ, y ≤ x$. Négation de $Q$ : $∀y ∈ ℝ, ∃x ∈ ℝ, x ≥ y$.</li></ol>
+<p><b>Points de rédaction :</b> dire explicitement que dans $P$ le $y$ <b>dépend de $x$</b> ; pour réfuter $Q$, exhiber le cas $x = y$ ; dans les négations, changer chaque quantificateur <b>sans changer leur ordre</b> et nier le prédicat ($y > x$ devient $y ≤ x$). Contrôle : chaque négation a la valeur de vérité contraire de l’énoncé de départ.</p>` }),
+
+X('Exercice 2 (2,5 pts) — Circuits NAND et additionneur', { id: 'v4-2', niv: 2, src: 'Sujet type DS', q: `<p>On ne dispose que de portes <b>NAND</b> à deux entrées : $NAND(A, B) = ¬(A ∧ B)$.</p><ol><li>Réaliser $¬A$, puis $A ∧ B$, puis $A ∨ B$ avec des portes NAND uniquement (donner l’expression et le nombre de portes).</li><li>Pour un additionneur complet d’entrées $A$, $B$, $C_{in}$, rappeler les expressions de la somme $S$ et de la retenue $C_{out}$, puis calculer $S$ et $C_{out}$ pour $A = B = C_{in} = 1$.</li></ol>`,
+indice: 'Relier les deux entrées d’un NAND donne $¬(A ∧ A) = ¬A$. Pour le OU, penser à De Morgan : $A ∨ B = ¬(¬A ∧ ¬B)$.',
+meth: 'NAND est universelle : NON en reliant les entrées, ET = NAND suivi d’un NON, OU par De Morgan.',
+s: `<ol><li>$¬A = NAND(A, A)$ : <b>1 porte</b>. $A ∧ B = ¬NAND(A, B) = NAND(NAND(A, B), NAND(A, B))$ : <b>2 portes</b>. Par De Morgan, $A ∨ B = ¬(¬A ∧ ¬B) = NAND(¬A, ¬B) = NAND(NAND(A, A), NAND(B, B))$ : <b>3 portes</b>.</li>
+<li>$S = A ⊕ B ⊕ C_{in}$ et $C_{out} = (A ∧ B) ∨ (C_{in} ∧ (A ⊕ B))$. Pour $A = B = C_{in} = 1$ : $S = 1 ⊕ 1 ⊕ 1 = 1$ et $C_{out} = 1 ∨ (1 ∧ 0) = 1$. Contrôle arithmétique : $1 + 1 + 1 = 3 = 2 × 1 + 1$, donc retenue 1 et somme 1 ✓.</li></ol>
+<p><b>Points de rédaction :</b> nommer la loi utilisée (<b>De Morgan</b>) pour le OU ; compter les portes ; vérifier l’additionneur par le calcul $1 + 1 + 1 = 3$ en binaire.</p>` }),
+
+X('Exercice 3 (2,5 pts) — PGCD paramétrique', { id: 'v4-3', niv: 2, src: 'Sujet type DS', q: `<p>Soit $n ∈ ℕ$.</p><ol><li>Montrer que $PGCD(5n + 3, 3n + 2) = 1$.</li><li>En déduire $PGCD(10n + 6, 15n + 9)$.</li></ol>`,
+indice: 'Cherche une combinaison linéaire des deux nombres égale à $±1$ : essaie $3 × (5n + 3) - 5 × (3n + 2)$.',
+meth: 'Un diviseur commun divise toute combinaison linéaire ; si elle vaut 1, le PGCD vaut 1.',
+s: `<ol><li>Soit $d$ un diviseur commun de $5n + 3$ et $3n + 2$. Alors $d$ divise toute combinaison linéaire, en particulier $3(5n + 3) - 5(3n + 2) = 15n + 9 - 15n - 10 = -1$. Donc $d = 1$ et $PGCD(5n + 3, 3n + 2) = 1$ : les deux nombres sont <b>premiers entre eux</b>, pour tout $n ∈ ℕ$.</li>
+<li>$10n + 6 = 2(5n + 3)$ et $15n + 9 = 3(5n + 3)$. Comme $5n + 3$ divise les deux nombres et que les cofacteurs 2 et 3 sont premiers entre eux, $PGCD(10n + 6, 15n + 9) = 5n + 3$.</li></ol>
+<p><b>Points de rédaction :</b> introduire « soit $d$ un diviseur commun » avant la combinaison ; conclure pour <b>tout</b> $n$ ; à la question 2, factoriser avant de conclure, sans refaire d’algorithme d’Euclide.</p>` }),
+
+X('Exercice 4 (2 pts) — $n^3 - n$ divisible par 6', { id: 'v4-4', niv: 2, src: 'Sujet type DS', q: `<p>Montrer que pour tout entier $n ∈ ℤ$, $n^3 - n$ est divisible par $6$.</p>`,
+indice: 'Factorise : $n^3 - n = n(n^2 - 1) = (n - 1)n(n + 1)$, produit de trois entiers consécutifs.',
+meth: 'Produit de trois entiers consécutifs : divisible par 2 et par 3, et $PGCD(2, 3) = 1$.',
+s: `<p>$n^3 - n = n(n - 1)(n + 1)$ est le produit de <b>trois entiers consécutifs</b>. Parmi deux entiers consécutifs, l’un est pair : le produit est divisible par 2. Parmi trois entiers consécutifs, l’un est multiple de 3 (leurs restes modulo 3 sont 0, 1, 2 dans un ordre ou un autre) : le produit est divisible par 3. Comme $PGCD(2, 3) = 1$, le produit est divisible par $2 × 3 = 6$. ∎</p>
+<p><b>Points de rédaction :</b> factoriser d’abord ; justifier séparément la divisibilité par 2 et par 3 ; invoquer $PGCD(2, 3) = 1$ pour passer à 6 (divisible par 2 et par 3 ne suffit pas en général : penser à divisible par 4 et par 6).</p>` }),
+
+X('Exercice 5 (3 pts) — Bézout et équation diophantienne', { id: 'v4-5', niv: 3, src: 'Sujet type DS', q: `<ol><li>Calculer $PGCD(23, 15)$ par l’algorithme d’Euclide et trouver des entiers $u, v$ tels que $23u + 15v = 1$.</li><li>Résoudre dans $ℤ^2$ l’équation $23x + 15y = 7$.</li></ol>`,
+indice: 'Remontée : $1 = 8 - 7$, puis remplace 8 et 7 par les divisions précédentes.',
+meth: 'Euclide, remontée de Bézout, solution particulière par multiplication, puis théorème de Gauss pour la forme générale.',
+s: `<ol><li>$23 = 15 × 1 + 8$ ; $15 = 8 × 1 + 7$ ; $8 = 7 × 1 + 1$ ; $7 = 1 × 7 + 0$. Le dernier reste non nul est 1 : $PGCD(23, 15) = 1$. Remontée : $1 = 8 - 7 = 8 - (15 - 8) = 2 × 8 - 15 = 2(23 - 15) - 15 = 2 × 23 - 3 × 15$. Donc $u = 2$, $v = -3$ (contrôle : $46 - 45 = 1$ ✓).</li>
+<li>Comme $PGCD(23, 15) = 1$ divise 7, l’équation a des solutions. En multipliant Bézout par 7 : $23 × 14 + 15 × (-21) = 7$, donc $(14, -21)$ est une solution particulière. Par soustraction, $23(x - 14) = -15(y + 21)$, donc $23$ divise $15(y + 21)$ ; comme $PGCD(23, 15) = 1$, le théorème de <b>Gauss</b> donne $23 | y + 21$ : en posant $y + 21 = -23k$ avec $k ∈ ℤ$ (le signe moins vient de l’équation), on obtient $y = -21 - 23k$ puis $x = 14 + 15k$. <b>$S = \\{(14 + 15k, -21 - 23k), k ∈ ℤ\\}$</b>. Contrôle pour $k = 1$ : $23 × 29 + 15 × (-44) = 667 - 660 = 7$ ✓.</li></ol>
+<p><b>Points de rédaction :</b> écrire toutes les divisions d’Euclide ; vérifier Bézout ; justifier l’existence ($PGCD | 7$) avant de chercher ; nommer <b>Gauss</b> et la condition $PGCD = 1$ ; donner l’ensemble $S$ complet avec $k ∈ ℤ$.</p>` }),
+
+X('Exercice 6 (2,5 pts) — Congruences et restes chinois', { id: 'v4-6', niv: 2, src: 'Sujet type DS', q: `<p>Déterminer tous les entiers $n$ tels que $n ≡ 3 (7)$ et $n ≡ 5 (11)$, puis le plus petit entier strictement supérieur à $100$ qui convient.</p>`,
+indice: 'Écris $n = 3 + 7t$ et reporte dans la seconde congruence ; l’inverse de 7 modulo 11 est 8 car $7 × 8 = 56 ≡ 1 (11)$.',
+meth: 'Substitution, inverse modulaire, solution unique modulo $7 × 11 = 77$ (modules premiers entre eux).',
+s: `<p>$n ≡ 3 (7)$ s’écrit $n = 3 + 7t$ avec $t ∈ ℤ$. La seconde condition donne $3 + 7t ≡ 5 (11)$, soit $7t ≡ 2 (11)$. L’inverse de 7 modulo 11 est 8 ($56 = 55 + 1$), donc $t ≡ 16 ≡ 5 (11)$ et $t = 5 + 11s$. Ainsi $n = 3 + 35 + 77s = 38 + 77s$ : <b>$n ≡ 38 (77)$</b>, c’est-à-dire $n = 38 + 77k$, $k ∈ ℤ$. Le plus petit entier $> 100$ est $38 + 77 = 115$. Contrôle : $115 = 7 × 16 + 3$ et $115 = 11 × 10 + 5$ ✓.</p>
+<p><b>Points de rédaction :</b> justifier l’unicité modulo 77 par $PGCD(7, 11) = 1$ (<b>restes chinois</b>) ; montrer le calcul de l’inverse modulaire ; donner toutes les solutions, pas seulement 38 ; vérifier 115 dans les deux congruences.</p>` }),
+
+X('Exercice 7 (2,5 pts) — Chiffrement affine', { id: 'v4-7', niv: 2, src: 'Sujet type DS', q: `<p>On code les lettres par $A = 0, B = 1, …, Z = 25$ et on chiffre par $f(x) ≡ 5x + 8 (26)$.</p><ol><li>Pourquoi ce chiffrement est-il déchiffrable ? Donner la fonction de déchiffrement.</li><li>Chiffrer le mot « CODE ».</li></ol>`,
+indice: 'Il faut $PGCD(5, 26) = 1$ ; l’inverse de 5 modulo 26 est 21 car $5 × 21 = 105 = 4 × 26 + 1$.',
+meth: 'Affine déchiffrable si et seulement si le coefficient est premier avec 26 ; déchiffrement par l’inverse modulaire.',
+s: `<ol><li>$PGCD(5, 26) = 1$, donc 5 est inversible modulo 26, d’inverse 21 ($5 × 21 = 105 ≡ 1 (26)$) : $f$ est bijective, le chiffrement est déchiffrable. De $y ≡ 5x + 8$ on tire $x ≡ 21(y - 8) ≡ 21y - 168 ≡ 21y + 14 (26)$ car $-168 + 7 × 26 = 14$. Déchiffrement : <b>$x ≡ 21y + 14 (26)$</b>.</li>
+<li>$C = 2 → 5 × 2 + 8 = 18 = S$ ; $O = 14 → 78 ≡ 0 = A$ ; $D = 3 → 23 = X$ ; $E = 4 → 28 ≡ 2 = C$. « CODE » devient <b>« SAXC »</b>. Contrôle par déchiffrement de $S = 18$ : $21 × 18 + 14 = 392 = 15 × 26 + 2$, on retrouve $2 = C$ ✓.</li></ol>
+<p><b>Points de rédaction :</b> énoncer la condition $PGCD(a, 26) = 1$ avant de calculer l’inverse ; montrer le calcul de l’inverse ; réduire chaque résultat modulo 26 dans $[0, 25]$ avant de repasser en lettres.</p>` }),
+
+X('Exercice 8 (2,5 pts) — Récurrence', { id: 'v4-8', niv: 2, src: 'Sujet type DS', q: `<p>Montrer par récurrence que pour tout entier $n ≥ 1$ : $∑_{k=1}^{n} k(k + 1) = frac{n(n + 1)(n + 2)}{3}$.</p>`,
+indice: 'Au rang $n + 1$, le terme ajouté est $(n + 1)(n + 2)$ : factorise-le avec l’hypothèse de récurrence.',
+meth: 'Initialisation au rang 1, hérédité par factorisation de $(n + 1)(n + 2)$, conclusion.',
+s: `<p>Soit $P(n)$ la propriété « $∑_{k=1}^{n} k(k + 1) = frac{n(n + 1)(n + 2)}{3}$ ».</p>
+<p><b>Initialisation</b> ($n = 1$) : membre de gauche $1 × 2 = 2$ ; membre de droite $frac{1 × 2 × 3}{3} = 2$. $P(1)$ est vraie.</p>
+<p><b>Hérédité</b> : supposons $P(n)$ vraie pour un entier $n ≥ 1$ fixé. Alors $$∑_{k=1}^{n+1} k(k + 1) = frac{n(n + 1)(n + 2)}{3} + (n + 1)(n + 2) = (n + 1)(n + 2)(frac{n}{3} + 1) = frac{(n + 1)(n + 2)(n + 3)}{3}$$ C’est exactement $P(n + 1)$.</p>
+<p><b>Conclusion</b> : $P(1)$ est vraie et $P(n) ⇒ P(n + 1)$ pour tout $n ≥ 1$, donc $P(n)$ est vraie pour tout $n ≥ 1$. ∎</p>
+<p><b>Points de rédaction :</b> énoncer $P(n)$ ; séparer visiblement <b>initialisation / hérédité / conclusion</b> ; dans l’hérédité, écrire « supposons $P(n)$ vraie » et faire apparaître l’hypothèse ; conclure pour tout $n ≥ 1$.</p>` })
+]
+}
 ]
 };
