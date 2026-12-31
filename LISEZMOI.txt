@@ -12,7 +12,7 @@ jeux/voie-libre/index.html      jeu Voie libre 1.0 (course en 3D dans la ville) 
                                 (ou un petit serveur local, voir les notes), pas en double-cliquant le fichier
 jeux/filon-infini/index.html    jeu Filon Infini (jeu incrémental à arbre de compétences) : s'ouvre aussi en double-cliquant
 jeux/mine-clic/index.html       jeu Mine Clic (jeu de clic dans un monde de blocs) : s'ouvre aussi en double-cliquant
-jeux en ligne seulement :       Aérélia (dépôt LunaPoke) et Trackigami, liés depuis jeux.html
+jeux en ligne seulement :       Aérélia (dépôt LunaPoke), Trackigami et NASDES, liés depuis jeux.html
 algo/index.html                 Algorithmique : cycle1.html, cycle2.html, cycle3.html, cycle4.html
 algo/ressources-cycle3/         projets NetBeans du cycle 3 (Cycle3.zip, analyseTableaux.zip)
 algo/ressources-cycle4/         projet NetBeans du cycle 4 (Statuettes.zip)
