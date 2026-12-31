@@ -2,7 +2,7 @@
 COURS.arith = {
 id: 'arith', nom: 'Arithmétique dans ℤ', page: 'arithmetique.html', partie: 'Sous-chapitre 1.2', titre: 'Arithmétique dans ℤ',
 hero: 'Dividendes, premiers, PGCD et congruences : l’arithmétique de l’informaticien',
-lead: 'Sept chapitres, de la division euclidienne aux restes chinois : tu y retrouves ce qui se cache derrière le modulo, le hachage et la cryptographie.',
+lead: 'Sept leçons, de la division euclidienne aux restes chinois : tu y retrouves ce qui se cache derrière le modulo, le hachage et la cryptographie.',
 outils: ['div', 'fact', 'sieve', 'pgcd', 'dio', 'clock', 'cong'],
 pieges: [
   ['Le reste en C et en Java', '<code>-113 % 8</code> vaut −1 en C, 7 en Python. La division euclidienne exige $0 ≤ r < b$.'],

@@ -2,7 +2,7 @@
 COURS.systemes = {
 id: 'systemes', nom: 'Systèmes linéaires', page: 'systemes.html', partie: 'Sous-chapitre 2.1', titre: 'Systèmes linéaires et pivot de Gauss',
 hero: 'Résoudre n’importe quel système : droites, plans, pivot de Gauss et paramètres',
-lead: 'Quatre chapitres pour passer de la résolution d’un petit système 2 × 2 à une méthode qui marche toujours : le pivot de Gauss, puis la discussion d’un système selon un paramètre. Chaque notion est reliée à sa géométrie : droites, plans, intersections.',
+lead: 'Quatre leçons pour passer de la résolution d’un petit système 2 × 2 à une méthode qui marche toujours : le pivot de Gauss, puis la discussion d’un système selon un paramètre. Chaque notion est reliée à sa géométrie : droites, plans, intersections.',
 outils: ['gauss', 'prod'],
 pieges: [
   ['Fractions prématurées', 'Isoler une inconnue dont le coefficient n’est pas ±1 fait apparaître des fractions tout de suite. Préfère une combinaison de lignes, ou permute pour avoir un pivot égal à 1.'],

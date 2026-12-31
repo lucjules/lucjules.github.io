@@ -2,7 +2,7 @@
 COURS.recurrence = {
 id: 'recurrence', nom: 'Récurrence et suites', page: 'recurrence.html', partie: 'Sous-chapitre 1.3', titre: 'Récurrence et suites',
 hero: 'Prouver une infinité de cas… en deux étapes',
-lead: 'Le raisonnement par récurrence démontre une propriété pour tous les entiers à la fois. Deux chapitres : la méthode, puis ses applications aux sommes classiques et aux suites.',
+lead: 'Le raisonnement par récurrence démontre une propriété pour tous les entiers à la fois. Deux leçons : la méthode, puis ses applications aux sommes classiques et aux suites.',
 outils: [],
 pieges: [
   ['Hérédité sans initialisation', 'Sans le premier rang vérifié, la preuve ne démarre pas : « $n = n + 1$ » est héréditaire mais fausse.'],

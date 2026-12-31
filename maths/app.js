@@ -189,7 +189,7 @@ function renderHome() {
     const cle = String(x[0]).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     if (!piegesVus.has(cle)) { piegesVus.add(cle); pieges.push(x); }
   }));
-  const autres = TOUT ? '<h3 class="sec2">Revoir un cours</h3><div class="actions">' + COURS_PAGES().map(p => '<a class="act" href="' + p.page + '" style="text-decoration:none;color:inherit"><b>' + esc(p.nom) + '</b><span>' + p.chapitres.length + ' chapitre' + (p.chapitres.length > 1 ? 's' : '') + ' · ' + esc(p.titre) + '</span></a>').join('') + '</div>' : '';
+  const autres = TOUT ? '<h3 class="sec2">Revoir un cours</h3><div class="actions">' + COURS_PAGES().map(p => '<a class="act" href="' + p.page + '" style="text-decoration:none;color:inherit"><b>' + esc(p.nom) + '</b><span>' + p.chapitres.length + ' leçon' + (p.chapitres.length > 1 ? 's' : '') + ' · ' + esc(p.titre) + '</span></a>').join('') + '</div>' : '';
   $('#v-accueil').innerHTML =
     '<div class="hero"><span class="eyebrow">' + esc(CFG.eyebrow) + ' · ' + esc(PAGE.partie) + '</span><h1>' + R(PAGE.hero) + '</h1><p class="lead">' + R(PAGE.lead) + '</p>' +
     '<div class="hero-meta"><span class="pill">📚 ' + nb(OWN.length, 'chapitre') + '</span><span class="pill">📝 ' + nb(EXOS.length, 'exercice') + ' corrigés</span><span class="pill">❓ ' + nb(QCM.length, 'question') + '</span><span class="pill">🗂 ' + nb(CARDS.length, 'carte') + '</span></div>' +
