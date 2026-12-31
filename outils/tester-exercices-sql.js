@@ -55,5 +55,14 @@ for (const x of EXERCICES) {
   }
 }
 
+console.log('Comparaison des résultats (SQLE.compare)');
+{
+  const exp = { cols: ['nom', 'prénom'], rows: [['Lovelace', 'Ada'], ['Turing', 'Alan']] };
+  verifier('colonnes permutées acceptées', SQLE.compare({ cols: ['prénom', 'nom'], rows: [['Ada', 'Lovelace'], ['Alan', 'Turing']] }, exp, false)[0]);
+  verifier('tri demandé toujours vérifié malgré la permutation', SQLE.compare({ cols: ['prénom', 'nom'], rows: [['Alan', 'Turing'], ['Ada', 'Lovelace']] }, exp, true)[0] === false);
+  verifier('mauvais contenu toujours rejeté', SQLE.compare({ cols: ['prénom', 'nom'], rows: [['Ada', 'Turing'], ['Alan', 'Lovelace']] }, exp, false)[0] === false);
+  verifier('flottant équivalent accepté', SQLE.compare({ cols: ['x'], rows: [[0.1 + 0.2]] }, { cols: ['x'], rows: [[0.3]] }, false)[0]);
+}
+
 console.log(echecs ? `\n${echecs} problème${echecs > 1 ? 's' : ''}.` : `\nTout est bon : ${Object.keys(BASES).length} base${Object.keys(BASES).length > 1 ? 's' : ''}, ${EXERCICES.length} exercices.`);
 process.exit(echecs ? 1 : 0);

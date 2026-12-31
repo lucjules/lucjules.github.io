@@ -101,6 +101,10 @@ main::before{content:"";position:absolute;left:30px;top:0;bottom:0;width:2px;bac
 
 /* Anatomie */
 .anatomy{margin:1.4em 0;display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;padding:18px 20px;background:var(--slate);color:var(--slate-ink);border-radius:var(--r);max-width:620px}
+/* dans l'encadré ardoise, le code a un fond clair (accent-soft) : texte foncé du thème,
+   sinon le texte pâle hérité de .anatomy est illisible en thème clair */
+.anatomy code{color:var(--ink)}
+.anatomy .note-line,.anatomy .formulas span{color:var(--slate-mute)}
 .an-code{font:600 1.25rem/1.7 var(--f-mono)}
 .an-nom,.an-type,.an-val{padding:.05em .3em;border-radius:5px;border-bottom:3px solid}
 .an-nom{border-color:#ff9db1;background:#ff9db11f}.an-type{border-color:#7fe0c3;background:#7fe0c31f}.an-val{border-color:#f6c177;background:#f6c1771f}
