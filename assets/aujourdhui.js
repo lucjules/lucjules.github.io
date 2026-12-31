@@ -28,8 +28,8 @@
       if (c) {
         html += '<p class="cartes-compteur">Carte ' + (session.i + 1) + ' / ' + session.cartes.length + ' · niveau ' + c.niveau + '/5</p>' +
           '<div class="cartes-wrap"><div role="button" tabindex="0" class="fcard-hub' + (session.retournee ? ' flip' : '') + '" data-retourner aria-pressed="' + session.retournee + '">' +
-          '<div class="face front"><span class="lab">Question</span><div class="big">' + esc(c.recto) + '</div><span class="cartes-aide">Touche pour retourner</span></div>' +
-          '<div class="face back"><span class="lab">Réponse</span><div class="ans">' + esc(c.verso) + '</div></div></div></div>' +
+          '<div class="face recto"><span class="lab">Question</span><div class="big">' + esc(c.recto) + '</div><span class="cartes-aide">Touche pour retourner</span></div>' +
+          '<div class="face verso"><span class="lab">Réponse</span><div class="ans">' + esc(c.verso) + '</div></div></div></div>' +
           '<div class="cartes-actions"><button type="button" class="btn sec" data-again>À revoir</button><button type="button" class="btn" data-known>Je savais</button></div>';
       } else {
         html += '<p><b>Session terminée.</b> Les cartes sues reviendront plus tard, les autres demain.</p>';

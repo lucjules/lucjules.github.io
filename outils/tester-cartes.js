@@ -37,6 +37,23 @@ ok(/\.cartes-wrap\{[^}]*perspective:/.test(style), 'perspective sur l\'enveloppe
 ok(/\.fcard-hub\{[^}]*min-height:(2[4-9][0-9]|[3-9][0-9][0-9])px/.test(style), 'hauteur minimale de carte suffisante');
 ok(/\.fcard-hub \.face\{[^}]*position:absolute;inset:0/.test(style), 'faces plein cadre');
 ok(/backface-visibility:hidden/.test(style) && /transition:transform/.test(style), 'faces masquées au dos + transition');
-ok(/\.fcard-hub\.flip \.back\{transform:rotateY\(0\)\}/.test(style), 'verso visible après retournement');
+ok(/\.fcard-hub\.flip \.verso\{transform:rotateY\(0\)\}/.test(style), 'verso visible après retournement');
+/* Bug du 1er janvier 2027 : le verso portait la classe .back, déjà prise par
+   le bouton retour de l'en-tête dans base.css (width:38px;height:36px).
+   La face absolue inset:0 gardait cette taille : petit carré 48x48 illisible
+   après retournement, sur tous les hubs chargeant base.css + cartes.css.
+   Les cartes maths échappaient au bug, leurs pages ne chargent pas base.css. */
+const base = fs.readFileSync(path.join(racine, 'assets', 'base.css'), 'utf8');
+ok(/\.back\{[^}]*width:38px/.test(base), 'collision connue : .back de base.css est le bouton retour');
+for (const f of ['assets/cartes.js', 'assets/aujourdhui.js', 'maths/app.js']) {
+  const src = fs.readFileSync(path.join(racine, f), 'utf8');
+  ok(!/class="face (front|back)"/.test(src), f + ' : faces recto/verso, jamais front/back');
+  ok(src.includes('class="face recto"') && src.includes('class="face verso"'), f + ' : faces recto et verso présentes');
+}
+ok(!/\.fcard-hub \.(front|back)\b/.test(style), 'cartes.css : aucun sélecteur .front/.back');
+ok(/\.fcard-hub \.face\{[^}]*width:auto;height:auto/.test(style), 'faces sans largeur/hauteur imposées par une autre règle');
+const mathsStyle = fs.readFileSync(path.join(racine, 'assets', 'maths.css'), 'utf8');
+ok(!/\.fcard \.(front|back)\b/.test(mathsStyle) && /\.fcard \.face\{[^}]*width:auto;height:auto/.test(mathsStyle),
+  'maths.css : même protection recto/verso');
 if (erreurs) { console.error(erreurs + ' erreur(s)'); process.exit(1); }
 console.log('tester-cartes : OK');

@@ -384,10 +384,10 @@ section.sec h3{margin:24px 0 8px;font-size:18px}
 .rev .a{font-size:14px;margin-top:6px}
 .cardwrap{perspective:1200px;margin:14px 0}
 .fcard{position:relative;min-height:260px;cursor:pointer;width:100%;border:0;background:none;padding:0;text-align:left}
-.fcard .face{position:absolute;inset:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;justify-content:center;gap:12px;backface-visibility:hidden;transition:transform .4s;overflow:auto;box-shadow:var(--sh)}
-.fcard .back{transform:rotateY(180deg);background:var(--surface-2)}
-.fcard.flip .front{transform:rotateY(-180deg)}
-.fcard.flip .back{transform:rotateY(0)}
+.fcard .face{position:absolute;inset:0;width:auto;height:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;justify-content:center;gap:12px;backface-visibility:hidden;transition:transform .4s;overflow:auto;box-shadow:var(--sh)}
+.fcard .verso{transform:rotateY(180deg);background:var(--surface-2)}
+.fcard.flip .recto{transform:rotateY(-180deg)}
+.fcard.flip .verso{transform:rotateY(0)}
 .fcard .lab{font:500 12px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
 .fcard .big{font-family:var(--f-display);font-size:clamp(20px,3vw,26px);font-weight:600;line-height:1.3}
 .fcard .ans{font-size:clamp(16px,2.4vw,19px);white-space:pre-line;overflow-wrap:anywhere}
