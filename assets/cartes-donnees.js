@@ -388,6 +388,38 @@ window.CARTES_DONNEES = {
   {
    "f": "IDENTITY en SQL Server ?",
    "v": "Colonne auto-incrémentée, souvent utilisée pour la clé primaire."
+  },
+  {
+   "f": "Conversion : cardinalité 0,1 côté entité ?",
+   "v": "La clé étrangère va dans cette entité et elle est nullable : le lien est facultatif."
+  },
+  {
+   "f": "Conversion : association réflexive ?",
+   "v": "Clé étrangère vers la même table, nommée par le rôle (ex. codeParrain référence codeEtudiant)."
+  },
+  {
+   "f": "Conversion : association ternaire ?",
+   "v": "Elle devient une table ; sa clé est formée des clés des entités, sauf retrait pour garantir une unicité."
+  },
+  {
+   "f": "CHECK : rôle ?",
+   "v": "Contrainte vérifiée par le SGBD à chaque écriture, ex. CHECK (prix >= 0)."
+  },
+  {
+   "f": "Ajouter une clé étrangère après coup ?",
+   "v": "ALTER TABLE t ADD CONSTRAINT nom FOREIGN KEY (col) REFERENCES autre (cle)."
+  },
+  {
+   "f": "NOT IN et NULL : piège ?",
+   "v": "Si la sous-requête renvoie un NULL, NOT IN ne renvoie aucune ligne : filtrer les NULL ou utiliser NOT EXISTS."
+  },
+  {
+   "f": "Supprimer une ligne encore référencée ?",
+   "v": "Refusé par la contrainte de référence : d'abord mettre les clés étrangères à NULL ou supprimer les lignes qui référencent."
+  },
+  {
+   "f": "Ordre de remplissage d'une base ?",
+   "v": "D'abord les tables référencées, ensuite celles qui portent les clés étrangères."
   }
  ],
  "management": [

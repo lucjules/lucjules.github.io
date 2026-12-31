@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Conversion et création de la base · SQL R1.05</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="R1.05 : convertir un MCD en schéma relationnel (clé étrangère, table d'association, réflexives, ternaires) puis créer la base en LDD SQL Server (CREATE TABLE, identity, contraintes nommées, ALTER TABLE), avec exercices corrigés.">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#a14b0a">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/sql.css">
+<script src="../assets/common.js"></script>
+<script src="../assets/sql-moteur.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* util.js */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const Store = {
+  key: 'sql-conversion-v1',
+  data: { done: {}, lessons: {}, atelier: '', notes: {} },
+  load() { try { const s = localStorage.getItem(this.key); if (s) Object.assign(this.data, JSON.parse(s)); } catch (e) { /* indisponible */ } },
+  save() { try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) { /* indisponible */ } }
+};
+const note = (kind, title, html) => `<aside class="note ${kind}"><div class="note-h">${title}</div><div class="note-b">${html}</div></aside>`;
+
+/* data.js */
+/* Base Bibliothèque (mêmes tables et données que le chapitre « Requêtes simples »),
+   enrichie des contraintes utilisées par les exercices de mise à jour :
+   pk, unique, notNull, fk (références) et identity (compteur automatique). */
+const DB = {
+  tables: [
+    { name: 'Pays', cols: ['codePays', 'nomPays'], key: ['codePays'], pk: ['codePays'], unique: [['nomPays']], notNull: ['codePays', 'nomPays'], fk: [], identity: 'codePays', rows: [
+      [1, 'Allemagne'], [2, 'Cameroun'], [3, 'Canada'], [4, 'Colombie'], [5, 'Danemark'], [6, 'Espagne'], [7, 'États-Unis'], [8, 'France'], [9, 'Irlande'], [10, 'Italie'], [11, 'Japon'], [12, 'Malaisie'], [13, 'Norvège'], [14, 'Royaume-Uni'], [15, 'Russie']] },
+    { name: 'Auteur', cols: ['codeAuteur', 'nom', 'prénom', 'codePays'], key: ['codeAuteur'], pk: ['codeAuteur'], unique: [], notNull: ['codeAuteur', 'nom'], fk: [{ cols: ['codePays'], refTable: 'Pays', refCols: ['codePays'] }], identity: 'codeAuteur', rows: [
+      [1, 'Hugo', 'Victor', 8], [2, 'Dumas', 'Alexandre', 8], [3, 'Dumas', 'Alexandre', 8], [4, 'Zola', 'Émile', 8], [5, 'Sand', 'George', 8],
+      [6, 'Colette', null, 8], [7, 'Wilde', 'Oscar', 9], [8, 'Tolstoï', 'Léon', 15], [9, 'Murakami', 'Haruki', 11], [10, 'Eco', 'Umberto', 10],
+      [11, 'NDiaye', 'Marie', 8], [12, 'Segalen', 'Victor', 8], [13, 'Ernaux', 'Annie', 8], [14, 'Orwell', 'George', 14], [15, 'Ferrante', 'Elena', null],
+      [16, 'Marx', 'Karl', 1], [17, 'Engels', 'Friedrich', 1], [18, "O'Farrell", 'Maggie', 9], [19, 'Le Tellier', 'Hervé', 8], [20, 'Amal', 'Djaïli', 2]] },
+    { name: 'Livre', cols: ['cote', 'titre', 'annéeParution'], key: ['cote'], pk: ['cote'], unique: [], notNull: ['cote', 'titre', 'annéeParution'], fk: [], identity: null, rows: [
+      ['L01', 'Les Misérables', 1862], ['L02', 'Le Comte de Monte-Cristo', 1844], ['L03', 'Germinal', 1885], ['L04', 'Indiana', 1832],
+      ['L05', 'Le Portrait de Dorian Gray', 1890], ['L06', 'Anna Karénine', 1877], ['L07', 'Kafka sur le rivage', 2002], ['L08', 'Le Nom de la rose', 1980],
+      ['L09', '1984', 1949], ['L10', 'La Ferme des animaux', 1945], ['L11', "L'Amie prodigieuse", 2011], ['L12', 'Manifeste du parti communiste', 1848],
+      ['L13', 'Hamnet', 2020], ['L14', "L'Anomalie", 2020], ['L15', 'Les Impatientes', 2020], ['L16', 'Les Années', 2008], ['L17', 'Les Trois Mousquetaires', 1844]] },
+    { name: 'Ecrire', cols: ['cote', 'codeAuteur'], key: ['cote', 'codeAuteur'], pk: ['cote', 'codeAuteur'], unique: [], notNull: ['cote', 'codeAuteur'], fk: [{ cols: ['cote'], refTable: 'Livre', refCols: ['cote'] }, { cols: ['codeAuteur'], refTable: 'Auteur', refCols: ['codeAuteur'] }], identity: null, rows: [
+      ['L01', 1], ['L02', 2], ['L03', 4], ['L04', 5], ['L05', 7], ['L06', 8], ['L07', 9], ['L08', 10], ['L09', 14], ['L10', 14], ['L11', 15], ['L12', 16], ['L12', 17],
+      ['L13', 18], ['L14', 19], ['L15', 20], ['L16', 13], ['L17', 2]] },
+    { name: 'Personne', cols: ['codePersonne', 'nom', 'prénom', 'dateNaissance', 'codePays'], key: ['codePersonne'], pk: ['codePersonne'], unique: [], notNull: ['codePersonne', 'nom', 'prénom', 'dateNaissance'], fk: [{ cols: ['codePays'], refTable: 'Pays', refCols: ['codePays'] }], identity: 'codePersonne', rows: [
+      [1, 'Baudelaire', 'Charles', '1821-04-09', 8], [2, 'Zola', 'Émile', '1840-04-02', 8], [3, 'Zola', 'Jean', '1982-06-15', 8], [4, 'Hugo', 'Victor', '1802-02-26', 8],
+      [5, 'Dumas', 'Alexandre', '1802-07-24', 8], [6, 'Wilde', 'Oscar', '1854-10-16', 9], [7, 'Tolstoï', 'Léon', '1828-09-09', 15], [8, 'García Márquez', 'Gabriel', '1927-03-06', 4],
+      [9, 'Murakami', 'Haruki', '1949-01-12', 11], [10, 'Ibsen', 'Henrik', '1828-03-20', 13], [11, 'Cervantes', 'Miguel', '1547-09-29', 6], [12, 'Eco', 'Umberto', '1932-01-05', 10],
+      [13, 'Colette', null, '1873-01-28', 8], [14, 'Baudelaire', 'Claire', '1991-05-03', 8], [15, 'Martin', 'Chloé', '2001-03-14', 8], [16, 'Durand', 'Luc', '1996-07-02', 8],
+      [17, 'Bernard', 'Zoé', '1988-11-23', 8], [18, 'Petit', 'Luc', '2008-05-30', 8], [19, 'Lefèvre', 'Zoé', '2005-09-01', null], [20, 'Andersen', 'Hans', '1805-04-02', 5],
+      [21, 'Mahathir', 'Aziz', '1984-12-01', 12], [22, 'Moreau', 'Hugo', '1985-02-17', 8]] }
+  ]
+};
+const REFS = ['Auteur.codePays référence Pays.codePays', 'Ecrire.cote référence Livre.cote', 'Ecrire.codeAuteur référence Auteur.codeAuteur', 'Personne.codePays référence Pays.codePays', 'Unicité de Pays.nomPays'];
+
+/* content.js */
+const c = s => `<code>${esc(s)}</code>`;
+const tbl = (head, rows, cls) => `<div class="tbl-wrap"><table class="tbl ${cls || ''}"><thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+function hlSql(code) {
+  const re = /(--[^\n]*)|('(?:[^']|'')*')|(\b\d+(?:\.\d+)?\b)|(\b(?:SELECT|DISTINCT|TOP|FROM|WHERE|ORDER|BY|ASC|DESC|INNER|JOIN|ON|AND|OR|NOT|LIKE|IS|NULL|BETWEEN|IN|AS|GROUP|HAVING|COUNT|SUM|AVG|MIN|MAX|CREATE|DATABASE|TABLE|ALTER|ADD|CONSTRAINT|PRIMARY|KEY|FOREIGN|REFERENCES|UNIQUE|CHECK|DEFAULT|DROP|IF|EXISTS|INSERT|INTO|VALUES|UPDATE|SET|DELETE|IDENTITY|INT|CHAR|VARCHAR|DATE|USE|GETDATE)\b)/gi;
+  let out = '', last = 0, m;
+  while ((m = re.exec(code))) {
+    out += esc(code.slice(last, m.index));
+    const cls = m[1] ? 'c-com' : m[2] ? 'c-str' : m[3] ? 'c-num' : 'c-kw';
+    out += `<span class="${cls}">${esc(m[0])}</span>`; last = m.index + m[0].length;
+  }
+  return out + esc(code.slice(last));
+}
+/* bloc SQL : exécutable (SELECT sur la base Bibliothèque) ou simple affichage (noRun) */
+const sqlb = (code, o) => { o = o || {}; return `<figure class="cb sql" data-sql="${esc(code)}"><pre class="cb-code"><code>${hlSql(code)}</code></pre>${o.noRun ? '' : o.atelier ? `<div class="cb-bar"><span class="cb-lang">SQL</span><div class="cb-actions"><button type="button" class="btn mini ghost" data-act="sql-open">Ouvrir dans l'atelier</button></div></div>` : `<div class="cb-bar"><span class="cb-lang">SQL</span><div class="cb-actions"><button type="button" class="btn mini" data-act="sql-run">▶ Exécuter</button><button type="button" class="btn mini ghost" data-act="sql-open">Ouvrir dans l'atelier</button></div></div><div class="sql-res" aria-live="polite"></div>`}</figure>`; };
+/* schéma relationnel visuel (🔑 clé primaire, → clé étrangère) */
+function schemaFig(names) {
+  const fkOf = t => { const m = {}; (t.fk || []).forEach(f => f.cols.forEach(col => { m[col] = f.refTable; })); return m; };
+  return `<div class="schema" role="group" aria-label="Schéma de la base">${names.map(n => { const t = DB.tables.find(x => x.name === n), fk = fkOf(t); return `<div class="stbl"><div class="stbl-h">${n}</div><ul>${t.cols.map(col => `<li>${t.key.includes(col) ? '<span class="key" title="clé primaire" aria-label="clé primaire">🔑</span><u>' + esc(col) + '</u>' : '<span class="key"></span>' + esc(col)}${fk[col] ? `<span class="fk" title="clé étrangère vers ${fk[col]}">→ ${fk[col]}</span>` : ''}</li>`).join('')}</ul></div>`; }).join('')}</div>`;
+}
+const Q = (q, choices, answer, why, o) => Object.assign({ type: 'qcm', q, choices, answer, why }, o || {});
+/* exercice SQL : ref = requête de référence exécutée pour corriger */
+const S = (title, prompt, ref, hint, o) => Object.assign({ type: 'sql', title, prompt, ref, hint, solution: ref }, o || {});
+/* exercice LDD : need/forbid = [motif (regex sur le texte normalisé), message si absent/présent] */
+const LDD = (title, prompt, solution, hint, need, forbid) => ({ type: 'ldd', title, prompt, solution, hint, need: need || [], forbid: forbid || [] });
+/* exercice de mise à jour : solution exécutée sur une copie, puis requête de vérification comparée */
+const DML = (title, prompt, solution, hint, verify, o) => Object.assign({ type: 'dml', title, prompt, solution, hint, verify }, o || {});
+
+/* mcd.js : dessin d'un schéma entités-associations (repris du chapitre ACSI) */
+function entHTML(x) {
+  return `<div class="ent"><div class="ent-h">${esc(x.e)}</div><ul>${(x.id || []).map(a => `<li><u>${esc(a)}</u></li>`).join('')}${(x.a || []).map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>`;
+}
+function assoHTML(x) {
+  return `<div class="asso"><div class="asso-h">${esc(x.r)}</div>${x.a && x.a.length ? `<ul>${x.a.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}</div>`;
+}
+function cardHTML(x) { return `<div class="lnk"><span class="card">${esc(x || '')}</span></div>`; }
+function mcdFig(items, label) {
+  const parts = items.map(x => typeof x === 'string' ? cardHTML(x) : x.e ? entHTML(x) : assoHTML(x));
+  return `<figure class="mcd${items.length > 5 ? ' long' : ''}" role="img" aria-label="${esc(label || 'Schéma entités-associations')}"><div class="mcd-row">${parts.join('')}</div></figure>`;
+}
+
+/* Entités qui reviennent dans les exemples de conversion */
+const E_PAYS = { e: 'Pays', id: ['codePays'], a: ['nomPays'] };
+const E_AUT = { e: 'Auteur', id: ['codeAuteur'], a: ['nom', 'prénom'] };
+const E_LIV = { e: 'Livre', id: ['cote'], a: ['titre', 'annéeParution'] };
+const E_EMP = { e: 'Employé', id: ['codeEmployé'], a: ['nom', 'prénom'] };
+
+const LESSONS = [
+  {
+    id: 'l1', title: "L'algorithme de conversion", skill: 'Convertir entités et associations binaires en tables et clés étrangères',
+    lead: "Le MCD décrit le réel ; le modèle relationnel (MLR) décrit les tables. Le passage de l'un à l'autre n'est pas une affaire de goût : c'est un algorithme, qui se déduit des cardinalités.",
+    ex: ['l1-q1', 'l1-q2', 'l1-d1', 'l1-q3', 'l1-d2'],
+    body: () => `
+<h2>Pourquoi un algorithme ?</h2>
+<p>Dans le chapitre ACSI, tu as construit des schémas entités-associations (MCD) : entités, associations, cardinalités. Reste à transformer ce schéma en <strong>schéma relationnel</strong> : des tables, des clés primaires, des clés étrangères et des contraintes. C'est la <strong>conversion</strong> (on dit aussi passage au relationnel, ou MCD → MLR, modèle logique relationnel).</p>
+<p>Bonne nouvelle : pour chaque forme d'association, la règle est mécanique. Si tu sais lire les cardinalités, tu sais convertir.</p>
+<h2>Règle 1 : une entité devient une table</h2>
+${note('retenir', 'À retenir', '<p>Chaque <strong>entité</strong> devient une <strong>table</strong> du même nom. Son <strong>identifiant</strong> devient la <strong>clé primaire</strong>. Ses autres attributs deviennent des colonnes, obligatoires (<code>NOT NULL</code>) sauf mention contraire du cahier des charges.</p>')}
+${mcdFig([E_PAYS], 'Entité Pays')}
+<p class="schema-line"><code>Pays (<u>codePays</u>, nomPays)</code> — unicité de <code>nomPays</code> si le cahier des charges l'exige.</p>
+<h2>Règle 2 : max = 1 d'un côté → clé étrangère de ce côté</h2>
+<p>Quand une association relie une entité avec une cardinalité maximale de <strong>1</strong> (donc <code>0,1</code> ou <code>1,1</code>) à une entité en <code>0,n</code> ou <code>1,n</code>, on ne crée pas de table pour l'association. On ajoute dans la table du côté « max 1 » une <strong>clé étrangère</strong> qui référence la clé primaire de l'autre table.</p>
+<p>Exemple : un auteur est né dans <strong>au plus un</strong> pays, un pays peut être le pays de naissance d'un nombre quelconque d'auteurs.</p>
+${mcdFig([E_AUT, '0,1', { r: 'Être né en' }, '0,n', E_PAYS], 'Auteur (0,1) Être né en (0,n) Pays')}
+<p class="schema-line"><code>Auteur (<u>codeAuteur</u>, nom, prénom, <strong>codePays</strong>)</code><br><code>Pays (<u>codePays</u>, nomPays)</code><br><code>Auteur.codePays référence Pays.codePays</code></p>
+<p>Pourquoi de ce côté ? Parce que chaque auteur est relié à <strong>au plus un</strong> pays : une seule colonne suffit à stocker ce lien. Dans l'autre sens, un pays peut avoir 0, 5 ou 500 auteurs : impossible à stocker dans une colonne de <code>Pays</code>.</p>
+<h3>Le minimum décide du NULL</h3>
+${tbl(['Cardinalité côté clé étrangère', 'Lecture', 'Colonne clé étrangère'], [
+  [c('1,1'), 'chaque occurrence est reliée à <strong>exactement une</strong> occurrence de l\'autre entité', '<strong>obligatoire</strong> (<code>NOT NULL</code>)'],
+  [c('0,1'), 'chaque occurrence est reliée à <strong>au plus une</strong> occurrence : le lien peut être absent', '<strong>facultative</strong> (<code>NULL</code> autorisé)']])}
+<p>Dans l'exemple ci-dessus, le pays de naissance d'un auteur peut être inconnu : <code>Auteur.codePays</code> accepte <code>NULL</code>. Si la cardinalité était <code>1,1</code>, la colonne serait <code>NOT NULL</code> et le SGBD refuserait un auteur sans pays.</p>
+${note('attention', 'Piège classique', '<p>La clé étrangère va du côté du <strong>max = 1</strong>, pas du côté du <code>n</code>. Et c\'est le <strong>min</strong> de ce même côté qui décide si elle peut valoir <code>NULL</code>. Retiens la phrase : « <strong>FK côté 1, NULL si min 0</strong> ».</p>')}
+<h3>Et le minimum de l'autre côté ?</h3>
+<p>Si l'autre cardinalité est <code>1,n</code> (chaque pays a <strong>au moins un</strong> auteur), aucune colonne ne peut exprimer ce « au moins un » : ce n'est ni une clé primaire, ni une clé étrangère, ni un <code>NOT NULL</code>. C'est une contrainte que le SGBD ne sait pas gérer avec les outils de ce chapitre (il faudrait un déclencheur, <em>trigger</em>) : on la note comme <strong>contrainte contextuelle</strong>, à la charge des programmes. Même chose pour un minimum de 1 des deux côtés d'une association en <code>n-n</code> (leçon 2).</p>
+<h2>Résumé de la méthode</h2>
+<ol class="flow">
+<li>Une table par entité, identifiant → clé primaire.</li>
+<li>Pour chaque association : regarder les deux maxima.</li>
+<li>Un seul max vaut 1 → clé étrangère de ce côté, <code>NULL</code> autorisé si et seulement si le min de ce côté vaut 0.</li>
+<li>Les deux max valent n → table d'association (leçon suivante).</li>
+<li>Noter les contraintes restantes : unicités, attributs obligatoires, contraintes contextuelles (minima de 1 côté n, règles métier…).</li>
+</ol>`
+  },
+  {
+    id: 'l2', title: "Tables d'association : le n-n", skill: 'Convertir une association 0,n–0,n ou 1,n–1,n en table à clé composée',
+    lead: "Quand les deux maxima valent n, aucune colonne ne peut stocker les liens : l'association devient elle-même une table, dont la clé primaire est composée des deux clés étrangères.",
+    ex: ['l2-q1', 'l2-d1', 'l2-q2', 'l2-d2', 'l2-q3'],
+    body: () => `
+<h2>Le cas 0,n – 0,n</h2>
+<p>Un livre peut avoir plusieurs auteurs, un auteur peut écrire plusieurs livres :</p>
+${mcdFig([E_LIV, '0,n', { r: 'Écrire' }, '0,n', E_AUT], 'Livre (0,n) Écrire (0,n) Auteur')}
+<p>Impossible de mettre « les auteurs » dans une colonne de <code>Livre</code> (combien de colonnes ?), ni « les livres » dans <code>Auteur</code>. L'association devient donc une <strong>table d'association</strong> (on dit aussi table de jonction) : chaque ligne représente <strong>un lien</strong>, c'est-à-dire un couple (livre, auteur).</p>
+${note('retenir', 'À retenir', '<p>Association <code>0,n</code>–<code>0,n</code> → <strong>table</strong> portant le nom de l\'association, contenant les <strong>deux clés étrangères</strong>. Sa <strong>clé primaire est composée des deux</strong> : un même couple ne peut pas apparaître deux fois.</p>')}
+<p class="schema-line"><code>Livre (<u>cote</u>, titre, annéeParution)</code><br><code>Auteur (<u>codeAuteur</u>, nom, prénom, codePays)</code><br><code>Ecrire (<u>cote, codeAuteur</u>)</code><br><code>Ecrire.cote référence Livre.cote</code><br><code>Ecrire.codeAuteur référence Auteur.codeAuteur</code></p>
+<p>Les deux colonnes de <code>Ecrire</code> sont à la fois clés étrangères <strong>et</strong> membres de la clé primaire : elles sont donc obligatoires (<code>NOT NULL</code> automatique pour une clé primaire).</p>
+<h2>Les attributs d'association voyagent avec la table</h2>
+<p>Si l'association porte des attributs, ils deviennent des colonnes de la table d'association. Exemple : un disque contient des enregistrements, chacun à un numéro de plage donné — le numéro dépend du <strong>couple</strong> (disque, enregistrement), pas du disque seul ni de l'enregistrement seul.</p>
+${mcdFig([{ e: 'Disque', id: ['codeDisque'], a: ['titreDisque'] }, '1,n', { r: 'Contenir', a: ['numéroPlage'] }, '0,n', { e: 'Enregistrement', id: ['codeEnregistrement'], a: ['titreEnregistrement'] }], 'Disque (1,n) Contenir avec numéroPlage (0,n) Enregistrement')}
+<p class="schema-line"><code>Contenir (<u>codeDisque, codeEnregistrement</u>, numéroPlage)</code></p>
+<p>Autre exemple très fréquent : <code>Inscription (<u>numEtudiant, codeCours</u>, dateInscription, note)</code>. La note dépend du couple étudiant-cours : elle va dans la table d'association.</p>
+<h2>Le cas 1,n – 1,n</h2>
+<p>Si les deux minima valent 1 (chaque livre a au moins un auteur, chaque auteur a écrit au moins un livre), la conversion est <strong>la même</strong> : une table d'association à clé composée. La différence est invisible dans les tables : le « au moins un » des deux côtés est une contrainte contextuelle, que ni la clé primaire ni les clés étrangères ne peuvent exprimer. On la documente, et les programmes (ou des déclencheurs) la feront respecter.</p>
+${note('attention', 'À ne pas confondre', '<p><code>1,n</code>–<code>1,n</code> ne devient <strong>jamais</strong> deux clés étrangères (une dans chaque table) : chaque côté peut avoir plusieurs liens, une colonne unique ne suffit pas. Dès que les deux max valent <code>n</code>, c\'est une table.</p>')}
+<h2>Clé étrangère ou table : le cas limite 0,1 – 0,1</h2>
+<p>Si les deux maxima valent 1 (par exemple : un employé dirige au plus un service, un service est dirigé par au plus un employé), l'algorithme laisse le choix : une clé étrangère d'un côté (avec une contrainte d'<strong>unicité</strong> sur cette colonne pour garantir le max 1 de l'autre côté), ou une table d'association.</p>
+<p>Le critère de choix est pratique : <strong>si la majorité des occurrences n'ont pas de lien</strong>, une clé étrangère serait presque toujours <code>NULL</code> — une table d'association, qui ne contient que les liens existants, est alors plus propre. Si au contraire presque tout le monde est relié, la clé étrangère (avec <code>UNIQUE</code>) est plus simple à interroger. Le même raisonnement vaut pour un <code>0,1</code>–<code>0,n</code> où le lien est rare : l'algorithme donne une clé étrangère nullable, mais une table peut se défendre si les <code>NULL</code> envahissent la table. En examen, annonce ton choix et justifie-le en une phrase.</p>`
+  },
+  {
+    id: 'l3', title: 'Réflexives et ternaires', skill: 'Convertir une association réflexive (rôles) et une association ternaire, y compris le retrait d\'attribut de clé',
+    lead: "Une association peut relier une entité à elle-même, ou relier trois entités à la fois. La conversion suit les mêmes principes, avec deux subtilités : les rôles, et la clé de la table ternaire.",
+    ex: ['l3-q1', 'l3-d1', 'l3-q2', 'l3-d2', 'l3-d3'],
+    body: () => `
+<h2>Association réflexive : une entité reliée à elle-même</h2>
+<p>Exemple : un employé est encadré par au plus un autre employé (son chef), et un employé peut encadrer plusieurs employés. Les deux « côtés » sont la même entité : on précise le <strong>rôle</strong> de chaque côté (l'encadré, l'encadrant).</p>
+${mcdFig([E_EMP, '0,1', { r: 'Être encadré par' }, '0,n', E_EMP], 'Employé (0,1) Être encadré par (0,n) Employé')}
+<p>La conversion est celle du cas max = 1 : une clé étrangère dans la table <code>Employé</code>, qui référence… <code>Employé</code> lui-même. On la nomme d'après son rôle pour éviter toute ambiguïté :</p>
+<p class="schema-line"><code>Employé (<u>codeEmployé</u>, nom, prénom, <strong>codeChef</strong>)</code><br><code>Employé.codeChef référence Employé.codeEmployé</code></p>
+<p>Le min vaut 0 (le directeur général n'a pas de chef) : <code>codeChef</code> accepte <code>NULL</code>, et c'est même indispensable — sinon, impossible de créer le premier employé ! Si le min valait 1, la colonne serait <code>NOT NULL</code> et il faudrait créer les employés dans un ordre compatible avec la hiérarchie, ce qui est impossible en cas de cycle. Réfléchis toujours à « qui est créé en premier ? ».</p>
+${note('retenir', 'À retenir', '<p>Réflexive avec un max = 1 → <strong>clé étrangère vers la même table</strong>, nommée par son <strong>rôle</strong> (<code>codeChef</code>, <code>codeParent</code>, <code>codeParrain</code>…). Réflexive en <code>n-n</code> (par exemple « être ami avec ») → table d\'association avec deux clés étrangères vers la même table, distinguées par leurs rôles.</p>')}
+<h2>Association ternaire : trois entités</h2>
+<p>Exemple : un enseignant enseigne une ressource (matière) à un groupe d'étudiants. Le lien relie <strong>trois</strong> occurrences à la fois : ce n'est pas trois associations binaires, car savoir qui enseigne quoi et qui enseigne à quel groupe ne dit pas quelle ressource est enseignée à quel groupe par qui.</p>
+${mcdFig([{ e: 'Enseignant', id: ['codeEnseignant'], a: ['nom'] }, '0,n', { r: 'Enseigner', a: ['volumeHoraire'] }, '0,n', { e: 'Ressource', id: ['codeRessource'], a: ['intitulé'] }], 'Enseignant (0,n) Enseigner (0,n) Ressource, troisième participant : Groupe')}
+<p class="note-line">Le troisième participant est l'entité <strong>Groupe</strong> (<code>codeGroupe</code>, libellé) : le schéma complet relie Enseignant, Ressource et Groupe par l'association Enseigner.</p>
+<p>Conversion par défaut : une <strong>table</strong> avec les <strong>trois clés étrangères</strong>, et une clé primaire composée des trois :</p>
+<p class="schema-line"><code>Enseigner (<u>codeEnseignant, codeRessource, codeGroupe</u>, volumeHoraire)</code></p>
+<h3>Retirer un attribut de la clé quand il y a unicité</h3>
+<p>Supposons maintenant la règle métier : « pour un groupe et une ressource donnés, il y a <strong>un seul</strong> enseignant ». Alors le couple (ressource, groupe) détermine l'enseignant : garder <code>codeEnseignant</code> dans la clé primaire autoriserait deux lignes (ressource R, groupe G, enseignant A) et (R, G, enseignant B), ce qui viole la règle.</p>
+${note('retenir', 'À retenir', '<p>Quand une partie des participants <strong>détermine</strong> les autres (unicité), on <strong>retire de la clé primaire</strong> les clés étrangères déterminées : elles restent des colonnes obligatoires, mais hors clé. Ici : <code>Enseigner (<u>codeRessource, codeGroupe</u>, codeEnseignant, volumeHoraire)</code>. La clé primaire garantit alors l\'unicité de l\'enseignant par couple (ressource, groupe).</p>')}
+<p>La question à se poser pour toute ternaire : « un même couple (ou une même occurrence) peut-il apparaître avec plusieurs valeurs du troisième participant ? ». Si oui, les trois restent dans la clé ; si non, on retire celui qui est déterminé. C'est exactement le même raisonnement que pour une clé candidate : la clé doit être <strong>minimale</strong>.</p>`
+  },
+  {
+    id: 'l4', title: 'Types et longueurs', skill: 'Choisir les types SQL Server (int, char, varchar, date) et leurs longueurs',
+    lead: "Un schéma relationnel ne dit pas encore comment les valeurs sont stockées. Avant d'écrire le script de création, il faut choisir un type — et pour les chaînes, une longueur — pour chaque colonne.",
+    ex: ['l4-q1', 'l4-q2', 'l4-q3', 'l4-q4'],
+    body: () => `
+<h2>Les types de base en SQL Server</h2>
+${tbl(['Type', 'Pour quoi ?', 'Exemple'], [
+  [c('int'), 'entiers (identifiants, années, quantités, compteurs)', c('codePays int')],
+  [c('char(n)'), 'chaînes de longueur <strong>fixe</strong> : codes, cotes, sigles', c('cote char(3)')],
+  [c('varchar(n)'), 'chaînes de longueur <strong>variable</strong>, au plus n caractères : noms, titres, libellés', c('nom varchar(50)')],
+  [c('date'), 'dates (sans heure)', c('dateNaissance date')]])}
+<p>Il existe d'autres types (<code>decimal(p,s)</code> pour les montants exacts, <code>bit</code> pour un booléen, <code>datetime2</code> pour un instant précis…), mais ces quatre couvrent l'essentiel des schémas de ce niveau. La référence complète est la documentation Microsoft SQL Server (Transact-SQL), rubrique « Types de données ».</p>
+<h2>char ou varchar ?</h2>
+<ul>
+<li><code>char(n)</code> réserve toujours n caractères : parfait quand toutes les valeurs ont la même longueur, comme une cote de livre <code>'L01'</code> en <code>char(3)</code> ou un code pays ISO en <code>char(2)</code>.</li>
+<li><code>varchar(n)</code> ne stocke que les caractères présents (plus un petit surcoût) : c'est le choix pour les noms et les titres, dont la longueur varie.</li>
+</ul>
+<h2>Choisir la longueur</h2>
+<p>La longueur se choisit d'après le réel, pas au hasard : assez grande pour la valeur la plus longue plausible, sans exagérer. Un nom de personne en <code>varchar(50)</code>, un titre de livre en <code>varchar(200)</code>, un nom de pays en <code>varchar(50)</code> sont des choix raisonnables. Trop court, et le SGBD refusera (ou tronquera) une valeur légitime ; démesurément long, et tu perds le contrôle que le type devait apporter — un « nom » de 4 000 caractères signale presque toujours une erreur de saisie ou de programme.</p>
+${note('attention', 'Dans le MCD aussi', '<p>Les types et longueurs se renseignent dès le MCD dans l\'outil de conception (par exemple Win\'Design) : c\'est ce qui permet ensuite de générer un script de création complet. Un attribut sans type dans le MCD donne un script incomplet, à retoucher partout à la main.</p>')}
+<h2>Les identifiants automatiques : identity(1,1)</h2>
+<p>Quand l'identifiant est un simple numéro sans signification (codeAuteur, codePays…), on laisse le SGBD le générer : <code>int identity(1,1)</code> signifie « compteur commençant à 1, incrémenté de 1 à chaque insertion ». Conséquences pratiques :</p>
+<ul>
+<li>dans un <code>INSERT</code>, on ne fournit <strong>pas</strong> la colonne <code>identity</code> : le SGBD attribue la valeur suivante ;</li>
+<li>un numéro supprimé n'est <strong>jamais réutilisé</strong> : des « trous » dans la numérotation sont normaux ;</li>
+<li>une cote métier comme <code>'L01'</code> n'est pas un compteur : c'est un <code>char(3)</code> fourni par l'utilisateur.</li>
+</ul>
+<h2>NULL ou NOT NULL, colonne par colonne</h2>
+<p>Pour chaque colonne, pose la question : « cette information est-elle <strong>toujours</strong> connue ? ». Oui → <code>NOT NULL</code> (attribut obligatoire). Non → <code>NULL</code> autorisé. Les colonnes de la clé primaire sont toujours <code>NOT NULL</code>. Pour une clé étrangère, c'est la cardinalité minimale qui répond (leçon 1). Par défaut, SQL Server autorise <code>NULL</code> si on ne précise rien : écris donc explicitement <code>NULL</code> ou <code>NOT NULL</code> pour chaque colonne, c'est plus lisible et sans ambiguïté.</p>`
+  },
+  {
+    id: 'l5', title: 'Le LDD SQL Server : CREATE TABLE et contraintes', skill: 'Écrire un script de création complet : clés nommées, FK par ALTER TABLE, UNIQUE, CHECK, DEFAULT',
+    lead: "Le langage de définition de données (LDD) crée la base et ses tables avec toutes leurs contraintes. C'est ce script, exécuté sur un serveur vide, qui doit reconstruire la base à l'identique.",
+    ex: ['l5-q1', 'l5-l1', 'l5-l2', 'l5-q2', 'l5-l3', 'l5-l4'],
+    body: () => `
+<h2>Créer la base</h2>
+${sqlb("drop database if exists Bibliotheque;\ncreate database Bibliotheque;\nuse Bibliotheque;", { noRun: true })}
+<p><code>drop database if exists</code> rend le script <strong>rejouable</strong> : exécuté deux fois, il repart d'une base propre au lieu d'échouer parce que la base existe déjà. <code>use</code> sélectionne la base dans laquelle les tables seront créées. (Attention : supprimer une base détruit son contenu — c'est exactement ce qu'on veut pour un script de création, jamais pour une base en production.)</p>
+<h2>Créer une table</h2>
+${sqlb("create table Pays (\n  codePays int identity(1,1) not null,\n  nomPays varchar(50) not null,\n  constraint pk_Pays primary key (codePays),\n  constraint uq_Pays_nomPays unique (nomPays)\n);", { noRun: true })}
+<ul>
+<li>Chaque colonne : nom, type, <code>null</code> ou <code>not null</code>.</li>
+<li>La clé primaire est une <strong>contrainte nommée</strong> : <code>constraint pk_Pays primary key (codePays)</code>. Nommer les contraintes rend les messages d'erreur lisibles (« violation de la contrainte pk_Pays ») et permet de les modifier plus tard.</li>
+<li><code>unique (nomPays)</code> interdit deux pays de même nom : c'est la contrainte d'unicité du schéma, gérée par le SGBD comme les autres.</li>
+</ul>
+<h3>Clé primaire composée</h3>
+${sqlb("create table Ecrire (\n  cote char(3) not null,\n  codeAuteur int not null,\n  constraint pk_Ecrire primary key (cote, codeAuteur)\n);", { noRun: true })}
+<p>La liste entre parenthèses contient les deux colonnes : c'est le couple qui est unique, pas chaque colonne séparément (un auteur peut écrire plusieurs livres, un livre peut avoir plusieurs auteurs).</p>
+<h2>Les clés étrangères : ALTER TABLE ADD CONSTRAINT</h2>
+<p>On peut déclarer une clé étrangère dans le <code>create table</code>, mais la pratique recommandée dans ce cours est de créer d'abord toutes les tables, puis d'ajouter les clés étrangères par <code>alter table … add constraint</code> :</p>
+${sqlb("alter table Auteur\n  add constraint fk_Auteur_Pays\n  foreign key (codePays) references Pays (codePays);", { noRun: true })}
+<p>Avantages : l'ordre de création des tables n'a plus d'importance (plus besoin de créer <code>Pays</code> avant <code>Auteur</code>), les références circulaires ou réflexives se déclarent sans cas particulier, et le script se lit en deux temps clairs : les tables, puis les liens. Convention de nommage : <code>pk_Table</code>, <code>fk_Table_TableRéférencée</code>, <code>uq_Table_colonne</code>, <code>ck_Table_règle</code>.</p>
+<h2>CHECK et DEFAULT</h2>
+${sqlb("create table Livre (\n  cote char(3) not null,\n  titre varchar(200) not null,\n  annéeParution int not null,\n  constraint pk_Livre primary key (cote),\n  constraint ck_Livre_année check (annéeParution >= 1450)\n);", { noRun: true })}
+<p><code>check</code> impose une condition à chaque ligne : ici, pas de livre imprimé avant 1450. C'est le SGBD qui refuse l'insertion fautive, pas les programmes. <code>default</code> fournit une valeur quand l'<code>insert</code> ne précise pas la colonne :</p>
+${sqlb("create table Emprunt (\n  codeEmprunt int identity(1,1) not null,\n  cote char(3) not null,\n  dateEmprunt date not null default getdate(),\n  constraint pk_Emprunt primary key (codeEmprunt)\n);", { noRun: true })}
+<h2>Ordre de création, ordre de suppression</h2>
+<ul>
+<li><strong>Création</strong> : base, puis tables (dans n'importe quel ordre si les FK sont ajoutées ensuite par <code>alter table</code>), puis clés étrangères.</li>
+<li><strong>Suppression</strong> : <code>drop table if exists …</code> dans l'ordre <strong>inverse</strong> des références — d'abord les tables qui référencent (<code>Ecrire</code>, <code>Auteur</code>), ensuite les tables référencées (<code>Livre</code>, <code>Pays</code>). Supprimer <code>Pays</code> tant qu'<code>Auteur</code> le référence est refusé.</li>
+</ul>
+${sqlb("drop table if exists Ecrire;\ndrop table if exists Auteur;\ndrop table if exists Livre;\ndrop table if exists Pays;", { noRun: true })}
+${note('retenir', 'À retenir', '<p>Un bon script de création est <strong>rejouable</strong> (<code>drop … if exists</code> en tête), <strong>complet</strong> (types, longueurs, <code>null</code>/<code>not null</code>, clés, unicités, <code>check</code>, <code>default</code>) et <strong>nomme ses contraintes</strong>. Exécuté sur un serveur vide, il ne doit produire aucune erreur.</p>')}`
+  },
+  {
+    id: 'l6', title: "Générer le script et préparer les données", skill: 'Passer du MCD au MLR puis au script (Win\'Design), enrichir à la main, lister les situations d\'un jeu de données',
+    lead: "Un outil de conception génère le script à partir du MCD, mais le script généré n'est qu'un point de départ. Et une base créée ne sert à rien sans un jeu de données qui couvre toutes les situations prévues par le schéma.",
+    ex: ['l6-q1', 'l6-l1', 'l6-l2', 'l6-q2', 'l6-d1'],
+    body: () => `
+<h2>La chaîne MCD → MLR → script</h2>
+<ol class="flow">
+<li><strong>MCD</strong> : entités, associations, cardinalités — avec, pour chaque attribut, son <strong>type et sa longueur</strong>, et l'identifiant de chaque entité.</li>
+<li><strong>MLR</strong> (modèle logique relationnel) : l'outil applique l'algorithme de conversion — tables, clés primaires, clés étrangères, tables d'association. <strong>Relis-le</strong> : c'est là que se voient les cardinalités mal saisies.</li>
+<li><strong>Script LDD</strong> : l'outil génère les <code>create table</code> dans le dialecte choisi (SQL Server / Transact-SQL).</li>
+</ol>
+<h2>Ce qu'il faut enrichir à la main</h2>
+<p>Le script généré connaît ce que le MCD sait. Tout le reste est à ajouter ou corriger toi-même :</p>
+${tbl(['À vérifier / ajouter', 'Pourquoi'], [
+  ['<code>identity(1,1)</code> sur les identifiants-compteurs', 'le MCD dit « identifiant », pas « généré automatiquement »'],
+  ['<code>check</code> (bornes, listes de valeurs, cohérences entre colonnes)', 'les règles métier ne sont pas dans le schéma graphique'],
+  ['<code>default</code> (date du jour, statut initial…)', 'idem'],
+  ['<code>unique</code> hors clé primaire', 'unicités métier : nom de pays, adresse e-mail…'],
+  ['longueurs réalistes et types adaptés', 'un <code>varchar</code> sans longueur ou un type par défaut inadapté'],
+  ['noms de contraintes lisibles (<code>pk_</code>, <code>fk_</code>, <code>uq_</code>, <code>ck_</code>)', 'des noms générés illisibles rendent les erreurs incompréhensibles'],
+  ['<code>drop … if exists</code> en tête, ordre des <code>alter table</code>', 'pour un script rejouable et exécutable sans erreur'],
+  ['commentaires', 'expliquer les choix non évidents à la personne qui relira']])}
+${note('attention', 'Piège', '<p>Ne modifie pas le script généré sans corriger le MCD quand l\'erreur vient du modèle : à la prochaine génération, ta correction manuelle disparaîtra. Corrige le MCD, régénère, puis réapplique les enrichissements — ou garde la liste des enrichissements en commentaire en tête du script.</p>')}
+<h2>Un jeu de données représentatif : lister les situations</h2>
+<p>Remplir la base « au hasard » ne prouve rien. Un bon jeu de données couvre <strong>chaque situation prévue par le schéma</strong>. La méthode : relire le schéma colonne par colonne, association par association, et lister les cas.</p>
+${tbl(['Situation à couvrir', 'Exemple dans Bibliothèque'], [
+  ['chaque <code>NULL</code> autorisé, effectivement présent', 'un auteur sans prénom (Colette), un auteur sans pays connu (Ferrante)'],
+  ['absence de lien quand le min vaut 0', 'un pays sans aucun auteur ; un livre sans auteur connu si le schéma l\'autorise'],
+  ['lien multiple quand le max vaut n', 'un livre à deux auteurs (le Manifeste), un auteur de plusieurs livres (Dumas, Orwell)'],
+  ['valeurs limites des <code>check</code>', 'un livre de 1450 (borne acceptée) ; vérifier qu\'un livre de 1449 est refusé'],
+  ['homonymes et quasi-doublons', 'deux auteurs « Dumas, Alexandre » : la clé artificielle les distingue'],
+  ['cas limites de dates et de longueurs', 'né un 29 février ; titre très long proche de la longueur maximale'],
+  ['chaque valeur d\'une liste fermée', 'si un statut vaut « actif / suspendu / clos », au moins une ligne de chaque']])}
+<p>Chaque situation donne lieu à au moins une ligne. Le test final : tes requêtes de vérification doivent <strong>distinguer</strong> les situations — si une requête renvoie le même résultat avec ou sans le cas limite, le jeu de données ne sert pas à la tester.</p>`
+  },
+  {
+    id: 'l7', title: 'Préparer un projet base de données', skill: 'Produire des scripts de création et de remplissage commentés, exécutables par un correcteur, et un bilan',
+    lead: "Le format classique d'un projet de base de données : un MCD, un script de création, un script de remplissage, un bilan. Voici la méthode durable, valable quel que soit le sujet.",
+    ex: ['l7-q1', 'l7-l1', 'l7-l2', 'l7-q2'],
+    body: () => `
+<h2>Les livrables types</h2>
+<ul>
+<li>Le <strong>MCD</strong> (et le MLR) : le modèle, relu et cohérent avec les scripts.</li>
+<li>Le <strong>script de création</strong> : base, tables, contraintes — commenté, rejouable.</li>
+<li>Le <strong>script de remplissage</strong> : les <code>insert</code> du jeu de données représentatif.</li>
+<li>Le <strong>bilan</strong> : organisation du travail, choix de conception et leurs justifications, difficultés rencontrées et solutions, limites connues, conclusion.</li>
+</ul>
+<p>Le point clé : les scripts seront <strong>exécutés par quelqu'un d'autre</strong>, sur un serveur où ta base n'existe pas encore (ou existe dans un état inconnu). Tout doit donc fonctionner « à froid », sans manipulation manuelle dans l'interface.</p>
+<h2>Script de création : la structure</h2>
+${sqlb("-- Création de la base Bibliotheque\n-- Modèle : voir le MCD fourni. Contraintes nommées pk_/fk_/uq_/ck_.\ndrop database if exists Bibliotheque;\ncreate database Bibliotheque;\nuse Bibliotheque;\n\n-- Tables (clés étrangères ajoutées ensuite)\ncreate table Pays ( ... );\ncreate table Auteur ( ... );\n-- ...\n\n-- Clés étrangères\nalter table Auteur add constraint fk_Auteur_Pays\n  foreign key (codePays) references Pays (codePays);\n-- ...", { noRun: true })}
+<h2>Script de remplissage : l'ordre des clés étrangères</h2>
+<p>On insère d'abord les tables <strong>référencées</strong>, ensuite les tables qui les référencent : <code>Pays</code> et <code>Livre</code> avant <code>Auteur</code>, <code>Auteur</code> et <code>Livre</code> avant <code>Ecrire</code>. Insérer un auteur avec un <code>codePays</code> qui n'existe pas encore est refusé.</p>
+<ul>
+<li>Colonnes <code>identity</code> : ne pas les fournir dans l'<code>insert</code> ; mais alors, comment connaître le code attribué pour l'utiliser dans la table suivante ? Si l'ordre d'insertion est connu, les codes se déduisent (1, 2, 3…). Sinon, on récupère la valeur générée (<code>scope_identity()</code> en Transact-SQL) ou on relit la table par une colonne unique.</li>
+<li>Commenter les situations couvertes : « auteur sans pays connu », « livre à deux auteurs »… Le correcteur doit voir que le jeu de données est réfléchi.</li>
+<li>Terminer par quelques <code>select</code> de contrôle (comptages par table) : ils prouvent que le remplissage a eu lieu.</li>
+</ul>
+<h2>Checklist avant de rendre</h2>
+${tbl(['Vérification', 'Comment'], [
+  ['Scripts exécutables à froid', 'supprimer la base, exécuter création puis remplissage, zéro erreur ; réexécuter : toujours zéro erreur'],
+  ['Cohérence MCD ↔ scripts', 'chaque entité, association et cardinalité se retrouve dans les tables ; aucun écart non justifié dans le bilan'],
+  ['Contraintes complètes', 'clés primaires, FK, <code>not null</code> selon les minima, unicités, <code>check</code>, <code>default</code>, <code>identity</code>'],
+  ['Jeu de données représentatif', 'liste des situations (leçon 6) couverte, situations commentées dans le script'],
+  ['Nommage et format', 'noms de fichiers, de base et de tables conformes aux consignes du sujet ; archive complète si demandée'],
+  ['Bilan honnête', 'choix justifiés, difficultés réelles, limites assumées — pas de copier-coller des consignes']])}
+${note('retenir', 'Le réflexe qui sauve', '<p>Teste toujours tes scripts comme le fera le correcteur : <strong>base supprimée, exécution complète, dans l\'ordre, sans toucher à rien d\'autre</strong>. La plupart des points perdus sur ce format viennent de scripts qui ne fonctionnaient que « chez leur auteur », parce qu\'une table ou une donnée avait été créée à la main dans l\'interface.</p>')}`
+  }
+];
+
+/* ================================================================== EXERCICES */
+const EX = {
+  'l1-q1': Q("Association Auteur (0,1) — Être né en — (0,n) Pays. Où va la clé étrangère ?", ['Dans Auteur, référençant Pays', 'Dans Pays, référençant Auteur', 'Dans une table ÊtreNéEn', 'Nulle part : les deux tables suffisent'], 0, 'FK côté max = 1 : chaque auteur a au plus un pays, une colonne codePays dans Auteur suffit.'),
+  'l1-q2': Q("Dans ce même exemple, Auteur.codePays peut-elle valoir NULL ?", ['Oui : le min côté Auteur vaut 0, le pays peut être inconnu', 'Non : une clé étrangère est toujours obligatoire', 'Oui : une clé étrangère est toujours facultative', 'Non : Pays est en 0,n'], 0, 'C\'est le min du côté de la clé étrangère qui décide : min 0 → NULL autorisé, min 1 → NOT NULL.'),
+  'l1-d1': { type: 'design', title: 'Commande et client', prompt: 'Un client peut passer plusieurs commandes ; chaque commande est passée par exactement un client. Convertis ce MCD en schéma relationnel (tables, clés, contraintes).',
+    fig: mcdFig([{ e: 'Client', id: ['codeClient'], a: ['nom', 'ville'] }, '0,n', { r: 'Passer' }, '1,1', { e: 'Commande', id: ['numCommande'], a: ['dateCommande', 'montant'] }], 'Client (0,n) Passer (1,1) Commande'),
+    corr: 'Client (<u>codeClient</u>, nom, ville)<br>Commande (<u>numCommande</u>, dateCommande, montant, <strong>codeClient</strong>)<br>Commande.codeClient référence Client.codeClient<br>Tous les attributs sont obligatoires, y compris Commande.codeClient.<br><span class="hint-in">FK côté max = 1 (Commande, en 1,1), et NOT NULL car le min vaut 1 : une commande sans client est impossible.</span>' },
+  'l1-q3': Q("Association Etudiant (1,1) — Être inscrit dans — (1,n) Groupe : chaque étudiant est dans exactement un groupe, chaque groupe contient au moins un étudiant. Que devient le « au moins un étudiant par groupe » ?", ['Une contrainte contextuelle : aucune colonne ne peut l\'exprimer', 'Un NOT NULL dans Groupe', 'Une clé étrangère dans Groupe', 'Une contrainte unique dans Etudiant'], 0, 'La FK va dans Etudiant (côté 1,1, NOT NULL). Le minimum de 1 côté n ne s\'exprime ni par une clé ni par un NOT NULL : contrainte contextuelle, à la charge des programmes ou d\'un déclencheur.'),
+  'l1-d2': { type: 'design', title: 'Livre et éditeur, parfois inconnu', prompt: 'Chaque livre est publié par au plus un éditeur (l\'éditeur de certains livres anciens est inconnu) ; un éditeur peut publier plusieurs livres. Convertis en schéma relationnel.',
+    fig: mcdFig([{ e: 'Livre', id: ['cote'], a: ['titre', 'annéeParution'] }, '0,1', { r: 'Être publié par' }, '0,n', { e: 'Editeur', id: ['codeEditeur'], a: ['nomEditeur'] }], 'Livre (0,1) Être publié par (0,n) Editeur'),
+    corr: 'Editeur (<u>codeEditeur</u>, nomEditeur)<br>Livre (<u>cote</u>, titre, annéeParution, <strong>codeEditeur</strong>)<br>Livre.codeEditeur référence Editeur.codeEditeur<br>Livre.codeEditeur peut valoir NULL (éditeur inconnu) ; les autres attributs sont obligatoires.<br><span class="hint-in">Même forme que Auteur/Pays : FK côté 0,1, nullable car min = 0.</span>' },
+  'l2-q1': Q("Association Livre (0,n) — Écrire — (0,n) Auteur. Quelle est la clé primaire de la table Ecrire ?", ['Le couple (cote, codeAuteur)', 'cote seul', 'codeAuteur seul', 'Un compteur identity ajouté'], 0, 'La clé est composée des deux clés étrangères : un même couple livre-auteur ne peut pas apparaître deux fois. Un compteur n\'empêcherait pas les doublons de couples.'),
+  'l2-d1': { type: 'design', title: 'Inscriptions avec note', prompt: 'Un étudiant peut s\'inscrire à plusieurs cours, un cours accueille plusieurs étudiants. Pour chaque inscription, on connaît la date d\'inscription et la note obtenue (pas toujours connue). Convertis en schéma relationnel.',
+    fig: mcdFig([{ e: 'Etudiant', id: ['numEtudiant'], a: ['nom', 'prénom'] }, '0,n', { r: 'S\'inscrire', a: ['dateInscription', 'note'] }, '0,n', { e: 'Cours', id: ['codeCours'], a: ['intitulé'] }], 'Etudiant (0,n) S\'inscrire avec dateInscription et note (0,n) Cours'),
+    corr: 'Etudiant (<u>numEtudiant</u>, nom, prénom)<br>Cours (<u>codeCours</u>, intitulé)<br>Inscription (<u>numEtudiant, codeCours</u>, dateInscription, note)<br>Inscription.numEtudiant référence Etudiant.numEtudiant<br>Inscription.codeCours référence Cours.codeCours<br>dateInscription obligatoire ; note peut valoir NULL (pas encore obtenue).<br><span class="hint-in">Les attributs d\'association (date, note) deviennent des colonnes de la table d\'association, hors clé primaire.</span>' },
+  'l2-q2': Q("Association 1,n – 1,n (chaque livre a au moins un auteur, chaque auteur a écrit au moins un livre). La conversion donne…", ['Une table d\'association à clé composée, comme en 0,n–0,n ; les « au moins un » sont des contraintes contextuelles', 'Deux clés étrangères, une dans chaque table', 'Une clé étrangère NOT NULL dans Livre', 'Une seule table fusionnant Livre et Auteur'], 0, 'Les deux max valent n : table d\'association. Les minima de 1 ne changent rien aux tables.'),
+  'l2-d2': { type: 'design', title: 'Diriger un service : FK ou table ?', prompt: 'Un employé dirige au plus un service ; un service est dirigé par au plus un employé. Dans l\'entreprise, la plupart des employés ne dirigent aucun service. Propose une conversion et justifie le choix.',
+    fig: mcdFig([{ e: 'Employé', id: ['codeEmployé'], a: ['nom'] }, '0,1', { r: 'Diriger' }, '0,1', { e: 'Service', id: ['codeService'], a: ['libellé'] }], 'Employé (0,1) Diriger (0,1) Service'),
+    corr: 'Solution par table d\'association (recommandée ici) :<br>Employé (<u>codeEmployé</u>, nom)<br>Service (<u>codeService</u>, libellé)<br>Diriger (<u>codeEmployé</u>, codeService) — ou clé composée (<u>codeEmployé, codeService</u>) avec unicité de chaque colonne.<br>Diriger.codeEmployé référence Employé.codeEmployé ; Diriger.codeService référence Service.codeService ; unicité de Diriger.codeService.<br><span class="hint-in">Alternative acceptable : une clé étrangère codeDirecteur dans Service, nullable, avec unicité. Mais comme la majorité des employés ne dirigent rien, une FK dans Employé serait presque toujours NULL : la table ne contient que les liens existants. L\'essentiel est de garantir les deux max = 1 (clé primaire d\'un côté, unicité de l\'autre).</span>' },
+  'l2-q3': Q("Dans Contenir (codeDisque, codeEnregistrement, numéroPlage), pourquoi numéroPlage n'est-il pas dans la table Enregistrement ?", ['Parce qu\'il dépend du couple (disque, enregistrement) : le même enregistrement peut être en plage 3 sur un disque et en plage 7 sur un autre', 'Parce que les nombres vont toujours dans les tables d\'association', 'Parce que Enregistrement a déjà une clé primaire', 'Il pourrait y être, c\'est équivalent'], 0, 'Un attribut d\'association dépend du couple complet : il vit dans la table d\'association.'),
+  'l3-q1': Q("Employé (0,1) — Être encadré par — (0,n) Employé. La conversion donne…", ['Une colonne codeChef dans Employé, référençant Employé.codeEmployé, nullable', 'Une table Encadrer obligatoire', 'Une colonne codeChef NOT NULL', 'Deux tables Employé et Chef'], 0, 'Réflexive avec max = 1 : FK vers la même table, nommée par son rôle. Nullable car le min vaut 0 (le directeur n\'a pas de chef) — et indispensable pour créer le premier employé.'),
+  'l3-d1': { type: 'design', title: 'Parrainage entre étudiants', prompt: 'Chaque étudiant peut avoir au plus un parrain, qui est lui-même un étudiant ; un étudiant peut parrainer plusieurs étudiants. Convertis en schéma relationnel.',
+    fig: mcdFig([{ e: 'Etudiant', id: ['numEtudiant'], a: ['nom', 'prénom'] }, '0,1', { r: 'Avoir pour parrain' }, '0,n', { e: 'Etudiant', id: ['numEtudiant'], a: ['nom', 'prénom'] }], 'Etudiant (0,1) Avoir pour parrain (0,n) Etudiant'),
+    corr: 'Etudiant (<u>numEtudiant</u>, nom, prénom, <strong>numParrain</strong>)<br>Etudiant.numParrain référence Etudiant.numEtudiant<br>numParrain peut valoir NULL (étudiant sans parrain, ou parrain qui n\'est plus étudiant).<br><span class="hint-in">Le nom de la colonne dit le rôle : numParrain, pas un second numEtudiant. Contrainte contextuelle éventuelle : un étudiant ne peut pas être son propre parrain (numParrain ≠ numEtudiant), exprimable par un check.</span>' },
+  'l3-q2': Q("Ternaire Enseigner(enseignant, ressource, groupe), avec la règle « un groupe et une ressource donnés n'ont qu'un seul enseignant ». Quelle clé primaire pour la table Enseigner ?", ['(codeRessource, codeGroupe), codeEnseignant restant une colonne obligatoire hors clé', '(codeEnseignant, codeRessource, codeGroupe)', '(codeEnseignant) seul', '(codeGroupe) seul'], 0, 'Le couple (ressource, groupe) détermine l\'enseignant : on retire codeEnseignant de la clé, sinon deux enseignants pour le même couple seraient acceptés. La clé doit être minimale.'),
+  'l3-d2': { type: 'design', title: 'Ternaire sans unicité', prompt: 'Un fournisseur peut livrer un produit à un magasin, en une quantité donnée. Le même produit peut être livré au même magasin par plusieurs fournisseurs. Convertis cette association ternaire en schéma relationnel.',
+    corr: 'Fournisseur (<u>codeFournisseur</u>, nomFournisseur)<br>Produit (<u>codeProduit</u>, libellé)<br>Magasin (<u>codeMagasin</u>, ville)<br>Livrer (<u>codeFournisseur, codeProduit, codeMagasin</u>, quantité)<br>Trois clés étrangères : Livrer.codeFournisseur → Fournisseur, Livrer.codeProduit → Produit, Livrer.codeMagasin → Magasin.<br><span class="hint-in">Aucune unicité partielle : le même couple (produit, magasin) peut revenir avec un autre fournisseur. Les trois clés restent donc dans la clé primaire, et quantité (attribut d\'association) est hors clé.</span>' },
+  'l3-d3': { type: 'design', title: 'Ternaire avec unicité', prompt: 'Même situation, mais règle métier : chaque magasin choisit, pour chaque produit, un fournisseur unique. Convertis en schéma relationnel et explique la différence.',
+    corr: 'Fournisseur (<u>codeFournisseur</u>, nomFournisseur)<br>Produit (<u>codeProduit</u>, libellé)<br>Magasin (<u>codeMagasin</u>, ville)<br>Livrer (<u>codeProduit, codeMagasin</u>, codeFournisseur, quantité)<br>codeFournisseur reste une clé étrangère obligatoire, mais hors clé primaire.<br><span class="hint-in">Le couple (produit, magasin) détermine le fournisseur : retirer codeFournisseur de la clé fait garantir l\'unicité par la clé primaire elle-même. Avec la clé à trois colonnes, deux fournisseurs pour le même couple seraient acceptés, contrairement à la règle.</span>' },
+  'l4-q1': Q("Quel type pour une cote de livre comme 'L01', toujours sur 3 caractères ?", ['char(3)', 'varchar(3)', 'int', 'date'], 0, 'Longueur fixe → char(n). varchar serait pour une longueur variable.', { codeChoices: true }),
+  'l4-q2': Q("Que signifie int identity(1,1) ?", ['Un compteur automatique commençant à 1, incrémenté de 1 à chaque insertion', 'Un entier qui vaut toujours 1', 'Un entier entre 1 et 1', 'Une clé étrangère vers la table 1'], 0, 'Le SGBD génère la valeur ; on ne la fournit pas dans l\'insert, et un numéro supprimé n\'est jamais réutilisé.', { codeChoices: false }),
+  'l4-q3': Q("Pourquoi éviter varchar(4000) pour un nom de personne ?", ['On perd le contrôle : une valeur aberrante de 3 000 caractères serait acceptée sans signaler l\'erreur', 'SQL Server interdit les varchar de plus de 100', 'Cela rend les requêtes SELECT impossibles', 'Le nom serait tronqué à 50 caractères'], 0, 'La longueur se choisit d\'après le réel : assez grande pour les cas légitimes, assez petite pour détecter les erreurs.'),
+  'l4-q4': Q("Dans le MCD, pourquoi renseigner types et longueurs dès la conception ?", ['Pour que la génération du script produise un LDD complet, sans retouches partout', 'Parce que le MCD ne s\'affiche pas sinon', 'Pour trier les attributs', 'Ce n\'est jamais utile'], 0, 'L\'outil génère ce qu\'il connaît : sans types dans le MCD, le script généré est incomplet.'),
+  'l5-q1': Q("Pourquoi nommer les contraintes (pk_Pays, fk_Auteur_Pays…) ?", ['Pour des messages d\'erreur lisibles et pour pouvoir modifier la contrainte plus tard', 'Parce que SQL Server l\'exige', 'Pour accélérer les SELECT', 'Pour trier les tables'], 0, '« Violation de la contrainte fk_Auteur_Pays » se comprend ; un nom généré automatiquement, beaucoup moins.'),
+  'l5-l1': LDD('Créer la table Pays', "Écris le create table de Pays (codePays : compteur automatique obligatoire ; nomPays : chaîne de 50 caractères maximum, obligatoire et unique), avec une clé primaire nommée et une contrainte d'unicité nommée.",
+    "create table Pays (\n  codePays int identity(1,1) not null,\n  nomPays varchar(50) not null,\n  constraint pk_Pays primary key (codePays),\n  constraint uq_Pays_nomPays unique (nomPays)\n);",
+    'create table Pays ( colonne type null/not null, …, constraint pk_Pays primary key (…), constraint uq_… unique (…) );',
+    [['create table pays\\(', "Il manque le « create table Pays ( … ) »."],
+     ['codepays int identity\\(1,1\\) not null', "codePays doit être un compteur : « codePays int identity(1,1) not null »."],
+     ['nompays varchar\\(50\\) not null', "nomPays doit être « varchar(50) not null »."],
+     ['constraint \\w+ primary key\\(codepays\\)', "Il manque la clé primaire nommée : « constraint pk_Pays primary key (codePays) »."],
+     ['constraint \\w+ unique\\(nompays\\)', "Il manque l'unicité nommée : « constraint uq_Pays_nomPays unique (nomPays) »."]]),
+  'l5-l2': LDD('Créer Auteur et sa clé étrangère', "Écris le create table de Auteur (codeAuteur compteur obligatoire ; nom varchar(50) obligatoire ; prénom varchar(50) facultatif ; codePays entier facultatif), clé primaire nommée, puis ajoute la clé étrangère vers Pays par un alter table avec contrainte nommée.",
+    "create table Auteur (\n  codeAuteur int identity(1,1) not null,\n  nom varchar(50) not null,\n  prénom varchar(50) null,\n  codePays int null,\n  constraint pk_Auteur primary key (codeAuteur)\n);\nalter table Auteur\n  add constraint fk_Auteur_Pays\n  foreign key (codePays) references Pays (codePays);",
+    'Deux instructions : create table Auteur (…); puis alter table Auteur add constraint fk_Auteur_Pays foreign key (codePays) references Pays (codePays);',
+    [['create table auteur\\(', "Il manque le « create table Auteur ( … ) »."],
+     ['codeauteur int identity\\(1,1\\) not null', "codeAuteur doit être « int identity(1,1) not null »."],
+     ['nom varchar\\(50\\) not null', "nom doit être « varchar(50) not null »."],
+     ['prenom varchar\\(50\\)( null)?[,)]', "prénom doit être « varchar(50) null » (facultatif)."],
+     ['codepays int( null)?[,)]', "codePays doit être « int null » : le pays d'un auteur peut être inconnu."],
+     ['constraint \\w+ primary key\\(codeauteur\\)', "Il manque la clé primaire nommée sur codeAuteur."],
+     ['alter table auteur add constraint \\w+ foreign key\\(codepays\\) references pays\\(codepays\\)', "Il manque l'alter table : « alter table Auteur add constraint fk_Auteur_Pays foreign key (codePays) references Pays (codePays) »."]],
+    [['prenom varchar\\(50\\) not null', "prénom est facultatif : écris « null », pas « not null »."],
+     ['codepays int not null', "codePays est facultatif (min 0) : écris « int null », pas « not null »."]]),
+  'l5-q2': Q("Dans quel ordre supprimer les tables Pays, Auteur, Livre, Ecrire (Ecrire référence Livre et Auteur ; Auteur référence Pays) ?", ['Ecrire, Auteur, Livre, Pays (ou Ecrire, Livre, Auteur, Pays)', 'Pays, Auteur, Livre, Ecrire', 'N\'importe quel ordre', 'Livre, Pays, Ecrire, Auteur'], 0, 'On supprime d\'abord les tables qui référencent, ensuite les tables référencées : Ecrire en premier, Pays en dernier.'),
+  'l5-l3': LDD('Table d\'association Ecrire', "Écris le create table de Ecrire (cote char(3), codeAuteur int, les deux obligatoires, clé primaire composée nommée), puis les deux clés étrangères (vers Livre et vers Auteur) par alter table, contraintes nommées.",
+    "create table Ecrire (\n  cote char(3) not null,\n  codeAuteur int not null,\n  constraint pk_Ecrire primary key (cote, codeAuteur)\n);\nalter table Ecrire\n  add constraint fk_Ecrire_Livre\n  foreign key (cote) references Livre (cote);\nalter table Ecrire\n  add constraint fk_Ecrire_Auteur\n  foreign key (codeAuteur) references Auteur (codeAuteur);",
+    'Clé primaire composée : primary key (cote, codeAuteur). Puis deux alter table … add constraint fk_… foreign key (…) references … (…);',
+    [['create table ecrire\\(', "Il manque le « create table Ecrire ( … ) »."],
+     ['cote char\\(3\\) not null', "cote doit être « char(3) not null »."],
+     ['codeauteur int not null', "codeAuteur doit être « int not null »."],
+     ['constraint \\w+ primary key\\((cote,codeauteur|codeauteur,cote)\\)', "La clé primaire doit être composée des deux colonnes : « constraint pk_Ecrire primary key (cote, codeAuteur) »."],
+     ['alter table ecrire add constraint \\w+ foreign key\\(cote\\) references livre\\(cote\\)', "Il manque la clé étrangère vers Livre par alter table."],
+     ['alter table ecrire add constraint \\w+ foreign key\\(codeauteur\\) references auteur\\(codeauteur\\)', "Il manque la clé étrangère vers Auteur par alter table."]]),
+  'l5-l4': LDD('Livre avec CHECK', "Écris le create table de Livre (cote char(3) obligatoire ; titre varchar(200) obligatoire ; annéeParution int obligatoire), clé primaire nommée, et une contrainte check nommée imposant annéeParution >= 1450.",
+    "create table Livre (\n  cote char(3) not null,\n  titre varchar(200) not null,\n  annéeParution int not null,\n  constraint pk_Livre primary key (cote),\n  constraint ck_Livre_année check (annéeParution >= 1450)\n);",
+    'constraint ck_Livre_année check (annéeParution >= 1450)',
+    [['create table livre\\(', "Il manque le « create table Livre ( … ) »."],
+     ['cote char\\(3\\) not null', "cote doit être « char(3) not null »."],
+     ['titre varchar\\(200\\) not null', "titre doit être « varchar(200) not null »."],
+     ['anneeparution int not null', "annéeParution doit être « int not null »."],
+     ['constraint \\w+ primary key\\(cote\\)', "Il manque la clé primaire nommée sur cote."],
+     ['constraint \\w+ check\\(anneeparution>=1450\\)', "Il manque le check nommé : « constraint ck_Livre_année check (annéeParution >= 1450) »."]]),
+  'l6-q1': Q("Le script généré depuis le MCD est incomplet (pas de check, pas d'identity). Que faire ?", ['Enrichir le script à la main (et corriger le MCD si l\'erreur vient du modèle), en gardant la trace des enrichissements', 'Rendre le script tel quel : généré = correct', 'Tout réécrire sans regarder le MCD', 'Supprimer les contraintes gênantes'], 0, 'L\'outil génère ce que le MCD sait ; check, default, identity et noms lisibles sont à enrichir. Et une erreur de modèle se corrige dans le MCD, sinon la régénération l\'écrasera.'),
+  'l6-l1': LDD('Base rejouable', "Écris le début d'un script de création rejouable pour une base nommée Bibliotheque : suppression si elle existe, création, puis sélection de la base.",
+    "drop database if exists Bibliotheque;\ncreate database Bibliotheque;\nuse Bibliotheque;",
+    'drop database if exists …; create database …; use …;',
+    [['drop database if exists bibliotheque', "Il manque « drop database if exists Bibliotheque; » en tête, pour un script rejouable."],
+     ['create database bibliotheque', "Il manque « create database Bibliotheque; »."],
+     ['use bibliotheque', "Il manque « use Bibliotheque; » pour sélectionner la base."]]),
+  'l6-l2': LDD('Suppression dans le bon ordre', "Écris les quatre drop table if exists pour supprimer Ecrire, Auteur, Livre et Pays dans un ordre accepté par le SGBD (Ecrire référence Livre et Auteur ; Auteur référence Pays).",
+    "drop table if exists Ecrire;\ndrop table if exists Auteur;\ndrop table if exists Livre;\ndrop table if exists Pays;",
+    'D\'abord les tables qui référencent (Ecrire), ensuite les tables référencées (Pays en dernier).',
+    [['drop table if exists ecrire', "Il manque « drop table if exists Ecrire; »."],
+     ['drop table if exists auteur', "Il manque « drop table if exists Auteur; »."],
+     ['drop table if exists livre', "Il manque « drop table if exists Livre; »."],
+     ['drop table if exists pays', "Il manque « drop table if exists Pays; »."],
+     ['drop table if exists ecrire.*drop table if exists (auteur|livre)', "Ecrire doit être supprimée avant Auteur et Livre, qu'elle référence."],
+     ['drop table if exists auteur.*drop table if exists pays', "Auteur doit être supprimée avant Pays, qu'elle référence."]]),
+  'l6-q2': Q("Laquelle de ces situations doit figurer dans un jeu de données représentatif de Bibliothèque ?", ['Un auteur sans pays connu (NULL autorisé effectivement présent)', 'Uniquement des auteurs français', 'Des livres tous parus la même année', 'Aucun livre à plusieurs auteurs'], 0, 'Chaque NULL autorisé, chaque absence de lien, chaque lien multiple et chaque valeur limite doit apparaître au moins une fois.'),
+  'l6-d1': { type: 'design', title: 'Lister les situations', prompt: 'Schéma : Etudiant (numEtudiant, nom, prénom, groupe), Cours (codeCours, intitulé), Inscription (numEtudiant, codeCours, note) avec note facultative et un check 0 <= note <= 20. Liste les situations que ton jeu de données doit couvrir.',
+    corr: 'Au minimum :<br>— un étudiant inscrit à plusieurs cours ; un cours avec plusieurs étudiants ;<br>— un étudiant sans aucune inscription ; un cours sans aucun inscrit (si les minima le permettent) ;<br>— une inscription sans note (NULL) ; des notes limites 0 et 20 ;<br>— deux étudiants homonymes (même nom, voire même prénom) distingués par numEtudiant ;<br>— plusieurs groupes représentés ; un groupe avec un seul étudiant.<br><span class="hint-in">Méthode : relire chaque colonne (NULL autorisé ? bornes ?) et chaque association (absence de lien ? liens multiples ?) et écrire un cas par situation.</span>' },
+  'l7-q1': Q("Dans un script de remplissage, dans quel ordre insérer Pays, Auteur, Livre, Ecrire ?", ['Pays et Livre d\'abord, puis Auteur, puis Ecrire', 'Ecrire d\'abord', 'Auteur avant Pays', 'L\'ordre n\'a aucune importance'], 0, 'D\'abord les tables référencées, ensuite celles qui les référencent : une clé étrangère doit pointer sur une ligne déjà existante.'),
+  'l7-l1': LDD('Employé réflexif en LDD', "Écris le create table de Employé (codeEmployé compteur obligatoire ; nom varchar(50) obligatoire ; codeChef entier facultatif), clé primaire nommée, puis la clé étrangère réflexive vers Employé par alter table, contrainte nommée.",
+    "create table Employé (\n  codeEmployé int identity(1,1) not null,\n  nom varchar(50) not null,\n  codeChef int null,\n  constraint pk_Employé primary key (codeEmployé)\n);\nalter table Employé\n  add constraint fk_Employé_Chef\n  foreign key (codeChef) references Employé (codeEmployé);",
+    'La FK référence la même table : foreign key (codeChef) references Employé (codeEmployé).',
+    [['create table employe\\(', "Il manque le « create table Employé ( … ) »."],
+     ['codeemploye int identity\\(1,1\\) not null', "codeEmployé doit être « int identity(1,1) not null »."],
+     ['nom varchar\\(50\\) not null', "nom doit être « varchar(50) not null »."],
+     ['codechef int( null)?[,)]', "codeChef doit être « int null » : le directeur n'a pas de chef."],
+     ['constraint \\w+ primary key\\(codeemploye\\)', "Il manque la clé primaire nommée sur codeEmployé."],
+     ['alter table employe add constraint \\w+ foreign key\\(codechef\\) references employe\\(codeemploye\\)', "Il manque la FK réflexive : « alter table Employé add constraint fk_Employé_Chef foreign key (codeChef) references Employé (codeEmployé) »."]],
+    [['codechef int not null', "codeChef doit accepter NULL (min 0), sinon impossible de créer le premier employé."]]),
+  'l7-l2': LDD('DEFAULT et statut', "Écris le create table de Emprunt (codeEmprunt compteur obligatoire ; cote char(3) obligatoire ; dateEmprunt date obligatoire valant la date du jour par défaut ; statut varchar(20) obligatoire valant 'en cours' par défaut), clé primaire nommée. (La clé étrangère vers Livre n'est pas demandée ici.)",
+    "create table Emprunt (\n  codeEmprunt int identity(1,1) not null,\n  cote char(3) not null,\n  dateEmprunt date not null default getdate(),\n  statut varchar(20) not null default 'en cours',\n  constraint pk_Emprunt primary key (codeEmprunt)\n);",
+    "default getdate() pour la date, default 'en cours' pour le statut.",
+    [['create table emprunt\\(', "Il manque le « create table Emprunt ( … ) »."],
+     ['codeemprunt int identity\\(1,1\\) not null', "codeEmprunt doit être « int identity(1,1) not null »."],
+     ['cote char\\(3\\) not null', "cote doit être « char(3) not null »."],
+     ['dateemprunt date not null default getdate\\(\\)', "dateEmprunt doit être « date not null default getdate() »."],
+     ["statut varchar\\(20\\) not null default 'en cours'", "statut doit être « varchar(20) not null default 'en cours' »."],
+     ['constraint \\w+ primary key\\(codeemprunt\\)', "Il manque la clé primaire nommée sur codeEmprunt."]]),
+  'l7-q2': Q("Quel test prouve que tes scripts sont prêts à être rendus ?", ['Supprimer la base, exécuter création puis remplissage à froid, sans erreur — puis réexécuter', 'Les relire une fois', 'Vérifier qu\'ils fonctionnent sur ta base déjà remplie', 'Les ouvrir dans l\'éditeur sans les exécuter'], 0, 'Le correcteur exécute à froid : c\'est exactement ce test qu\'il faut reproduire avant de rendre.')
+};
+const EX_IDS = Object.keys(EX);
+
+/* ================================================================== MÉMO */
+const MEMO = {
+  conversion: [
+    ['Entité', 'table du même nom ; identifiant → clé primaire'],
+    ['1,1 ou 0,1 — 0,n ou 1,n', 'clé étrangère du côté max = 1 ; NULL si min = 0, NOT NULL si min = 1'],
+    ['0,n — 0,n et 1,n — 1,n', 'table d\'association ; clé primaire composée des deux FK ; attributs d\'association en colonnes'],
+    ['0,1 — 0,1', 'FK + UNIQUE d\'un côté, ou table ; table si la majorité des occurrences sont sans lien'],
+    ['Réflexive (max = 1)', 'FK vers la même table, nommée par son rôle (codeChef…) ; souvent nullable'],
+    ['Ternaire', 'table à trois FK ; retirer de la clé la FK déterminée par les autres (unicité)'],
+    ['Min = 1 côté n', 'contrainte contextuelle : aucune colonne ne l\'exprime']
+  ],
+  types: [
+    ['int', 'entiers, identifiants, années'],
+    ['int identity(1,1)', 'compteur automatique (non fourni dans l\'insert, jamais réutilisé)'],
+    ['char(n)', 'chaîne de longueur fixe (codes, cotes)'],
+    ['varchar(n)', 'chaîne de longueur variable, au plus n (noms, titres)'],
+    ['date', 'date sans heure'],
+    ['null / not null', 'à écrire explicitement pour chaque colonne']
+  ],
+  ldd: [
+    ['drop database if exists X; create database X; use X;', 'début de script rejouable'],
+    ['create table T (col type not null, …, constraint pk_T primary key (col));', 'table + clé primaire nommée'],
+    ['constraint uq_T_col unique (col)', 'unicité hors clé primaire'],
+    ['constraint ck_T_règle check (condition)', 'condition imposée à chaque ligne'],
+    ['col type not null default valeur', 'valeur par défaut (default getdate(), default \'en cours\')'],
+    ['alter table T add constraint fk_T_U foreign key (col) references U (clé);', 'clé étrangère, après création des tables'],
+    ['drop table if exists …', 'suppression dans l\'ordre inverse des références']
+  ],
+  checklist: [
+    'Types et longueurs renseignés dès le MCD ; MLR relu avant génération.',
+    'Script enrichi à la main : identity, check, default, unique, noms de contraintes, commentaires.',
+    'Jeu de données : chaque NULL autorisé, absence de lien, lien multiple et valeur limite couverts.',
+    'Remplissage dans l\'ordre des clés étrangères (référencées d\'abord).',
+    'Test à froid : base supprimée, création + remplissage sans erreur, deux fois de suite.'
+  ]
+};
+
+/* app.js */
+/* Application : routage, atelier SQL, exercices, progression */
+Store.load();
+const NAV = [
+  { group: 'Cours', items: LESSONS.map((l, i) => ({ id: l.id, label: l.title, n: i + 1 })) },
+  { group: 'Outils', items: [{ id: 'atelier', label: 'Atelier SQL', n: '›' }, { id: 'memo', label: 'Mémo', n: '≡' }] }
+];
+const ALL_IDS = ['accueil', ...NAV.flatMap(g => g.items.map(i => i.id))];
+const ORDER = LESSONS.map(l => l.id);
+const main = () => $('#main');
+
+/* ---------- Exécution SQL et affichage ---------- */
+function resHTML(r, o) {
+  o = o || {};
+  const head = r.cols.map(x => `<th scope="col">${esc(x)}</th>`).join('');
+  const shown = r.rows.slice(0, o.max || 200);
+  const body = shown.map(row => `<tr>${row.map(v => v === null ? '<td class="null">NULL</td>' : `<td${typeof v === 'number' ? ' class="num"' : ''}>${esc(SQLE.fmt(v))}</td>`).join('')}</tr>`).join('');
+  const more = r.rows.length > shown.length ? `<p class="res-more">… ${r.rows.length - shown.length} lignes de plus non affichées.</p>` : '';
+  return `<div class="tbl-wrap res-wrap"><table class="res"><thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="${r.cols.length}" class="empty">(aucune ligne)</td></tr>`}</tbody></table></div>${more}<p class="res-count">${r.rows.length} ligne${r.rows.length > 1 ? 's' : ''}</p>`;
+}
+function errHTML(e) {
+  const msg = (typeof SQLE !== 'undefined' && e instanceof SQLE.SqlError) ? e.message : "L'instruction n'a pas pu être exécutée.";
+  return `<p class="sql-err" role="alert"><strong>Erreur.</strong> ${esc(msg)}</p>`;
+}
+function execSql(src) {
+  try { const r = SQLE.run(DB, src); return { ok: true, res: r, html: resHTML(r) }; }
+  catch (e) { return { ok: false, html: errHTML(e) }; }
+}
+/* découpe un script en instructions (point-virgule hors chaînes et commentaires) */
+function splitSql(src) {
+  const out = []; let cur = '', i = 0;
+  while (i < src.length) {
+    const ch = src[i];
+    if (src.startsWith('--', i)) { while (i < src.length && src[i] !== '\n') cur += src[i++]; continue; }
+    if (ch === "'") { cur += ch; i++; while (i < src.length) { cur += src[i]; if (src[i] === "'") { if (src[i + 1] === "'") { cur += src[i + 1]; i += 2; continue; } i++; break; } i++; } continue; }
+    if (ch === ';') { if (cur.trim()) out.push(cur.trim()); cur = ''; i++; continue; }
+    cur += ch; i++;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+const cloneDB = db => (typeof SQLE !== 'undefined' && SQLE.clone) ? SQLE.clone(db) : JSON.parse(JSON.stringify(db));
+
+/* ---------- Correction des exercices LDD (motifs sur texte normalisé) ---------- */
+function normLdd(src) {
+  return String(src)
+    .replace(/--[^\n]*/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/\s+/g, ' ')
+    .replace(/\s*\(\s*/g, '(').replace(/\s*\)/g, ')')
+    .replace(/\s*,\s*/g, ',').replace(/\s*([=<>;])\s*/g, '$1').trim();
+}
+function checkLdd(def, src) {
+  const t = normLdd(src), msgs = [];
+  (def.need || []).forEach(([re, msg]) => { if (!new RegExp(re).test(t)) msgs.push(msg); });
+  (def.forbid || []).forEach(([re, msg]) => { if (new RegExp(re).test(t)) msgs.push(msg); });
+  return { ok: msgs.length === 0, msgs };
+}
+
+/* ---------- Correction des exercices de mise à jour (exécution sur copie) ---------- */
+function runScript(db, src) {
+  let affected = 0, last = null;
+  for (const st of splitSql(src)) {
+    const r = SQLE.exec(db, st);
+    if (r && r.type === 'select') last = r; else if (r && typeof r.affected === 'number') affected += r.affected;
+  }
+  return { affected, last };
+}
+function checkDml(def, src) {
+  if (typeof SQLE === 'undefined' || !SQLE.exec || !SQLE.clone)
+    return { ok: false, msg: "Le moteur SQL de ce site ne sait pas encore exécuter les mises à jour : réessaie un peu plus tard, ou compare avec la solution." };
+  const t = normLdd(src);
+  for (const [re, msg] of (def.forbid || [])) if (new RegExp(re).test(t)) return { ok: false, msg };
+  let got, exp, aff;
+  try {
+    const db1 = cloneDB(DB); aff = runScript(db1, src).affected; got = SQLE.run(db1, def.verify);
+  } catch (e) { return { ok: false, msg: (e instanceof SQLE.SqlError) ? e.message : "Ton instruction n'a pas pu être exécutée." }; }
+  const db2 = cloneDB(DB); runScript(db2, def.solution); exp = SQLE.run(db2, def.verify);
+  const [ok, msg] = SQLE.compare(got, exp, exp.ordered);
+  return { ok, affected: aff, msg: ok ? `État final conforme (${aff} ligne${aff > 1 ? 's' : ''} touchée${aff > 1 ? 's' : ''}).` : "L'état final de la base ne correspond pas à celui attendu : " + msg + " Vérifie avec un SELECT avant et après ta mise à jour." };
+}
+
+/* ---------- Exercices ---------- */
+function exercise(id) {
+  const def = EX[id], done = !!Store.data.done[id];
+  const head = k => `<header class="ex-h"><span class="ex-kind">${k}</span><span class="ex-badge" ${done ? '' : 'hidden'}>✓ Réussi</span></header>`;
+  if (def.type === 'qcm') {
+    return `<section class="ex ex-qcm${done ? ' is-done' : ''}" data-ex="${id}">${head('Question')}
+  <p class="ex-q">${esc(def.q)}</p>
+  <div class="choices" role="group" aria-label="Réponses">${qOrder(def.choices).map(i => [def.choices[i], i]).map(([ch, i]) => `<button type="button" class="choice" data-act="qcm" data-i="${i}"><span class="mark" aria-hidden="true"></span><span class="ct">${def.codeChoices ? `<code>${esc(ch)}</code>` : esc(ch)}</span></button>`).join('')}</div>
+  <p class="ex-fb" role="status"></p></section>`;
+  }
+  if (def.type === 'sql' || def.type === 'ldd' || def.type === 'dml') {
+    const saved = Store.data.notes[id] || '';
+    const kind = def.type === 'ldd' ? 'À toi de créer' : def.type === 'dml' ? 'À toi de mettre à jour' : "À toi d'écrire";
+    const ph = def.type === 'ldd' ? 'CREATE TABLE …' : def.type === 'dml' ? 'INSERT / UPDATE / DELETE …' : 'SELECT …';
+    const rows = def.type === 'ldd' ? 8 : 4;
+    return `<section class="ex ex-sql${done ? ' is-done' : ''}" data-ex="${id}">${head(kind)}
+  <h4 class="ex-title">${esc(def.title)}</h4><p class="ex-q">${esc(def.prompt)}</p>
+  <label class="sr-only" for="ta-${id}">Ton code SQL</label>
+  <textarea class="sql-ta" id="ta-${id}" rows="${rows}" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="${ph}">${esc(saved)}</textarea>
+  <div class="ex-actions"><button type="button" class="btn" data-act="sql-check">Vérifier</button>${def.type === 'sql' ? '<button type="button" class="btn ghost" data-act="sql-try">Exécuter</button>' : ''}<button type="button" class="btn ghost" data-act="sql-hint">Indice</button><button type="button" class="btn ghost" data-act="sql-sol">Solution</button></div>
+  <p class="hint" hidden>${esc(def.hint)}</p>
+  <div class="sol" hidden><p>Une solution possible :</p>${sqlb(def.solution, { noRun: true })}</div>
+  <div class="sql-res" aria-live="polite"></div><p class="ex-fb" role="status"></p></section>`;
+  }
+  if (def.type === 'design') {
+    return `<section class="ex ex-design${done ? ' is-done' : ''}" data-ex="${id}">${head('Conception')}
+  <h4 class="ex-title">${esc(def.title)}</h4><p class="ex-q">${esc(def.prompt)}</p>
+  ${def.fig || ''}
+  <label class="sr-only" for="ta-${id}">Ta proposition</label>
+  <textarea class="sql-ta plain" id="ta-${id}" rows="5" placeholder="Écris ton schéma relationnel ici (tables, clés primaires soulignées ou marquées, clés étrangères, contraintes)…">${esc(Store.data.notes[id] || '')}</textarea>
+  <div class="ex-actions"><button type="button" class="btn" data-act="d-show">Voir une correction</button></div>
+  <div class="corr" hidden><p><strong>Une correction possible :</strong></p><div class="corr-b">${def.corr}</div><div class="ex-actions"><button type="button" class="btn" data-act="d-ok">J'avais l'essentiel ✓</button></div><p class="note-line">Plusieurs solutions peuvent être valables : compare surtout les clés primaires, les clés étrangères, leur caractère obligatoire ou non, et les contraintes.</p></div></section>`;
+  }
+  return '';
+}
+function markDone(id) {
+  if (!Store.data.done[id]) { Store.data.done[id] = 1; Store.save(); }
+  const sec = $(`[data-ex="${id}"]`);
+  if (sec) { sec.classList.add('is-done'); const b = $('.ex-badge', sec); if (b) b.hidden = false; }
+  window.updateProgress();
+}
+function setFb(sec, text, cls) { const fb = $('.ex-fb', sec); if (fb) { fb.textContent = text; fb.className = 'ex-fb ' + (cls || ''); } }
+function mountWidgets(root) {
+  $$('.ex .sql-ta', root).forEach(ta => {
+    ta.addEventListener('input', () => { const id = ta.closest('.ex').dataset.ex; Store.data.notes[id] = ta.value; Store.save(); });
+    ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); const b = $('[data-act="sql-check"]', ta.closest('.ex')); if (b) b.click(); } });
+  });
+}
+
+/* ---------- Pages ---------- */
+function progress() {
+  const done = EX_IDS.filter(id => Store.data.done[id]).length;
+  return { done, total: EX_IDS.length, lessons: LESSONS.filter(l => Store.data.lessons[l.id]).length, nl: LESSONS.length };
+}
+function homeSummary() {
+  const p = progress(), nx = LESSONS.find(l => !Store.data.lessons[l.id]);
+  return `<p class="sum-line"><strong>${p.lessons}</strong> leçon${p.lessons > 1 ? 's' : ''} sur ${p.nl} terminée${p.lessons > 1 ? 's' : ''} · <strong>${p.done}</strong> exercice${p.done > 1 ? 's' : ''} réussi${p.done > 1 ? 's' : ''} sur ${p.total}</p>` +
+    (nx ? `<a class="btn" href="#${nx.id}">${p.done || p.lessons ? 'Continuer' : 'Commencer'} : ${esc(nx.title)}</a>` : '<p class="sum-line">Tout est fait. L\'atelier et le mémo sont là pour t\'entraîner librement.</p>');
+}
+window.updateProgress = function () {
+  if (typeof document === 'undefined') return;
+  const p = progress(), pct = Math.round(100 * p.done / p.total);
+  const bar = $('#prog-bar'), txt = $('#prog-txt');
+  if (bar) { bar.style.width = pct + '%'; bar.parentElement.setAttribute('aria-valuenow', String(pct)); }
+  if (txt) txt.textContent = `${p.done}/${p.total} exercices`;
+  $$('.nav a').forEach(a => a.classList.toggle('is-done', !!Store.data.lessons[a.dataset.id]));
+  $$('.skill[data-l]').forEach(s => s.classList.toggle('is-done', !!Store.data.lessons[s.dataset.l]));
+  const sum = $('#home-sum'); if (sum) sum.innerHTML = homeSummary();
+};
+const navHTML = () => NAV.map(g => `<div class="nav-g"><div class="nav-h">${g.group}</div>${g.items.map(i => `<a href="#${i.id}" data-id="${i.id}"><span class="nav-n">${i.n}</span><span class="nav-t">${esc(i.label)}</span></a>`).join('')}</div>`).join('');
+const SOURCES = '<p class="note-line">Programme de référence : <strong>R1.05</strong> (BUT Informatique, bases de données). Syntaxe : documentation Microsoft SQL Server (Transact-SQL). Ta progression est conservée uniquement dans ton navigateur.</p>';
+
+function pageAccueil() {
+  return `<div class="home">
+  <section class="hero"><p class="kicker">R1.05 · Bases de données et SQL</p>
+  <h1>Du MCD aux tables, puis au script de création.</h1>
+  <p class="lead">L'algorithme de conversion entités-associations → relationnel, les types et longueurs, le LDD SQL Server avec contraintes nommées, la génération du script et la préparation d'un projet base de données. Conversions à écrire, scripts de création corrigés automatiquement.</p>
+  <div id="home-sum" class="home-sum">${homeSummary()}</div></section>
+  <h2>Ce que tu sauras faire</h2><p>Chaque compétence se coche quand tu termines la leçon.</p>
+  <ul class="skills">${LESSONS.map((l, i) => `<li class="skill${Store.data.lessons[l.id] ? ' is-done' : ''}" data-l="${l.id}"><a href="#${l.id}"><span class="sk-n">${i + 1}</span><span class="sk-t">${esc(l.skill)}</span><span class="sk-l">${esc(l.title)}</span></a></li>`).join('')}</ul>
+  <p><a class="btn ghost" href="#atelier">Ouvrir l'atelier SQL</a> <a class="btn ghost" href="#memo">Voir le mémo</a></p>
+  ${SOURCES}</div>`;
+}
+function pageLesson(l, idx) {
+  const done = !!Store.data.lessons[l.id], prev = ORDER[idx - 1], next = ORDER[idx + 1];
+  const t = id => LESSONS.find(x => x.id === id).title;
+  const hasTables = l.ex.some(e => ['sql', 'dml'].includes(EX[e].type));
+  return `<article class="page"><p class="kicker">Leçon ${idx + 1} sur ${LESSONS.length}</p><h1>${esc(l.title)}</h1><p class="lead">${esc(l.lead)}</p>
+  <div class="body">${l.body()}</div>
+  <section class="practice"><h2>S'entraîner</h2>
+  ${hasTables ? `<details class="tables-d"><summary>Voir les tables disponibles</summary>${schemaFig(['Pays', 'Auteur', 'Livre', 'Ecrire', 'Personne'])}<ul class="refs">${REFS.map(r => `<li><code>${esc(r)}</code></li>`).join('')}</ul></details>` : ''}
+  ${l.ex.map(exercise).join('')}</section>
+  <div class="finish"><button type="button" class="btn${done ? ' ghost' : ''}" data-app="finish" data-l="${l.id}" aria-pressed="${done}">${done ? '✓ Leçon terminée' : 'Marquer la leçon comme terminée'}</button></div>
+  <nav class="pager" aria-label="Navigation">${prev ? `<a href="#${prev}"><span>Précédent</span>${esc(t(prev))}</a>` : '<span></span>'}${next ? `<a class="next" href="#${next}"><span>Suivant</span>${esc(t(next))}</a>` : '<a class="next" href="#memo"><span>Pour finir</span>Mémo</a>'}</nav></article>`;
+}
+function pageMemo() {
+  return `<article class="page"><p class="kicker">Aide-mémoire</p><h1>Mémo</h1><p class="lead">Conversion et création de la base, sur une page.</p>
+  <h2>Algorithme de conversion</h2>${tbl(['Cas', 'Conversion'], MEMO.conversion.map(r => [esc(r[0]), esc(r[1])]))}
+  <h2>Types SQL Server</h2>${tbl(['Type', 'Usage'], MEMO.types.map(r => [c(r[0]), esc(r[1])]))}
+  <h2>LDD</h2>${tbl(['Instruction', 'Rôle'], MEMO.ldd.map(r => [c(r[0]), esc(r[1])]))}
+  <h2>Checklist</h2><ul>${MEMO.checklist.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+  ${SOURCES}</article>`;
+}
+
+const EXAMPLES = {
+  'Tous les pays': 'SELECT *\nFROM Pays',
+  'Auteurs et pays': 'SELECT nom, prénom, nomPays\nFROM Auteur\n  INNER JOIN Pays ON Auteur.codePays = Pays.codePays\nORDER BY nom, prénom',
+  'Livres et auteurs': 'SELECT titre, nom\nFROM Livre\n  INNER JOIN Ecrire ON Ecrire.cote = Livre.cote\n  INNER JOIN Auteur ON Auteur.codeAuteur = Ecrire.codeAuteur\nORDER BY titre',
+  'Auteur sans pays': 'SELECT nom, prénom\nFROM Auteur\nWHERE codePays IS NULL'
+};
+
+function pageAtelier() {
+  return `<article class="page wide"><p class="kicker">Outil</p><h1>Atelier SQL</h1>
+  <p class="lead">Écris une requête SELECT, exécute-la (Ctrl + Entrée) et regarde le résultat. Clique sur une table pour voir son contenu. La base Bibliothèque n'est jamais modifiée ici.</p>
+  <div class="at-bar"><label>Exemple <select id="at-sel">${Object.keys(EXAMPLES).map(n => `<option>${esc(n)}</option>`).join('')}</select></label></div>
+  <label class="sr-only" for="at-ta">Requête SQL</label>
+  <textarea id="at-ta" class="sql-ta big" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+  <div class="ex-actions"><button type="button" class="btn" data-app="at-run">▶ Exécuter</button><button type="button" class="btn ghost" data-app="at-reset">Exemple d'origine</button></div>
+  <div id="at-res" class="sql-res" aria-live="polite"></div>
+  <h2>Les tables</h2><p>Un clic remplit l'éditeur avec <code>SELECT * FROM …</code>.</p>
+  <div class="chips">${DB.tables.map(t => `<button type="button" class="chip" data-app="at-tbl" data-t="${t.name}">${t.name} <small>${t.rows.length}</small></button>`).join('')}</div>
+  ${schemaFig(DB.tables.map(t => t.name))}<ul class="refs">${REFS.map(r => `<li><code>${esc(r)}</code></li>`).join('')}</ul></article>`;
+}
+function resetAtelierDB() { /* atelier en lecture seule : rien à réinitialiser */ }
+function mountAtelier() {
+  const ta = $('#at-ta'), sel = $('#at-sel');
+  const pend = window.pendingSql; window.pendingSql = null;
+  ta.value = pend != null ? pend : (Store.data.atelier || EXAMPLES[sel.value]);
+  ta.addEventListener('input', () => { Store.data.atelier = ta.value; Store.save(); });
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runAtelier(); } });
+  sel.addEventListener('change', () => { ta.value = EXAMPLES[sel.value]; ta.dispatchEvent(new Event('input')); });
+  if (pend != null) runAtelier();
+}
+function runAtelier() { const r = execSql($('#at-ta').value); $('#at-res').innerHTML = r.html; }
+
+
+/* ---------- Routage ---------- */
+function route() {
+  let id = (location.hash || '').replace('#', '');
+  if (!ALL_IDS.includes(id)) id = 'accueil';
+  const li = LESSONS.findIndex(l => l.id === id);
+  let html;
+  if (id === 'accueil') html = pageAccueil(); else if (li >= 0) html = pageLesson(LESSONS[li], li); else if (id === 'atelier') html = pageAtelier(); else html = pageMemo();
+  const m = main(); m.innerHTML = html;
+  $$('.nav a').forEach(a => a.setAttribute('aria-current', a.dataset.id === id ? 'page' : 'false'));
+  document.title = id === 'accueil' ? 'Conversion et création de la base · SQL R1.05' : ((li >= 0 ? LESSONS[li].title : id === 'atelier' ? 'Atelier SQL' : 'Mémo') + ' · Conversion et création de la base · SQL R1.05');
+  mountWidgets(m);
+  if (id === 'atelier') mountAtelier();
+  window.updateProgress(); closeDrawer(); window.scrollTo(0, 0); m.focus({ preventScroll: true });
+}
+function closeDrawer() { document.body.classList.remove('drawer-open'); const b = $('#menu-btn'); if (b) b.setAttribute('aria-expanded', 'false'); }
+
+function act(b) {
+  const k = b.dataset.act, sec = b.closest('.ex');
+  if (k === 'sql-run') { const fig = b.closest('.cb'); $('.sql-res', fig).innerHTML = execSql(fig.dataset.sql).html; }
+  else if (k === 'sql-open') { window.pendingSql = b.closest('.cb').dataset.sql; location.hash = '#atelier'; }
+  else if (k === 'qcm') {
+    if (sec.classList.contains('is-done') && $('.choice.ok', sec)) return;
+    const def = EX[sec.dataset.ex], i = +b.dataset.i;
+    if (i === def.answer) { b.classList.add('ok'); $$('.choice', sec).forEach(x => { x.disabled = true; }); setFb(sec, 'Exact. ' + def.why, 'ok'); markDone(sec.dataset.ex); }
+    else { b.classList.add('ko'); b.disabled = true; setFb(sec, "Ce n'est pas celle-là. Relis le cours et essaie une autre réponse.", 'ko'); }
+  } else if (k === 'sql-try' || k === 'sql-check') {
+    const id = sec.dataset.ex, def = EX[id], src = $('.sql-ta', sec).value;
+    if (!src.trim()) { setFb(sec, 'Écris ton code SQL dans la zone ci-dessus.', 'ko'); return; }
+    if (def.type === 'ldd') {
+      const r = checkLdd(def, src);
+      setFb(sec, r.ok ? 'Réussi : toutes les contraintes demandées sont présentes et correctement écrites.' : r.msgs.join(' '), r.ok ? 'ok' : 'ko');
+      if (r.ok) markDone(id);
+      return;
+    }
+    if (def.type === 'dml') {
+      const r = checkDml(def, src);
+      setFb(sec, (r.ok ? 'Réussi. ' : '') + r.msg, r.ok ? 'ok' : 'ko');
+      if (r.ok) markDone(id);
+      return;
+    }
+    const r = execSql(src); $('.sql-res', sec).innerHTML = r.html;
+    if (!r.ok) { setFb(sec, 'Ta requête contient une erreur : lis le message ci-dessus.', 'ko'); return; }
+    if (k === 'sql-try') { setFb(sec, '', ''); return; }
+    const exp = SQLE.run(DB, def.ref);
+    const [ok, msg] = SQLE.compare(r.res, exp, exp.ordered);
+    setFb(sec, ok ? 'Réussi. ' + msg : msg, ok ? 'ok' : 'ko');
+    if (ok) markDone(id);
+  } else if (k === 'sql-hint') $('.hint', sec).hidden = false;
+  else if (k === 'sql-sol') $('.sol', sec).hidden = false;
+  else if (k === 'd-show') { $('.corr', sec).hidden = false; b.hidden = true; }
+  else if (k === 'd-ok') { markDone(sec.dataset.ex); b.disabled = true; b.textContent = '✓ Noté'; }
+}
+function init() {
+  document.getElementById('app').innerHTML = `
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="top">
+  <button type="button" id="menu-btn" class="icon-btn" aria-label="Menu" aria-expanded="false" aria-controls="side">☰</button>
+  <a class="back" href="index.html" title="Retour à la matière" aria-label="Retour à la matière">⌂</a><a class="brand" href="#accueil"><span class="brand-mark">SQL</span>R1.05</a>
+  <div class="meter" role="progressbar" aria-label="Progression" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="prog-bar"></i></div>
+  <span id="prog-txt" class="prog-txt"></span>
+  <div class="tools"><button type="button" id="theme-btn" class="icon-btn" aria-label="Changer le thème" title="Thème clair / sombre">◐</button></div>
+</header>
+<div class="shell"><nav id="side" class="side nav" aria-label="Sommaire">${navHTML()}</nav><div class="scrim" data-app="scrim"></div><main id="main" tabindex="-1"></main></div>`;
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-act]'); if (a) act(a);
+    const b = e.target.closest('[data-app]'); if (!b) return;
+    const k = b.dataset.app;
+    if (k === 'finish') {
+      const id = b.dataset.l; Store.data.lessons[id] = !Store.data.lessons[id]; Store.save();
+      const on = !!Store.data.lessons[id];
+      b.textContent = on ? '✓ Leçon terminée' : 'Marquer la leçon comme terminée'; b.classList.toggle('ghost', on); b.setAttribute('aria-pressed', String(on)); window.updateProgress();
+    } else if (k === 'scrim') closeDrawer();
+    else if (k === 'at-run') runAtelier();
+    else if (k === 'at-reset') { const ta = $('#at-ta'); ta.value = EXAMPLES[$('#at-sel').value]; ta.dispatchEvent(new Event('input')); }
+    else if (k === 'at-reset-db') { resetAtelierDB(); $('#at-res').innerHTML = '<p class="res-count">Base réinitialisée : les tables sont revenues à leur état de départ.</p>'; }
+    else if (k === 'at-tbl') { const ta = $('#at-ta'); ta.value = 'SELECT *\nFROM ' + b.dataset.t; ta.dispatchEvent(new Event('input')); runAtelier(); }
+  });
+  $('#menu-btn').addEventListener('click', () => { const o = document.body.classList.toggle('drawer-open'); $('#menu-btn').setAttribute('aria-expanded', String(o)); });
+  $('#theme-btn').addEventListener('click', () => { cycleTheme(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+  window.addEventListener('hashchange', route);
+  route();
+}
+if (typeof document !== 'undefined') init();
+if (typeof module !== 'undefined') module.exports = { DB, LESSONS, EX, EX_IDS, MEMO, checkLdd, checkDml, normLdd, splitSql, exercise, pageMemo, pageAccueil, pageAtelier };
+
+;(function(){if(typeof window==='undefined')return;var o=window.updateProgress;window.updateProgress=function(){if(o)o.apply(this,arguments);try{var ids=typeof EX_IDS!=='undefined'?EX_IDS:Object.keys(EXERCISES);var d=Store.data.done||{},l=Store.data.lessons||{};localStorage.setItem('hub:sql/conversion-ldd',JSON.stringify({done:ids.filter(function(k){return d[k]}).length,total:ids.length,lessons:LESSONS.filter(function(x){return l[x.id]}).length,nl:LESSONS.length}))}catch(e){}};window.updateProgress()})();
+
+</script>
+</body>
+</html>
