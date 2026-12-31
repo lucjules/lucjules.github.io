@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#0c0f1e">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="../../assets/fonts/fonts.css">
 <style>
 :root{
@@ -840,6 +841,14 @@ function init(){
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
 })();
 
+</script>
+<script>
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('../../sw.js')
+      .catch(function (err) { console.warn('[sw] enregistrement impossible :', err); });
+  });
+}
 </script>
 </body>
 </html>

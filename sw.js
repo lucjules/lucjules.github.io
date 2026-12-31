@@ -1,20 +1,15 @@
 /* Service worker : rend le site installable et disponible hors ligne.
-   Toutes les pages sont mises en cache dès la première visite ; ensuite, le réseau est
-   essayé d'abord (pour avoir la dernière version) et le cache sert de secours.
-   VERSION et FICHIERS sont générés par outils/construire.js : ne pas les modifier à la main. */
+   Seule la coquille essentielle (accueils, hubs, styles, polices latines) est précachée
+   dès la première visite ; chapitres et jeux sont mis en cache à la demande, quand ils
+   sont visités, dans un cache persistant qui survit aux mises à jour du précache.
+   Ensuite, le réseau est essayé d'abord et le cache sert de secours hors ligne.
+   VERSION, FICHIERS et DOSSIERS sont générés par outils/construire.js : ne pas modifier à la main. */
 // <généré>
-const VERSION = '88136827a3';
+const VERSION = '9d0b9deea4';
 const FICHIERS = [
   './',
   '404.html',
-  'algo/cycle1.html',
-  'algo/cycle2.html',
-  'algo/cycle3.html',
-  'algo/cycle4.html',
   'algo/index.html',
-  'algo/ressources-cycle3/Cycle3.zip',
-  'algo/ressources-cycle3/analyseTableaux.zip',
-  'algo/ressources-cycle4/Statuettes.zip',
   'assets/algo.css',
   'assets/apple-touch-icon.png',
   'assets/base.css',
@@ -28,14 +23,9 @@ const FICHIERS = [
   'assets/fonts/atkinson-hyperlegible-italic-400-latin.woff2',
   'assets/fonts/bricolage-grotesque-latin-ext.woff2',
   'assets/fonts/bricolage-grotesque-latin.woff2',
-  'assets/fonts/bricolage-grotesque-vietnamese.woff2',
   'assets/fonts/fonts.css',
-  'assets/fonts/jetbrains-mono-cyrillic-ext.woff2',
-  'assets/fonts/jetbrains-mono-cyrillic.woff2',
-  'assets/fonts/jetbrains-mono-greek.woff2',
   'assets/fonts/jetbrains-mono-latin-ext.woff2',
   'assets/fonts/jetbrains-mono-latin.woff2',
-  'assets/fonts/jetbrains-mono-vietnamese.woff2',
   'assets/hub.css',
   'assets/hub.js',
   'assets/icon-192.png',
@@ -43,7 +33,6 @@ const FICHIERS = [
   'assets/icon-maskable-512.png',
   'assets/management.css',
   'assets/maths.css',
-  'assets/recherche-index.js',
   'assets/recherche.js',
   'assets/sae103.css',
   'assets/sauvegarde.js',
@@ -52,102 +41,40 @@ const FICHIERS = [
   'assets/systeme.css',
   'cours.html',
   'index.html',
-  'jeux/filon-infini/index.html',
-  'jeux/mine-clic/icones/icone-192.png',
-  'jeux/mine-clic/icones/icone-512.png',
-  'jeux/mine-clic/icones/icone-apple-180.png',
-  'jeux/mine-clic/icones/icone-masquable-512.png',
-  'jeux/mine-clic/index.html',
-  'jeux/mine-clic/js/donnees.js',
-  'jeux/mine-clic/js/jeu.js',
-  'jeux/mine-clic/js/textures.js',
-  'jeux/mine-clic/manifest.webmanifest',
-  'jeux/mine-clic/polices/pixelify-sans-latin-ext.woff2',
-  'jeux/mine-clic/polices/pixelify-sans-latin.woff2',
-  'jeux/mine-clic/style.css',
-  'jeux/voie-libre/icones/icone-192.png',
-  'jeux/voie-libre/icones/icone-512.png',
-  'jeux/voie-libre/icones/icone-apple-180.png',
-  'jeux/voie-libre/icones/icone-masquable-512.png',
-  'jeux/voie-libre/index.html',
-  'jeux/voie-libre/js/audio.js',
-  'jeux/voie-libre/js/controles.js',
-  'jeux/voie-libre/js/course.js',
-  'jeux/voie-libre/js/donnees.js',
-  'jeux/voie-libre/js/hasard.js',
-  'jeux/voie-libre/js/interface.js',
-  'jeux/voie-libre/js/main.js',
-  'jeux/voie-libre/js/parcours.js',
-  'jeux/voie-libre/js/progression.js',
-  'jeux/voie-libre/js/rendu/decor.js',
-  'jeux/voie-libre/js/rendu/modeles.js',
-  'jeux/voie-libre/js/rendu/personnage.js',
-  'jeux/voie-libre/js/rendu/scene.js',
-  'jeux/voie-libre/js/rendu/textures.js',
-  'jeux/voie-libre/lib/three.module.min.js',
-  'jeux/voie-libre/manifest.webmanifest',
-  'jeux/voie-libre/style.css',
   'jeux.html',
-  'management/chapitre1.html',
   'management/index.html',
-  'management/introduction.html',
   'manifest.webmanifest',
-  'maths/app.js',
-  'maths/arithmetique.html',
-  'maths/cours-arith.js',
-  'maths/cours-logique.js',
-  'maths/cours-recurrence.js',
-  'maths/cours-revision.js',
-  'maths/cours-second.js',
   'maths/index.html',
-  'maths/lib.js',
-  'maths/logique.html',
-  'maths/outils.js',
-  'maths/recurrence.html',
-  'maths/revision.html',
-  'maths/second-degre.html',
-  'outils-fondamentaux/cours-inversion.js',
-  'outils-fondamentaux/cours-matrices.js',
-  'outils-fondamentaux/cours-synthese.js',
-  'outils-fondamentaux/cours-systemes.js',
   'outils-fondamentaux/index.html',
   'outils-fondamentaux/inversion.html',
-  'outils-fondamentaux/matiere.js',
   'outils-fondamentaux/matrices.html',
-  'outils-fondamentaux/outils-algebre.js',
   'outils-fondamentaux/revision.html',
   'outils-fondamentaux/systemes.html',
-  'sql/acsi-mcd.html',
-  'sql/exercices-requetes.html',
-  'sql/exercices-requetes.js',
   'sql/index.html',
-  'sql/sql-requetes-simples.html',
-  'systeme/index.html',
-  'systeme/intro/app.js',
-  'systeme/intro/exercices.js',
-  'systeme/intro/fiche.js',
-  'systeme/intro/lecons.js',
-  'systeme/intro/shell.js',
-  'systeme/intro-systeme.html',
-  'systeme/sae-103.html'
+  'systeme/index.html'
 ];
+const DOSSIERS = new Set(["algo", "assets", "jeux", "management", "maths", "outils-fondamentaux", "sql", "systeme"]);
 // </généré>
 const CACHE = 'mes-cours-' + VERSION;
+// Cache à la demande : pages et jeux visités. Nom fixe, jamais purgé à l'activation,
+// pour que les cours déjà visités restent disponibles hors ligne après une mise à jour.
+const CACHE_VISITE = 'mes-cours-visite';
 // Les jeux publiés à la même adresse (/LunaPoke/…) ont leur propre service worker : on ne gère que
 // les fichiers à la racine du site et ceux des dossiers du site (algo/, assets/…)
 const RACINE = new URL('./', location).pathname;
-const DOSSIERS = new Set(FICHIERS.filter(f => f.includes('/')).map(f => f.split('/')[0]));
 const DELAI = 4000; // au-delà, on sert la copie en cache si elle existe
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)
-    .then(c => Promise.all(FICHIERS.map(f => c.add(new Request(f, { cache: 'reload' })).catch(() => {}))))
+    .then(c => Promise.all(FICHIERS.map(f => c.add(new Request(f, { cache: 'reload' }))
+      .catch(err => console.warn('[sw] précache impossible :', f, err)))))
     .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k.startsWith('mes-cours-') && k !== CACHE).map(k => caches.delete(k))))
+    .then(ks => Promise.all(ks.filter(k => k.startsWith('mes-cours-') && k !== CACHE && k !== CACHE_VISITE)
+      .map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -183,7 +110,10 @@ async function reseauDAbord(req) {
 
 async function fetchEtGarde(req) {
   const res = await fetch(req);
-  if (res.ok && res.type === 'basic') { const c = await caches.open(CACHE); c.put(req, res.clone()); }
+  if (res.ok && res.type === 'basic') {
+    const c = await caches.open(CACHE_VISITE);
+    c.put(req, res.clone()).catch(err => console.warn('[sw] mise en cache impossible :', req.url, err));
+  }
   return res;
 }
 
