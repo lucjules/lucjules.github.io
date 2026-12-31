@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Épreuves et SAÉ · Mes cours IUT</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Formats types d'épreuves et de SAÉ du BUT Informatique, matière par matière : barèmes types indicatifs, checklists de préparation, annales types décrites et fiches imprimables.">
+<link rel="canonical" href="https://lucjules.github.io/epreuves.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Cours et jeux · Lucjules">
+<meta property="og:title" content="Épreuves et SAÉ · Mes cours IUT">
+<meta property="og:description" content="À quoi ressemblent les épreuves du BUT Informatique, matière par matière, et comment s'y préparer durablement.">
+<meta property="og:url" content="https://lucjules.github.io/epreuves.html">
+<meta property="og:image" content="https://lucjules.github.io/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f4fd8">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/hub.css">
+<script src="assets/common.js"></script>
+</head>
+<body class="s-cours">
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="hub-top"><a class="back" href="cours.html" aria-label="Retour aux cours" title="Retour aux cours">⌂</a><a class="brand" href="cours.html"><span class="brand-mark">IUT</span>Épreuves et SAÉ</a><span class="sp"></span><button type="button" id="theme-btn" class="icon-btn" aria-label="Changer le thème" title="Thème clair / sombre">◐</button></header>
+<main class="hub" id="contenu">
+<p class="crumb"><a href="index.html">Accueil</a> › <a href="cours.html">Tous les cours</a> › Épreuves et SAÉ</p>
+<p class="kicker">BUT Informatique · Formats types</p>
+<h1>Épreuves et SAÉ, matière par matière</h1>
+<p class="lead">À quoi ressemblent les épreuves du premier semestre, ce qui est généralement noté, et comment s'y préparer. Cette page décrit des <strong>formats types</strong>, valables d'une promotion à l'autre : elle ne contient aucune date, aucune échéance et aucun sujet réel.</p>
+<aside class="note"><div class="note-h">Honnêteté d'abord</div><div class="note-b"><p>Les formats et barèmes ci-dessous sont <strong>indicatifs et génériques</strong> : ils décrivent ce qui se fait couramment en BUT Informatique, pas ce que fera ton enseignant. Les consignes de ton IUT — durée, documents autorisés, outils, gabarits, critères — font toujours foi. Les « annales types » sont des <strong>descriptions de sujets types</strong>, pas des sujets d'examen réels reproduits.</p></div></aside>
+
+<h2>Méthode générale, toutes matières</h2>
+<ul>
+<li><strong>Lire le sujet en entier avant de commencer</strong>, repérer les points par question et l'ordre de difficulté ; commencer par ce qu'on sait faire.</li>
+<li><strong>Gérer le temps par les points</strong> : une question qui vaut peu ne doit pas absorber le temps d'une question qui vaut beaucoup.</li>
+<li><strong>Montrer la démarche</strong> : trace, schéma, justification — un résultat faux avec une méthode juste rapporte souvent plus qu'un résultat juste sans explication.</li>
+<li><strong>Tester les cas limites</strong> quand c'est applicable : vide, un seul élément, valeurs extrêmes, cas d'erreur.</li>
+<li><strong>Relire avant de rendre</strong> : consignes de forme, nom de fichier, questions sans réponse, unités et notations.</li>
+<li>Pour une <strong>SAÉ</strong> (situation d'apprentissage et d'évaluation) : lire le cahier des charges comme un contrat, découper en tâches nommées et datées en interne, garder des traces des choix, et préparer la soutenance au fil du projet, pas la veille.</li>
+</ul>
+
+<h2 id="algo">Algorithmique et programmation</h2>
+<p><strong>Formats types :</strong> épreuve écrite (écrire ou compléter un algorithme, tracer une exécution, prévoir le résultat d'un code), épreuve sur machine (implémenter un programme qui passe des tests), QCM de compréhension. <strong>Barème type indicatif :</strong> justesse du résultat et des cas limites environ la moitié des points, méthode et décomposition un quart, tests et justification le reste, lisibilité en appoint.</p>
+<p><strong>Annale type décrite :</strong> « Écrire une fonction qui, à partir d'un tableau de températures, calcule la moyenne par jour et compte les jours au-dessus d'un seuil ; tracer l'exécution sur un petit exemple ; indiquer le coût en fonction de la taille du tableau. »</p>
+<ul>
+<li>Savoir écrire de tête : parcours, recherche, comptage, maximum, accumulateur.</li>
+<li>S'entraîner à tracer à la main, tableau de variables à l'appui.</li>
+<li>Tester systématiquement : tableau vide, un élément, tous égaux, extrêmes.</li>
+<li>Connaître les coûts usuels : parcours linéaire, double boucle, dichotomie sur tableau trié.</li>
+</ul>
+<p><a href="algo/index.html">Hub Algorithmique →</a></p>
+
+<h2 id="systeme">Système et réseaux élémentaires (Linux)</h2>
+<p><strong>Formats types :</strong> épreuve sur machine ou QCM sur les commandes, manipulations de fichiers et de droits, questions de compréhension (processus, permissions, chemins). En SAÉ, installation et configuration d'un poste de travail avec compte rendu. <strong>Barème type indicatif :</strong> résultat obtenu sur la machine environ la moitié, exactitude des commandes et des droits un quart, explications et compte rendu le reste.</p>
+<p><strong>Annale type décrite :</strong> « Créer l'arborescence décrite, y placer les fichiers avec les droits demandés pour le propriétaire, le groupe et les autres, archiver le résultat et expliquer chaque commande utilisée. »</p>
+<ul>
+<li>Maîtriser sans aide : navigation, création, copie, déplacement, suppression, recherche de motif.</li>
+<li>Savoir lire et régler les permissions en notation symbolique et octale.</li>
+<li>Comprendre chemins absolus et relatifs, redirections et tubes.</li>
+<li>Pour la SAÉ : documenter chaque étape au fur et à mesure, captures à l'appui si demandé.</li>
+</ul>
+<p><a href="systeme/index.html">Hub Système →</a></p>
+
+<h2 id="bdd">Bases de données (SQL et conception)</h2>
+<p><strong>Formats types :</strong> épreuve écrite ou sur machine mêlant conception (modèle conceptuel, cardinalités, passage au relationnel) et requêtes SQL à écrire ou corriger. En SAÉ, concevoir et créer une base complète à partir d'un cahier des charges. <strong>Barème type indicatif :</strong> conception juste (entités, clés, cardinalités) environ un tiers, requêtes correctes un tiers, contraintes et justification le reste.</p>
+<p><strong>Annale type décrite :</strong> « À partir de la description d'une médiathèque, proposer le modèle conceptuel, le convertir en tables avec clés et contraintes, puis écrire les requêtes : emprunts en retard, nombre d'emprunts par adhérent, documents jamais empruntés. »</p>
+<ul>
+<li>Savoir placer les clés étrangères selon les cardinalités, y compris l'association plusieurs-à-plusieurs.</li>
+<li>Écrire sans hésiter : sélection, filtrage, jointure, regroupement et filtre sur agrégat.</li>
+<li>Penser aux valeurs absentes (NULL) et à ce qu'elles changent dans les comptages et comparaisons.</li>
+<li>Tester chaque requête sur un petit jeu de données dont on connaît le résultat attendu.</li>
+</ul>
+<p><a href="sql/index.html">Hub Bases de données →</a></p>
+
+<h2 id="management">Management et gestion des organisations</h2>
+<p><strong>Formats types :</strong> épreuve écrite avec questions de cours et étude de cas (diagnostic d'une entreprise, calculs simples de valeur ajoutée, de résultat, de seuil), parfois dossier ou exposé. <strong>Barème type indicatif :</strong> connaissances exactes environ un tiers, application au cas un tiers, calculs et argumentation le reste.</p>
+<p><strong>Annale type décrite :</strong> « À partir de la présentation d'une PME, identifier ses fonctions, calculer sa valeur ajoutée, réaliser un diagnostic externe structuré et proposer une orientation stratégique justifiée. »</p>
+<ul>
+<li>Définitions précises : entreprise, valeur ajoutée, parties prenantes, fonctions.</li>
+<li>Outils de diagnostic : PESTEL, cinq forces de Porter, SWOT, en sachant ce que chacun regarde.</li>
+<li>Calculs de base posés proprement, avec les formules écrites avant les chiffres.</li>
+<li>Dans un cas : toujours relier l'outil aux faits du texte, jamais réciter le cours à côté.</li>
+</ul>
+<p><a href="management/index.html">Hub Management →</a></p>
+
+<h2 id="maths">Mathématiques (discrètes et outils fondamentaux)</h2>
+<p><strong>Formats types :</strong> épreuve écrite d'exercices (logique, arithmétique, récurrence, systèmes linéaires, matrices), parfois QCM ou travaux pratiques sur machine selon les IUT. <strong>Barème type indicatif :</strong> raisonnement et justification environ la moitié des points, calculs exacts un tiers, présentation et conclusion le reste.</p>
+<p><strong>Annale type décrite :</strong> « Montrer par récurrence une formule de somme ; résoudre un système linéaire par pivot de Gauss en détaillant les étapes ; déterminer si un entier est premier ou calculer un inverse modulo un nombre donné. »</p>
+<ul>
+<li>Rédiger : annoncer ce qu'on montre, justifier chaque étape, conclure.</li>
+<li>Pour la récurrence : initialisation, hérédité, conclusion — les trois, explicitement.</li>
+<li>Vérifier un résultat par un cas simple ou un calcul inverse quand c'est possible.</li>
+<li>Connaître les définitions au mot près : elles débloquent la moitié des questions.</li>
+</ul>
+<p><a href="maths/index.html">Hub Mathématiques →</a></p>
+
+<h2 id="web">Développement web (HTML et CSS)</h2>
+<p><strong>Formats types :</strong> épreuve sur machine (réaliser ou corriger une page à partir d'une maquette ou d'un cahier des charges), chasse au défaut dans du code fourni, QCM sur HTML, CSS et accessibilité, souvent sans aide extérieure. En SAÉ, site complet en équipe avec soutenance. <strong>Barème type indicatif :</strong> conformité visuelle et fonctionnelle environ un tiers, qualité du code (sémantique, organisation CSS) un tiers, accessibilité et validation le reste.</p>
+<p><strong>Annale type décrite :</strong> « À partir de la maquette fournie, réaliser la page en HTML sémantique et CSS : en-tête, navigation, cartes en Flexbox, formulaire étiqueté et accessible au clavier ; corriger ensuite les défauts signalés dans la page fournie. »</p>
+<ul>
+<li>Écrire de tête un squelette de page valide et sémantique.</li>
+<li>Maîtriser modèle de boîte, Flexbox, positionnement et variables CSS.</li>
+<li>Accessibilité réflexe : étiquettes reliées, contraste suffisant, focus visible, texte alternatif.</li>
+<li>Valider et inspecter avec les outils du navigateur plutôt qu'à l'œil.</li>
+</ul>
+<p><a href="web/index.html">Hub Développement web →</a></p>
+
+<h2 id="architecture">Architecture des ordinateurs</h2>
+<p><strong>Formats types :</strong> épreuve écrite ou QCM sur la représentation des données (binaire, hexadécimal, entiers signés, flottants), les circuits logiques élémentaires et le fonctionnement général d'un processeur et de la mémoire. <strong>Barème type indicatif :</strong> conversions et calculs exacts environ la moitié, compréhension des mécanismes un tiers, justification le reste.</p>
+<p><strong>Annale type décrite :</strong> « Convertir un entier entre décimal, binaire et hexadécimal ; additionner deux nombres en complément à deux et dire s'il y a dépassement ; simplifier une expression logique et en donner la table de vérité. »</p>
+<ul>
+<li>Conversions entre bases faites à la main, sans calculatrice, avec vérification.</li>
+<li>Complément à deux : représentation, addition, dépassement.</li>
+<li>Portes logiques et tables de vérité des opérateurs de base.</li>
+<li>Ordres de grandeur : bits, octets, capacités mémoire, temps d'accès relatifs.</li>
+</ul>
+<p class="note-line muted">Entraîne-toi sur le <a href="architecture/index.html">hub Architecture</a> : manipulateurs pas à pas, exercices corrigés et cartes mémoire.</p>
+
+<h2 id="anglais">Anglais</h2>
+<p><strong>Formats types :</strong> compréhension écrite ou orale sur des documents techniques ou professionnels, production écrite (compte rendu, description, courriel), présentation orale d'un projet avec questions, parfois QCM de vocabulaire et de grammaire. <strong>Barème type indicatif :</strong> compréhension et contenu environ un tiers, vocabulaire technique et précision un tiers, correction de la langue et aisance le reste.</p>
+<p><strong>Annale type décrite :</strong> « Lire la documentation d'un outil, répondre aux questions de compréhension, puis décrire en quelques phrases l'interface d'une application et rédiger le compte rendu de l'avancement d'un projet. »</p>
+<ul>
+<li>Vocabulaire technique et faux amis revus régulièrement, en cartes mémoire.</li>
+<li>Phrases modèles prêtes pour décrire une interface, une base, une erreur, un plan d'exposé.</li>
+<li>Passé simple et passif pour raconter ce qui a été fait.</li>
+<li>À l'oral : annoncer le plan, parler lentement, préparer les questions prévisibles.</li>
+</ul>
+<p><a href="anglais/index.html">Hub Anglais →</a></p>
+
+<h2 id="communication">Communication</h2>
+<p><strong>Formats types :</strong> dossier ou rapport écrit (parfois en appui d'une SAÉ), soutenance orale devant un jury, travaux de recherche documentaire avec bibliographie, parfois épreuve écrite sur les notions. <strong>Barème type indicatif :</strong> fond et structure environ un tiers, qualité des sources et honnêteté des citations un tiers, forme écrite ou orale le reste.</p>
+<p><strong>Annale type décrite :</strong> « À partir d'un sujet donné, produire un rapport structuré avec problématique, sources critiquées et bibliographie complète, puis le défendre en soutenance avec diapositives et réponses aux questions. »</p>
+<ul>
+<li>Problématique formulée avant de rédiger ; plan en titres-messages.</li>
+<li>Sources critiquées (qui, quand, pourquoi, preuves) et toutes citées.</li>
+<li>En équipe : rôles écrits, décisions tracées, relecture croisée.</li>
+<li>Soutenance répétée à voix haute et chronométrée, plan B pour la démonstration.</li>
+</ul>
+<p><a href="communication/index.html">Hub Communication →</a></p>
+
+<h2>Ponts entre matières</h2>
+<p>Les matières se renforcent mutuellement ; réviser l'une aide souvent l'autre :</p>
+<div class="tbl-wrap"><table class="tbl">
+<thead><tr><th scope="col">Pont</th><th scope="col">Ce qui se transfère</th></tr></thead>
+<tbody>
+<tr><td>Algorithmique ↔ Bases de données</td><td>Décomposer un problème, penser en ensembles et en conditions ; une requête est un algorithme déclaratif.</td></tr>
+<tr><td>Algorithmique ↔ Mathématiques</td><td>Logique, récurrence et coûts : prouver qu'un programme termine et ce qu'il coûte.</td></tr>
+<tr><td>Web ↔ Communication</td><td>Hiérarchie de l'information, titres-messages, accessibilité : écrire pour un lecteur réel.</td></tr>
+<tr><td>Web ↔ Anglais</td><td>Décrire une interface, lire la documentation des standards et des outils.</td></tr>
+<tr><td>Système ↔ Architecture</td><td>Représentation des données, mémoire, processus : ce que la machine fait sous les commandes.</td></tr>
+<tr><td>Management ↔ Communication</td><td>Présenter un diagnostic, argumenter une orientation, travailler en équipe projet.</td></tr>
+<tr><td>Anglais ↔ Communication</td><td>Structurer un exposé, annoncer un plan, répondre aux questions — dans les deux langues.</td></tr>
+<tr><td>Bases de données ↔ Management</td><td>Modéliser l'activité d'une organisation : entités, règles de gestion, indicateurs.</td></tr>
+</tbody></table></div>
+
+<h2 id="fiches">Fiches imprimables</h2>
+<p>Soyons précis sur ce qui existe : il n'y a <strong>pas de fiches PDF séparées</strong> sur ce site. En revanche, l'impression est gérée par le site : chaque hub et chaque chapitre s'imprime proprement depuis le navigateur (menus et boutons retirés, texte en clair). Le bouton de chaque matière ouvre son hub ; de là, ouvre le chapitre voulu et imprime-le (ou enregistre-le en PDF depuis la fenêtre d'impression). Cette page-ci s'imprime aussi, checklists comprises.</p>
+<p><button type="button" class="btn" id="print-btn">Imprimer cette page (épreuves et checklists)</button></p>
+<div class="grid">
+<a class="card s-algo" href="algo/index.html"><span class="mk">Ex</span><span class="code">Fiche · Algorithmique</span><h3>Algorithmique</h3><p>Ouvrir le hub, choisir un chapitre, puis imprimer.</p><span class="go">Ouvrir et imprimer →</span></a>
+<a class="card s-systeme" href="systeme/index.html"><span class="mk">$</span><span class="code">Fiche · Système</span><h3>Système</h3><p>Ouvrir le hub, choisir un chapitre, puis imprimer.</p><span class="go">Ouvrir et imprimer →</span></a>
+<a class="card s-sql" href="sql/index.html"><span class="mk">SQL</span><span class="code">Fiche · Bases de données</span><h3>Bases de données</h3><p>Ouvrir le hub, choisir un chapitre, puis imprimer.</p><span class="go">Ouvrir et imprimer →</span></a>
+<a class="card s-management" href="management/index.html"><span class="mk">G</span><span class="code">Fiche · Management</span><h3>Management</h3><p>Ouvrir le hub, choisir un chapitre, puis imprimer.</p><span class="go">Ouvrir et imprimer →</span></a>
+<a class="card s-maths" href="maths/index.html"><span class="mk">∀∃</span><span class="code">Fiche · Mathématiques</span><h3>Mathématiques</h3><p>Ouvrir le hub, choisir un chapitre, puis imprimer.</p><span class="go">Ouvrir et imprimer →</span></a>
+<a class="card s-web" href="web/index.html"><span class="mk">&lt;/&gt;</span><span class="code">Fiche · Développement web</span><h3>Développement web</h3><p>Ouvrir le hub, choisir un chapitre, puis imprimer.</p><span class="go">Ouvrir et imprimer →</span></a>
+<a class="card" href="architecture/index.html"><span class="mk">µP</span><span class="code">Fiche · Architecture</span><h3>Architecture</h3><p>Codage, adressage, processeur et mémoire, avec manipulateurs.</p><span class="go">Ouvrir le hub Architecture →</span></a>
+<a class="card" href="anglais/index.html" style="--accent:#b42318;--accent-soft:#fdecea;--accent-ink:#fff"><span class="mk">EN</span><span class="code">Fiche · Anglais</span><h3>Anglais</h3><p>Ouvrir le hub, choisir un chapitre, puis imprimer.</p><span class="go">Ouvrir et imprimer →</span></a>
+<a class="card" href="communication/index.html" style="--accent:#0e7490;--accent-soft:#d9f1f7;--accent-ink:#fff"><span class="mk">Co</span><span class="code">Fiche · Communication</span><h3>Communication</h3><p>Ouvrir le hub, choisir un chapitre, puis imprimer.</p><span class="go">Ouvrir et imprimer →</span></a>
+</div>
+
+<h2>Sources et références de fond</h2>
+<p>Cette page synthétise des pratiques courantes du BUT Informatique. Pour aller à la source :</p>
+<ul>
+<li>Programme national du BUT Informatique et référentiels de compétences, publiés par le ministère chargé de l'enseignement supérieur : <a href="https://www.enseignementsup-recherche.gouv.fr/fr" rel="noopener">enseignementsup-recherche.gouv.fr</a>.</li>
+<li>Développement web : <a href="https://developer.mozilla.org/fr/" rel="noopener">MDN Web Docs</a> et les spécifications du <a href="https://www.w3.org/" rel="noopener">W3C</a>.</li>
+<li>Programmation Java : la documentation officielle <a href="https://docs.oracle.com/javase/tutorial/" rel="noopener">Oracle Java Tutorials</a>.</li>
+<li>Bases de données : la documentation <a href="https://www.postgresql.org/docs/" rel="noopener">PostgreSQL</a>, référence libre pour le SQL standard.</li>
+<li>Système Linux : les pages de manuel, par exemple via <a href="https://man7.org/linux/man-pages/" rel="noopener">man7.org</a>.</li>
+<li>Et, au-dessus de tout le reste pour tes épreuves : les consignes et supports de tes enseignants.</li>
+</ul>
+<p class="note-line">Voir aussi le <a href="glossaire.html">glossaire transversal</a> et les <a href="s2.html">amorces du semestre suivant</a>.</p>
+</main>
+<script src="assets/hub.js"></script>
+<script>
+document.getElementById('print-btn').addEventListener('click', function () { window.print(); });
+</script>
+</body>
+</html>

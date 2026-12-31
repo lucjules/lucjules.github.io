@@ -1,0 +1,37 @@
+/* Cartes mémoire Anglais (R1.10). Format {f: recto, v: verso}, recto en français, verso en anglais. */
+window.CARTES_DONNEES = window.CARTES_DONNEES || {};
+window.CARTES_DONNEES.anglais = [
+  { f: "un bogue / un défaut logiciel", v: "a bug — “We found a bug in the login form.”" },
+  { f: "déboguer", v: "to debug — “I spent an hour debugging this function.”" },
+  { f: "une fonctionnalité", v: "a feature — “The new feature lets users export their data.”" },
+  { f: "un utilisateur / une utilisatrice", v: "a user — “The user clicks the button to submit the form.”" },
+  { f: "un mot de passe", v: "a password — “Your password must contain at least eight characters.”" },
+  { f: "se connecter (à un compte)", v: "to log in / to sign in — “Please log in to continue.”" },
+  { f: "télécharger (vers son appareil)", v: "to download — “Click here to download the file.”" },
+  { f: "téléverser / envoyer un fichier", v: "to upload — “You can upload a profile picture.”" },
+  { f: "un fichier / un dossier", v: "a file / a folder — “Save the file in the project folder.”" },
+  { f: "un écran / une page d'accueil", v: "a screen / a home page — “The home page shows the latest news.”" },
+  { f: "un bouton / un lien", v: "a button / a link — “Click the blue button at the bottom.”" },
+  { f: "un menu déroulant", v: "a drop-down menu — “Select your country from the drop-down menu.”" },
+  { f: "un champ de saisie", v: "an input field — “This input field is required.”" },
+  { f: "en haut / en bas de la page", v: "at the top / at the bottom of the page" },
+  { f: "une base de données", v: "a database — “The data is stored in a database.”" },
+  { f: "une table / une ligne / une colonne", v: "a table / a row / a column" },
+  { f: "une clé primaire / une clé étrangère", v: "a primary key / a foreign key" },
+  { f: "une requête", v: "a query — “This query returns all the customers.”" },
+  { f: "récupérer des données", v: "to retrieve data — “The query retrieves the user's orders.”" },
+  { f: "un message d'erreur", v: "an error message — “An error message is displayed.”" },
+  { f: "échouer / réussir (un test)", v: "to fail / to pass — “Two tests failed, the others passed.”" },
+  { f: "« Actuellement » en anglais ? (faux ami)", v: "currently / at the moment. “Actually” veut dire « en fait »." },
+  { f: "« Une bibliothèque » (faux ami)", v: "a library. “A bookshop” est une librairie (magasin)." },
+  { f: "« Sensible » (faux ami)", v: "sensitive. “Sensible” veut dire « raisonnable, sensé »." },
+  { f: "« Éventuellement » (faux ami)", v: "possibly / if necessary. “Eventually” veut dire « finalement »." },
+  { f: "Présenter le plan d'un exposé", v: "“First, I will introduce… Then, I will explain… Finally, I will conclude.”" },
+  { f: "Passer au point suivant", v: "“Let's move on to the next point.” / “Moving on to…”" },
+  { f: "Donner un exemple", v: "“For example…” / “For instance…” / “Such as…”" },
+  { f: "Résumer / conclure", v: "“To sum up…” / “In conclusion…” / “To conclude…”" },
+  { f: "Dire ce que l'équipe a fait (compte rendu)", v: "“We designed the database, then we implemented the interface.” (passé simple)" },
+  { f: "Dire ce qu'il reste à faire", v: "“We still need to test the application.” / “The next step is to…”" },
+  { f: "Demander de répéter poliment", v: "“Could you repeat that, please?” / “Sorry, could you say that again?”" }
+];
+if (typeof module !== 'undefined') module.exports = window.CARTES_DONNEES.anglais;

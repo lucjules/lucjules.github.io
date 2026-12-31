@@ -44,3 +44,5 @@ Notes
   Sur GitHub, la recherche et le mode hors ligne se mettent à jour tout seuls (voir README.md).
 
 Aujourd'hui (aujourd-hui.html) : cartes dues en répétition espacée, journal d'erreurs et révision express, d'après la progression locale de ce navigateur.
+
+Matières : 9 au total, 28 chapitres. Architecture, anglais technique et communication ont leurs hubs, exercices et cartes. Épreuves et SAÉ, glossaire et amorces S2 sont liés depuis la page cours.

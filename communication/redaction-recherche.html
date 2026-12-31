@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Communication : rédaction académique et recherche documentaire · R1.11</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Rédiger un rapport académique, chercher des sources efficacement et les critiquer : problématique, plan, citations, bibliographie, exemples et QCM corrigés.">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0e7490">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/hub.css">
+<style>
+.s-communication{--accent:#0e7490;--accent-soft:#d9f1f7;--accent-ink:#fff}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]) .s-communication{--accent:#5fd0e8;--accent-soft:#10303a;--accent-ink:#06161b}}
+html[data-theme="dark"] .s-communication{--accent:#5fd0e8;--accent-soft:#10303a;--accent-ink:#06161b}
+html[data-theme="light"] .s-communication{--accent:#0e7490;--accent-soft:#d9f1f7;--accent-ink:#fff}
+.fb.ok{color:var(--ok);font-weight:700}.fb.ko{color:var(--ko);font-weight:700}
+.grille{list-style:none;padding-left:0}.grille li{margin:.45em 0}.grille label{cursor:pointer}
+</style>
+<script src="../assets/common.js"></script>
+</head>
+<body class="s-communication" data-prog-key="communication/redaction-recherche">
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="hub-top"><a class="back" href="index.html" aria-label="Retour au hub Communication" title="Retour au hub Communication">⌂</a><a class="brand" href="index.html"><span class="brand-mark">Co</span>Communication</a><span class="sp"></span><button type="button" id="theme-btn" class="icon-btn" aria-label="Changer le thème" title="Thème clair / sombre">◐</button></header>
+<main class="hub" id="contenu">
+<p class="crumb"><a href="../index.html">Accueil</a> › <a href="../cours.html">Tous les cours</a> › <a href="index.html">Communication</a> › Chapitre 1</p>
+<p class="kicker">R1.11 · Chapitre 1</p>
+<h1>Rédaction académique et recherche documentaire</h1>
+<p class="lead">Écrire un rapport qu'un enseignant peut noter sans deviner, et s'appuyer sur des sources qu'on a vraiment vérifiées. Sept QCM corrigés et une grille d'auto-évaluation à cocher avant de rendre.</p>
+<p class="note-line" id="score" role="status"></p>
+
+<h2>1. De la consigne à la problématique</h2>
+<p>Avant d'écrire, reformule la consigne avec tes mots : <strong>quoi</strong> produire, <strong>pour qui</strong>, <strong>sous quelle forme</strong> (longueur, gabarit, normes). Puis formule la <strong>problématique</strong> : la question précise à laquelle ton travail répond. Elle n'est ni le sujet (« les bases de données ») ni une question fermée (« les bases de données sont-elles utiles ? »), mais une question qui appelle une démonstration.</p>
+<aside class="note"><div class="note-h">Exemple</div><div class="note-b"><p>Sujet : « concevoir la base de données d'une bibliothèque ». Problématique faible : « Comment faire une base de données ? » Problématique de travail : « Comment modéliser les emprunts d'une bibliothèque pour éviter les doublons et suivre les retards, tout en gardant des requêtes simples pour le personnel ? » Le rapport entier répond à cette question, partie par partie.</p></div></aside>
+<p>L'<strong>introduction</strong> suit un ordre stable : contexte (de quoi parle-t-on, pourquoi c'est un sujet), problématique, annonce du plan. La <strong>conclusion</strong> répond à la problématique, résume l'essentiel et ouvre éventuellement sur une limite ou une suite — sans information nouvelle.</p>
+
+<section class="ex qcm" data-why="Une problématique est une question précise qui appelle une démonstration, pas un thème ni une question oui/non.">
+<p class="ex-q"><strong>Q1.</strong> Laquelle de ces formulations est une problématique de travail ?</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">Les réseaux sociaux.</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">Les réseaux sociaux sont-ils dangereux ?</span></button>
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">Dans quelle mesure les réseaux sociaux modifient-ils les habitudes de lecture des étudiants, et avec quels effets sur leurs résultats ?</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<h2>2. Plan et paragraphes</h2>
+<p>Un plan se construit <strong>avant</strong> la rédaction : chaque partie répond à une sous-question de la problématique, et son titre dit ce qu'elle démontre (titre-message) plutôt que son thème. Compare « Partie 2 : la base de données » et « Partie 2 : un modèle en trois tables suffit à suivre les emprunts ».</p>
+<p>Le <strong>paragraphe</strong> est l'unité de base : une idée directrice annoncée dès la première phrase, puis arguments et exemples, puis une phrase de transition ou de bilan. Si tu ne peux pas résumer un paragraphe en une phrase, il contient probablement deux idées : coupe-le.</p>
+<ul>
+<li>Connecteurs logiques : <em>d'abord, ensuite, en effet, par exemple, en revanche, cependant, par conséquent, en conclusion</em>. Ils montrent le raisonnement, ils ne le remplacent pas.</li>
+<li>Registre : soutenu et neutre. Pas de familiarités, phrases complètes, vocabulaire précis. Évite « on va voir que » ; préfère « cette partie montre que ».</li>
+<li>Figures et tableaux : numérotés, titrés, sourcés, et commentés dans le texte (« le tableau 2 montre que… »). Une figure non commentée est décorative, donc inutile.</li>
+</ul>
+
+<section class="ex qcm" data-why="Le titre-message annonce la conclusion de la partie ; le lecteur suit la démonstration rien qu'en lisant les titres.">
+<p class="ex-q"><strong>Q2.</strong> Quel titre de partie aide le plus le lecteur ?</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">Partie 2</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">La base de données</span></button>
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">Un modèle en trois tables suffit à suivre les emprunts sans doublon</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<section class="ex qcm" data-why="Première phrase = idée directrice. Le lecteur qui survole les débuts de paragraphes doit comprendre le raisonnement.">
+<p class="ex-q"><strong>Q3.</strong> Dans un paragraphe efficace, la première phrase…</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">annonce l'idée directrice du paragraphe</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">donne un exemple concret</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">cite une source</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<h2>3. Chercher : mots-clés et opérateurs</h2>
+<p>Une recherche documentaire commence par des <strong>mots-clés</strong>, pas par une phrase entière tapée dans un moteur. Décompose ton sujet en concepts, cherche des synonymes (y compris en anglais, langue de la plupart des documentations techniques), puis combine :</p>
+<ul>
+<li><strong>Guillemets</strong> : expression exacte — <code>"clé étrangère"</code>.</li>
+<li><strong>AND / OR / NOT</strong> (ou <code>+</code> / <code>−</code> selon le moteur) : croiser, élargir, exclure — <code>accessibilité AND formulaire NOT wordpress</code>.</li>
+<li><strong>Filtres</strong> : date, type de document, domaine (sites institutionnels, documentation officielle, revues).</li>
+<li><strong>Bibliothèques universitaires</strong> : catalogues et bases de données donnent accès à des sources évaluées, là où le web ouvert mélange tout.</li>
+</ul>
+<p>Note chaque source retenue <strong>au moment où tu la trouves</strong> (auteur, titre, date, adresse) : reconstruire une bibliographie à la fin, de mémoire, est le meilleur moyen d'y laisser des trous.</p>
+
+<section class="ex qcm" data-why="Les guillemets imposent l'expression exacte ; AND croise les concepts ; NOT exclut le bruit.">
+<p class="ex-q"><strong>Q4.</strong> Pour trouver des documents sur l'accessibilité des formulaires web, hors tutoriels WordPress, la requête la plus efficace :</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">comment rendre un formulaire accessible sur un site web</span></button>
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">"accessibilité" AND formulaire AND web NOT wordpress</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">accessibilité</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<h2>4. Critiquer une source avant de l'utiliser</h2>
+<p>Quatre questions, à se poser systématiquement :</p>
+<div class="tbl-wrap"><table class="tbl">
+<thead><tr><th scope="col">Question</th><th scope="col">Ce qu'on vérifie</th><th scope="col">Signal d'alerte</th></tr></thead>
+<tbody>
+<tr><td><strong>Qui ?</strong></td><td>Auteur identifiable, compétences, institution</td><td>Page anonyme, auteur introuvable</td></tr>
+<tr><td><strong>Quand ?</strong></td><td>Date de publication et de mise à jour</td><td>Aucune date, contenu périmé pour le sujet</td></tr>
+<tr><td><strong>Pourquoi ?</strong></td><td>But : informer, vendre, convaincre, divertir</td><td>Publicité déguisée, ton militant sans recul</td></tr>
+<tr><td><strong>Preuves ?</strong></td><td>Chiffres sourcés, références, recoupement possible</td><td>Affirmations sans source, un seul site le dit</td></tr>
+</tbody></table></div>
+<p>Distingue <strong>source primaire</strong> (document d'origine : texte officiel, données, documentation du produit) et <strong>source secondaire</strong> (analyse, synthèse, article qui commente). Pour un fait technique, la documentation officielle prime sur un blog ; pour un débat, on croise plusieurs analyses. Un forum peut dépanner, il ne prouve rien.</p>
+
+<section class="ex qcm" data-why="Pour un fait technique, la documentation officielle (source primaire) prime. Un forum ou un blog peuvent aider à comprendre, pas à prouver.">
+<p class="ex-q"><strong>Q5.</strong> Pour affirmer dans un rapport comment fonctionne une fonction précise d'un langage, la meilleure source :</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">une réponse sur un forum, très votée</span></button>
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">la documentation officielle du langage</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">un blog qui résume la fonction</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<section class="ex qcm" data-why="Sans auteur, sans date, avec un but commercial : trois signaux d'alerte sur quatre. À écarter ou à recouper sérieusement.">
+<p class="ex-q"><strong>Q6.</strong> Un site sans auteur ni date affirme un chiffre spectaculaire et vend un produit lié. Tu…</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">cites le chiffre, il est précis donc crédible</span></button>
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">cherches une source identifiable et datée qui recoupe ce chiffre, sinon tu ne l'utilises pas</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">cites le site en bibliographie, ça suffit à le rendre fiable</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<h2>5. Citer sans plagier</h2>
+<p>Le <strong>plagiat</strong>, c'est présenter le travail d'autrui comme le sien — y compris en changeant quelques mots. La règle pratique : dès qu'une idée, un chiffre, une image ou un passage ne vient pas de toi, tu cites. Deux formes :</p>
+<ul>
+<li><strong>Citation directe</strong> : guillemets, texte exact, référence. Réservée aux formulations qui comptent.</li>
+<li><strong>Reformulation</strong> : lis la source, ferme-la, réécris avec tes mots <em>et ta structure</em>, puis cite quand même la source de l'idée.</li>
+</ul>
+<p>Une <strong>référence bibliographique</strong> complète permet de retrouver la source : auteur, titre, éditeur ou site, date, et pour le web l'adresse et la date de consultation. La norme exacte (ordre, ponctuation) dépend des consignes de ton IUT : applique celle qu'on te donne, mais applique-la partout de la même façon.</p>
+<aside class="note"><div class="note-h">Exemple de reformulation honnête</div><div class="note-b"><p>Source : « Les utilisateurs abandonnent un formulaire trop long. » Reformulation plagiaire : « Les usagers abandonnent un formulaire trop long. » Reformulation correcte, avec citation : « La longueur d'un formulaire influence directement son taux d'abandon (Nom, année), ce qui justifie de limiter notre inscription à quatre champs. »</p></div></aside>
+
+<section class="ex qcm" data-why="Reformuler ne dispense pas de citer : l'idée reste celle de la source. Changer quelques mots sans citer, c'est du plagiat.">
+<p class="ex-q"><strong>Q7.</strong> Tu reformules une idée lue dans un article, avec tes propres mots. Faut-il citer l'article ?</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">Non, les mots sont les miens</span></button>
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">Oui, l'idée vient de la source</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">Seulement si l'article est récent</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<h2>6. Grille d'auto-évaluation avant de rendre</h2>
+<p>Coche honnêtement ; tout ce qui reste décoché est un travail à finir, pas un détail.</p>
+<ul class="grille" id="grille">
+<li><label><input type="checkbox"> La problématique est formulée en une question, et la conclusion y répond.</label></li>
+<li><label><input type="checkbox"> Chaque partie a un titre qui dit ce qu'elle démontre.</label></li>
+<li><label><input type="checkbox"> Chaque paragraphe commence par son idée directrice.</label></li>
+<li><label><input type="checkbox"> Toute idée, chiffre ou image emprunté est cité ; la bibliographie est complète et homogène.</label></li>
+<li><label><input type="checkbox"> Les sources sont identifiables, datées, et recoupées pour les affirmations importantes.</label></li>
+<li><label><input type="checkbox"> Figures et tableaux sont numérotés, titrés, sourcés et commentés.</label></li>
+<li><label><input type="checkbox"> Relecture faite à voix haute ou par un tiers : orthographe, accords, phrases trop longues.</label></li>
+<li><label><input type="checkbox"> Forme conforme aux consignes : longueur, gabarit, page de garde, nom de fichier.</label></li>
+</ul>
+<p class="note-line" id="grille-score" role="status"></p>
+
+<p class="note-line">Chapitre suivant : <a href="equipe-soutenance.html">Dynamique d'équipe et soutenance →</a> · <a href="index.html">Retour au hub Communication</a> (cartes mémoire incluses).</p>
+</main>
+<script src="../assets/hub.js"></script>
+<script>
+(function () {
+  var sections = Array.prototype.slice.call(document.querySelectorAll('.qcm'));
+  var solved = {};
+  var score = document.getElementById('score');
+  function maj() {
+    var n = Object.keys(solved).length;
+    if (score) score.textContent = n + ' / ' + sections.length + ' exercices réussis sur cette page.';
+    try {
+      localStorage.setItem('hub:' + document.body.getAttribute('data-prog-key'),
+        JSON.stringify({ done: n, total: sections.length, unit: 'exercices réussis' }));
+    } catch (e) { /* stockage indisponible */ }
+  }
+  sections.forEach(function (sec, idx) {
+    sec.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.choice');
+      if (!b || b.disabled) return;
+      var fb = sec.querySelector('.fb');
+      if (b.getAttribute('data-ok') === '1') {
+        b.classList.add('ok');
+        sec.querySelectorAll('.choice').forEach(function (x) { x.disabled = true; });
+        fb.className = 'fb ex-fb ok';
+        fb.textContent = 'Juste. ' + (sec.getAttribute('data-why') || '');
+        solved[idx] = true;
+        maj();
+      } else {
+        b.classList.add('ko');
+        b.disabled = true;
+        fb.className = 'fb ex-fb ko';
+        fb.textContent = 'Pas tout à fait — réessaie.';
+      }
+    });
+  });
+  maj();
+  var cases = document.querySelectorAll('#grille input[type="checkbox"]');
+  var sortie = document.getElementById('grille-score');
+  function grille() {
+    var n = 0;
+    cases.forEach(function (c) { if (c.checked) n++; });
+    sortie.textContent = n + ' / ' + cases.length + ' critères cochés.' +
+      (n === cases.length ? ' Prêt à rendre.' : ' Il reste ' + (cases.length - n) + ' point(s) à traiter.');
+  }
+  cases.forEach(function (c) { c.addEventListener('change', grille); });
+  grille();
+})();
+</script>
+</body>
+</html>

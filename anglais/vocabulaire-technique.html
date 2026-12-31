@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Anglais technique : vocabulaire et descriptions · R1.10</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Vocabulaire technique anglais pour l'informatique : faux amis, décrire une interface, une base de données et un message d'erreur, phrases modèles et QCM corrigés.">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#b42318">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/hub.css">
+<style>
+.s-anglais{--accent:#b42318;--accent-soft:#fdecea;--accent-ink:#fff}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]) .s-anglais{--accent:#fda29b;--accent-soft:#3a1712;--accent-ink:#2a0a06}}
+html[data-theme="dark"] .s-anglais{--accent:#fda29b;--accent-soft:#3a1712;--accent-ink:#2a0a06}
+html[data-theme="light"] .s-anglais{--accent:#b42318;--accent-soft:#fdecea;--accent-ink:#fff}
+.fb.ok{color:var(--ok);font-weight:700}.fb.ko{color:var(--ko);font-weight:700}
+</style>
+<script src="../assets/common.js"></script>
+</head>
+<body class="s-anglais" data-prog-key="anglais/vocabulaire-technique">
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="hub-top"><a class="back" href="index.html" aria-label="Retour au hub Anglais" title="Retour au hub Anglais">⌂</a><a class="brand" href="index.html"><span class="brand-mark">EN</span>Anglais</a><span class="sp"></span><button type="button" id="theme-btn" class="icon-btn" aria-label="Changer le thème" title="Thème clair / sombre">◐</button></header>
+<main class="hub" id="contenu">
+<p class="crumb"><a href="../index.html">Accueil</a> › <a href="../cours.html">Tous les cours</a> › <a href="index.html">Anglais</a> › Chapitre 1</p>
+<p class="kicker">R1.10 · Chapitre 1</p>
+<h1>Vocabulaire technique et descriptions</h1>
+<p class="lead">Objectif : pouvoir décrire en anglais ce que tu construis dans les autres matières — une page web, une base de données, un programme qui plante — avec les mots justes et des phrases modèles toutes prêtes. Dix QCM corrigés jalonnent le chapitre.</p>
+<p class="note-line" id="score" role="status"></p>
+
+<h2>1. Les faux amis qui piègent les informaticiens</h2>
+<p>Un faux ami ressemble au français mais signifie autre chose. Ceux-ci reviennent sans cesse dans les documentations et les sujets d'examen :</p>
+<div class="tbl-wrap"><table class="tbl">
+<thead><tr><th scope="col">Anglais</th><th scope="col">Signifie</th><th scope="col">Ne pas confondre avec</th></tr></thead>
+<tbody>
+<tr><td><strong>actually</strong></td><td>en fait, à vrai dire</td><td>actuellement = <em>currently</em></td></tr>
+<tr><td><strong>eventually</strong></td><td>finalement, à la longue</td><td>éventuellement = <em>possibly</em></td></tr>
+<tr><td><strong>library</strong></td><td>bibliothèque (de code ou de livres)</td><td>librairie (magasin) = <em>bookshop</em></td></tr>
+<tr><td><strong>sensible</strong></td><td>raisonnable, sensé</td><td>sensible = <em>sensitive</em></td></tr>
+<tr><td><strong>to achieve</strong></td><td>atteindre, réaliser (un objectif)</td><td>achever = <em>to finish</em></td></tr>
+<tr><td><strong>to attend</strong></td><td>assister à (un cours, une réunion)</td><td>attendre = <em>to wait for</em></td></tr>
+<tr><td><strong>issue</strong></td><td>problème, question (aussi : numéro d'un magazine)</td><td>issue (sortie) = <em>exit, outcome</em></td></tr>
+<tr><td><strong>to resume</strong></td><td>reprendre (après une pause)</td><td>résumer = <em>to summarize</em></td></tr>
+<tr><td><strong>data</strong></td><td>données (pluriel : <em>the data are…</em> en usage soigné)</td><td>une date = <em>a date</em></td></tr>
+<tr><td><strong>command</strong></td><td>commande (dans un terminal)</td><td>commande (achat) = <em>an order</em></td></tr>
+</tbody></table></div>
+
+<section class="ex qcm" data-why="“Actually” signifie « en fait ». « Actuellement » se dit “currently” ou “at the moment”.">
+<p class="ex-q"><strong>Q1.</strong> « Le site est actuellement en maintenance » se traduit :</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">The website is actually under maintenance.</span></button>
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">The website is currently under maintenance.</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">The website is eventually under maintenance.</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<section class="ex qcm" data-why="En informatique, “library” est une bibliothèque de code réutilisable. Une librairie-magasin est “a bookshop”.">
+<p class="ex-q"><strong>Q2.</strong> In “We used a JavaScript library”, <em>library</em> means:</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">une librairie où l'on achète des livres</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">un fichier de configuration</span></button>
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">une bibliothèque de code réutilisable</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<h2>2. Les verbes d'action du quotidien technique</h2>
+<div class="tbl-wrap"><table class="tbl">
+<thead><tr><th scope="col">Français</th><th scope="col">Anglais</th><th scope="col">Phrase modèle</th></tr></thead>
+<tbody>
+<tr><td>développer, implémenter</td><td>to develop, to implement</td><td lang="en">We implemented the search feature.</td></tr>
+<tr><td>déboguer, corriger</td><td>to debug, to fix</td><td lang="en">She fixed the bug in the login form.</td></tr>
+<tr><td>tester</td><td>to test</td><td lang="en">We tested the application on several browsers.</td></tr>
+<tr><td>déployer, mettre en ligne</td><td>to deploy</td><td lang="en">The site was deployed last week.</td></tr>
+<tr><td>stocker, récupérer</td><td>to store, to retrieve</td><td lang="en">Passwords are stored in encrypted form.</td></tr>
+<tr><td>afficher, masquer</td><td>to display / to show, to hide</td><td lang="en">An error message is displayed.</td></tr>
+<tr><td>saisir, sélectionner</td><td>to enter, to select</td><td lang="en">Enter your email address and select a country.</td></tr>
+<tr><td>échouer, réussir</td><td>to fail, to pass / to succeed</td><td lang="en">Two tests failed, the others passed.</td></tr>
+</tbody></table></div>
+<aside class="note"><div class="note-h">Réflexe</div><div class="note-b"><p>En anglais technique, le <strong>passif</strong> est partout : <span lang="en">“The data is stored…”, “An error message is displayed…”, “The file was deleted.”</span> Quand l'auteur de l'action importe peu, c'est la forme attendue dans un compte rendu ou une documentation.</p></div></aside>
+
+<section class="ex qcm" data-why="“To fix a bug” = corriger un bogue. “To repair” s'emploie plutôt pour un objet physique.">
+<p class="ex-q"><strong>Q3.</strong> « Corriger un bogue » se dit le plus naturellement :</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">to fix a bug</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">to repair a bug</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">to correct a bug</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<h2>3. Décrire une interface</h2>
+<p>Pour décrire une page ou un écran (à l'oral comme dans un rapport), on suit un ordre spatial stable : du haut vers le bas, du général au détail. Vocabulaire de base : <span lang="en"><strong>header</strong> (en-tête), <strong>navigation bar / menu</strong>, <strong>sidebar</strong> (barre latérale), <strong>button</strong>, <strong>link</strong>, <strong>input field</strong> (champ de saisie), <strong>drop-down menu</strong> (menu déroulant), <strong>checkbox</strong> (case à cocher), <strong>footer</strong> (pied de page), <strong>layout</strong> (mise en page)</span>.</p>
+<p>Phrases modèles à réutiliser telles quelles :</p>
+<ul>
+<li lang="en">“At the top of the page, there is a navigation bar with four links.”</li>
+<li lang="en">“On the left, a sidebar allows the user to filter the results.”</li>
+<li lang="en">“The user can enter their email address in this input field.”</li>
+<li lang="en">“When the user clicks the button, a confirmation message appears.”</li>
+<li lang="en">“At the bottom, the footer contains contact information.”</li>
+<li lang="en">“The layout is responsive: it adapts to mobile screens.”</li>
+</ul>
+<aside class="note"><div class="note-h">Exemple complet</div><div class="note-b"><p lang="en">“Our home page is divided into three parts. At the top, the header displays the logo and the main menu. In the centre, a search bar allows visitors to find a product quickly. Below, three cards present our main services. Finally, the footer contains links to our social networks.”</p></div></aside>
+
+<section class="ex qcm" data-why="“At the top of the page” = en haut de la page. “On the top” est une erreur fréquente.">
+<p class="ex-q"><strong>Q4.</strong> Complète : “___ the top of the page, there is a menu.”</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">On</span></button>
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">At</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">In</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<section class="ex qcm" data-why="“Allows the user to…” (permet à l'utilisateur de…) : allow + personne + to + verbe.">
+<p class="ex-q"><strong>Q5.</strong> Quelle phrase est correcte ?</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">This button allows to save the file.</span></button>
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">This button allows the user to save the file.</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">This button allows the user save the file.</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<h2>4. Décrire une base de données</h2>
+<p>Vocabulaire : <span lang="en"><strong>database</strong>, <strong>table</strong>, <strong>row / record</strong> (ligne / enregistrement), <strong>column / field</strong> (colonne / champ), <strong>primary key</strong>, <strong>foreign key</strong>, <strong>query</strong> (requête), <strong>to insert / update / delete</strong></span>.</p>
+<ul>
+<li lang="en">“Our database contains three tables: customers, orders and products.”</li>
+<li lang="en">“Each customer is identified by a unique primary key.”</li>
+<li lang="en">“The orders table is linked to the customers table by a foreign key.”</li>
+<li lang="en">“This query retrieves all the orders placed by a given customer.”</li>
+<li lang="en">“A row represents one order, and each column stores one piece of information.”</li>
+</ul>
+
+<section class="ex qcm" data-why="“To retrieve data” = récupérer des données. “To recover” évoque une récupération après incident.">
+<p class="ex-q"><strong>Q6.</strong> « Cette requête récupère tous les clients » :</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">This query recovers all the customers.</span></button>
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">This query retrieves all the customers.</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">This query takes back all the customers.</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<section class="ex qcm" data-why="Une ligne d'une table = “a row” (ou “a record”). “A line” désigne plutôt une ligne de texte ou de code.">
+<p class="ex-q"><strong>Q7.</strong> Dans une table, une ligne se dit :</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">a row</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">a line</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">a rank</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<h2>5. Décrire et rédiger un message d'erreur</h2>
+<p>Un bon message d'erreur répond à trois questions : <strong>que s'est-il passé, pourquoi, que faire ensuite</strong>. Compare :</p>
+<ul>
+<li>Faible : <span lang="en">“Error 42.”</span> — l'utilisateur ne sait ni ce qui cloche ni quoi faire.</li>
+<li>Utile : <span lang="en">“Your password is too short. It must contain at least eight characters. Please try again.”</span></li>
+<li>Utile : <span lang="en">“The file could not be uploaded because it is too large (maximum 5 MB).”</span></li>
+</ul>
+<p>Formulations fréquentes : <span lang="en">“Invalid email address”, “This field is required”, “Access denied”, “File not found”, “Something went wrong. Please try again later.”</span> Et pour décrire un plantage : <span lang="en">“The application crashes when the user clicks…”, “An exception is thrown…”, “The program stops responding.”</span></p>
+
+<section class="ex qcm" data-why="Le message utile dit ce qui cloche et quoi faire. “Wrong!” n'aide personne.">
+<p class="ex-q"><strong>Q8.</strong> Quel message d'erreur est le plus utile pour l'utilisateur ?</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">Error.</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">Wrong password!!!</span></button>
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">Incorrect password. Please check it and try again, or click “Forgot password”.</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<section class="ex qcm" data-why="“To crash” = planter (pour un programme). “To break down” concerne plutôt une machine ou un véhicule.">
+<p class="ex-q"><strong>Q9.</strong> « L'application plante quand on clique sur le bouton » :</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">The application crashes when you click the button.</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">The application plants when you click the button.</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">The application breaks when you click on button.</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<section class="ex qcm" data-why="“Required” = obligatoire. On lit souvent “This field is required” sous un champ de formulaire.">
+<p class="ex-q"><strong>Q10.</strong> “This field is required” signifie :</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">Ce champ est recommandé.</span></button>
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">Ce champ est obligatoire.</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">Ce champ est réservé.</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<p class="note-line">Chapitre suivant : <a href="presentation-documentation.html">Présentation, compte rendu, documentation →</a> · <a href="index.html">Retour au hub Anglais</a> (cartes mémoire incluses).</p>
+</main>
+<script src="../assets/hub.js"></script>
+<script>
+(function () {
+  var sections = Array.prototype.slice.call(document.querySelectorAll('.qcm'));
+  var solved = {};
+  var score = document.getElementById('score');
+  function maj() {
+    var n = Object.keys(solved).length;
+    if (score) score.textContent = n + ' / ' + sections.length + ' exercices réussis sur cette page.';
+    try {
+      localStorage.setItem('hub:' + document.body.getAttribute('data-prog-key'),
+        JSON.stringify({ done: n, total: sections.length, unit: 'exercices réussis' }));
+    } catch (e) { /* stockage indisponible */ }
+  }
+  sections.forEach(function (sec, idx) {
+    sec.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.choice');
+      if (!b || b.disabled) return;
+      var fb = sec.querySelector('.fb');
+      if (b.getAttribute('data-ok') === '1') {
+        b.classList.add('ok');
+        sec.querySelectorAll('.choice').forEach(function (x) { x.disabled = true; });
+        fb.className = 'fb ex-fb ok';
+        fb.textContent = 'Juste. ' + (sec.getAttribute('data-why') || '');
+        solved[idx] = true;
+        maj();
+      } else {
+        b.classList.add('ko');
+        b.disabled = true;
+        fb.className = 'fb ex-fb ko';
+        fb.textContent = 'Pas tout à fait — réessaie.';
+      }
+    });
+  });
+  maj();
+})();
+</script>
+</body>
+</html>

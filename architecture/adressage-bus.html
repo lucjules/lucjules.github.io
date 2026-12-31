@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Adressage et bus · Architecture R1.03</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Adressage et bus (R1.03) : bus d'adresses, de données et de contrôle, signaux RD et WR, décodeur et Chip Select, décodage partiel et mirroring, PIO 8255A, adresses sur 16 bits et plan mémoire, avec manipulateur de plages d'adresses.">
+<link rel="canonical" href="https://lucjules.github.io/architecture/adressage-bus.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Cours et jeux · Lucjules">
+<meta property="og:title" content="Adressage et bus · Architecture R1.03">
+<meta property="og:description" content="Bus, RD/WR, décodeur, Chip Select, mirroring, PIO 8255A et plan mémoire 16 bits : cours, manipulateur pas à pas et exercices corrigés.">
+<meta property="og:url" content="https://lucjules.github.io/architecture/adressage-bus.html">
+<meta property="og:image" content="https://lucjules.github.io/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#155e75">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/hub.css">
+<style>.s-archi{--accent:#155e75;--accent-soft:#e0f2f7;--accent-ink:#fff}@media (prefers-color-scheme:dark){html:not([data-theme="light"]) .s-archi{--accent:#67c6de;--accent-soft:#10303a;--accent-ink:#06161b}}html[data-theme="dark"] .s-archi{--accent:#67c6de;--accent-soft:#10303a;--accent-ink:#06161b}html[data-theme="light"] .s-archi{--accent:#155e75;--accent-soft:#e0f2f7;--accent-ink:#fff}.fb{font-weight:400}.fb b.ok{color:var(--ok)}.fb b.ko{color:var(--ko)}</style>
+<script src="../assets/common.js"></script>
+</head>
+<body class="s-archi">
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="hub-top"><a class="back" href="index.html" aria-label="Retour à Architecture" title="Retour à Architecture">⌂</a><a class="brand" href="index.html"><span class="brand-mark">01</span>Architecture</a><span class="sp"></span><button type="button" id="theme-btn" class="icon-btn" aria-label="Changer le thème" title="Thème clair / sombre">◐</button></header>
+<main class="hub" id="contenu">
+<article class="page">
+<p class="crumb"><a href="../index.html">Accueil</a> › <a href="../cours.html">Tous les cours</a> › <a href="index.html">Architecture</a> › Adressage et bus</p>
+<p class="kicker">R1.03 · Chapitre 2</p>
+<h1>Adressage et bus</h1>
+<p class="lead">Un processeur seul ne sert à rien : il lui faut de la mémoire et des périphériques, reliés par des bus. Ce chapitre explique comment une adresse présentée sur le bus désigne un boîtier et une case précise, et comment lire ou construire un plan mémoire.</p>
+
+<section id="bus">
+<h2>1. Les trois bus</h2>
+<p>Dans un système à microprocesseur classique, tous les boîtiers (processeur, RAM, ROM, circuits d'interface) partagent trois ensembles de fils, les <strong>bus</strong> :</p>
+<div class="tbl-wrap"><table class="tbl">
+<thead><tr><th scope="col">Bus</th><th scope="col">Rôle</th><th scope="col">Sens</th><th scope="col">Largeur typique</th></tr></thead>
+<tbody>
+<tr><td><strong>Adresses</strong></td><td>désigner la case mémoire ou le registre visé</td><td>processeur → boîtiers</td><td>16 bits ici (64 Kio adressables)</td></tr>
+<tr><td><strong>Données</strong></td><td>transporter la valeur lue ou à écrire</td><td>bidirectionnel</td><td>8 bits ici (1 octet par transfert)</td></tr>
+<tr><td><strong>Contrôle</strong></td><td>dire quoi faire : lire, écrire, sélectionner…</td><td>selon le signal</td><td>quelques signaux : RD, WR, CS…</td></tr>
+</tbody></table></div>
+<p>La largeur du bus d'adresses fixe l'<strong>espace adressable</strong> : 16 bits donnent 2<sup>16</sup> = 65 536 adresses, de <code>0x0000</code> à <code>0xFFFF</code>, soit 64 Kio si chaque adresse vise un octet. La largeur du bus de données fixe ce qui transite en un transfert. Ce sont deux choix indépendants : un processeur « 8 bits » a souvent un bus de données de 8 bits et un bus d'adresses de 16 bits.</p>
+<p>Le bus de données étant partagé, un seul boîtier peut y écrire à la fois, sinon deux sorties se contredisent (<strong>conflit de bus</strong>). Les sorties des boîtiers sont donc <strong>tristate</strong> : en plus de 0 et 1, elles peuvent se déconnecter électriquement (état haute impédance) quand le boîtier n'est pas sélectionné.</p>
+
+<div class="ex" data-ex="b1" id="ex-b1"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Un bus d'adresses de 20 bits permet d'adresser…</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>20 Kio</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>64 Kio</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>1 Mio</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>4 Gio</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>2<sup>20</sup> = 1 048 576 adresses, soit 1 Mio si chaque adresse vise un octet. (4 Gio correspond à 32 bits.)</p></div>
+
+<div class="ex" data-ex="b2" id="ex-b2"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Quel bus est bidirectionnel ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Le bus d'adresses</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>Le bus de données</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Aucun, tout part du processeur</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Le bus d'adresses et le bus de données</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>En lecture la donnée va du boîtier vers le processeur, en écriture l'inverse. Les adresses, elles, sont toujours émises par le processeur (dans ce modèle simple).</p></div>
+
+<div class="ex" data-ex="b3" id="ex-b3"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">À quoi sert l'état tristate des sorties d'un boîtier mémoire ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>À coder trois valeurs par fil</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>À aller plus vite</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>À mémoriser la donnée</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>À se déconnecter du bus de données quand le boîtier n'est pas sélectionné</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Sans cela, tous les boîtiers imposeraient leur sortie en même temps : conflit de bus.</p></div>
+</section>
+
+<section id="rdwr">
+<h2>2. Lire et écrire : RD, WR et le cycle bus</h2>
+<p>Deux signaux de contrôle orchestrent les transferts. <strong>RD</strong> (<em>read</em>) demande au boîtier sélectionné de placer sa donnée sur le bus de données ; <strong>WR</strong> (<em>write</em>) lui demande de mémoriser la donnée que le processeur y a placée. Sur beaucoup de circuits, ces signaux sont <strong>actifs à l'état bas</strong> (notés RD avec une barre au-dessus, ou /RD) : c'est le 0 qui déclenche l'action.</p>
+<p>Un <strong>cycle de lecture</strong> se déroule ainsi :</p>
+<ol class="flow">
+<li>Le processeur place l'adresse sur le bus d'adresses.</li>
+<li>Le décodeur reconnaît la plage et active le Chip Select du bon boîtier.</li>
+<li>Le processeur active RD : le boîtier place le contenu de la case sur le bus de données.</li>
+<li>Le processeur échantillonne la donnée, désactive RD, et le cycle suivant peut commencer.</li>
+</ol>
+<p>En <strong>écriture</strong>, l'ordre diffère légèrement : adresse, sélection, le processeur place la donnée sur le bus, puis active WR pour que le boîtier la capture. Le point commun : <strong>l'adresse désigne, le contrôle décide du sens</strong>.</p>
+
+<div class="ex" data-ex="r1" id="ex-r1"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Pendant un cycle de lecture mémoire, qui écrit sur le bus de données ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Le processeur</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>Le boîtier mémoire sélectionné</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Le décodeur d'adresses</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Personne, la donnée passe par le bus d'adresses</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Le processeur émet l'adresse et RD ; c'est la mémoire qui fournit la donnée.</p></div>
+
+<div class="ex" data-ex="r2" id="ex-r2"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Un signal « actif à l'état bas » signifie que…</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Il est toujours à 0</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Il consomme peu</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>L'action a lieu quand le signal vaut 0</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Il ne concerne que les bits de poids faible</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Convention fréquente pour RD, WR et CS : le 0 déclenche, le 1 est l'état de repos.</p></div>
+
+<div class="ex" data-ex="r3" id="ex-r3"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Dans un cycle d'écriture, le boîtier mémorise la donnée au moment où…</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>L'adresse apparaît sur le bus</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>WR est actif, donnée présente sur le bus de données</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>RD devient actif</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Le processeur change d'adresse</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Adresse + sélection + donnée + WR : les quatre conditions de l'écriture.</p></div>
+</section>
+
+<section id="decodeur">
+<h2>3. Décodeur d'adresses et Chip Select</h2>
+<p>Un boîtier mémoire de capacité <em>C</em> octets reçoit les bits de poids faible de l'adresse, en nombre log<sub>2</sub>(<em>C</em>) : 13 lignes pour 8 Kio, 15 pour 32 Kio. Ces bits choisissent la <strong>case interne</strong>. Les bits de poids fort restants ne vont pas au boîtier : ils alimentent le <strong>décodeur d'adresses</strong>, un circuit combinatoire qui compare ces bits au motif attendu et produit le <strong>Chip Select</strong> (CS, souvent actif à l'état bas) du boîtier.</p>
+<p>Le décodeur garantit qu'<strong>un seul boîtier est sélectionné à la fois</strong> pour une adresse donnée. Un boîtier non sélectionné ignore RD et WR et garde ses sorties en tristate. Le même principe vaut pour les périphériques : dans ce modèle, un circuit d'interface occupe quelques adresses de l'espace mémoire, on dit qu'il est <em>memory-mapped</em> — le processeur lui parle avec les mêmes instructions que pour la mémoire.</p>
+<p>La <strong>plage d'adresses</strong> d'un boîtier implanté à l'adresse de base <em>B</em> va de <em>B</em> à <em>B</em> + <em>C</em> − 1, et <em>B</em> doit être un <strong>multiple de la capacité</strong> (les bits de poids faible de <em>B</em> sont à 0), sinon le motif décodé ne correspond pas à la plage voulue.</p>
+<div data-archi="plage"></div>
+
+<div class="ex" data-ex="d1" id="ex-d1"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Un boîtier de 16 Kio reçoit combien de lignes d'adresse ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>12</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>13</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>14</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>16</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>16 Kio = 2<sup>14</sup> octets, donc 14 lignes internes ; sur un bus de 16 bits, 2 bits restent pour le décodage.</p></div>
+
+<div class="ex" data-ex="d2" id="ex-d2"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Un boîtier de 8 Kio implanté à 0x4000 (décodage complet) occupe…</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0x4000 à 0x4FFF</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>0x4000 à 0x5FFF</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0x4000 à 0x6000</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0x4000 à 0x7FFF</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>8 Kio = 0x2000 adresses : 0x4000 + 0x2000 − 1 = 0x5FFF. Le −1 est le piège classique.</p></div>
+
+<div class="ex" data-ex="d3" id="ex-d3"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Qui produit le Chip Select d'un boîtier ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Le boîtier lui-même</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Le bus de données</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>Le décodeur, à partir des bits de poids fort de l'adresse</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>L'horloge</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Bits faibles → case interne ; bits forts → décodeur → CS.</p></div>
+</section>
+
+<section id="mirroring">
+<h2>4. Décodage partiel et mirroring</h2>
+<p>Décoder tous les bits de poids fort coûte de la logique. On pratique souvent le <strong>décodage partiel</strong> : le décodeur ignore un ou plusieurs bits. Le boîtier répond alors à <strong>plusieurs plages d'adresses</strong> qui contiennent toutes le même contenu : c'est le <strong>mirroring</strong> (effet miroir). Ignorer <em>k</em> bits crée 2<sup>k</sup> copies de la plage.</p>
+<p>Exemple : un PIO de 4 registres dont on ne décode que les bits A15…A8 pour le motif 0x80 répond de 0x8000 à 0x80FF, et ses 4 registres se répètent tous les 4 octets dans cette fenêtre. Le programme peut utiliser 0x8000…0x8003, les autres adresses sont des miroirs. Avantage : décodeur plus simple. Inconvénient : l'espace d'adresses est gaspillé, et il faut connaître les miroirs pour ne pas y implanter autre chose — d'où l'importance du plan mémoire documenté.</p>
+<aside class="note attention"><div class="note-h">Piège</div><div class="note-b"><p>Deux boîtiers dont les plages (miroirs compris) se recouvrent répondent en même temps : conflit de bus en lecture, écriture dans les deux en écriture. Vérifier l'absence de recouvrement fait partie de la conception du plan mémoire.</p></div></aside>
+
+<div class="ex" data-ex="m1" id="ex-m1"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Le décodeur d'un boîtier ignore 2 bits de poids fort. Combien de plages répondent ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>2</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>4</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>8</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>1, mais plus grande</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Chaque bit ignoré double les combinaisons qui activent le CS : 2<sup>2</sup> = 4 plages, même contenu.</p></div>
+
+<div class="ex" data-ex="m2" id="ex-m2"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Une ROM de 8 Kio implantée à 0xE000, mais le bit A13 n'est pas décodé. Elle répond aussi à partir de…</p>
+<div class="choices"><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>0xC000</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0x6000</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0xF000</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0xE800</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>0xE000 = 1110… ; A13 ignoré peut valoir 0 : 1100… = 0xC000. Les deux plages 0xC000–0xDFFF et 0xE000–0xFFFF contiennent la même ROM.</p></div>
+
+<div class="ex" data-ex="m3" id="ex-m3"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Pourquoi accepte-t-on le décodage partiel malgré le gaspillage d'adresses ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Il rend les accès plus rapides</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Il augmente la capacité du boîtier</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>Il simplifie la logique de décodage</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Il protège la mémoire</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Moins de bits à comparer, décodeur plus simple et moins cher — acceptable si l'espace d'adresses n'est pas saturé.</p></div>
+</section>
+
+<section id="pio">
+<h2>5. Un circuit d'interface : le PIO 8255A</h2>
+<p>Le <strong>8255A</strong> (Intel) est le circuit d'interface parallèle programmable classique des systèmes 8 bits. Côté processeur, il se branche sur les bus comme une petite mémoire ; côté extérieur, il offre <strong>trois ports de 8 bits</strong> (A, B et C, ce dernier scindable en deux moitiés de 4 bits) dont on programme le sens, entrée ou sortie, par un <strong>mot de contrôle</strong>.</p>
+<p>Le circuit occupe <strong>4 adresses consécutives</strong>, choisies par les deux bits de poids faible A1 A0 :</p>
+<div class="tbl-wrap"><table class="tbl">
+<thead><tr><th scope="col">A1 A0</th><th scope="col">Registre</th><th scope="col">Usage</th></tr></thead>
+<tbody>
+<tr><td>00</td><td>Port A</td><td>lire/écrire les 8 lignes du port A</td></tr>
+<tr><td>01</td><td>Port B</td><td>lire/écrire les 8 lignes du port B</td></tr>
+<tr><td>10</td><td>Port C</td><td>lire/écrire les 8 lignes du port C</td></tr>
+<tr><td>11</td><td>Registre de contrôle</td><td>écrire le mot de contrôle (sens des ports, mode)</td></tr>
+</tbody></table></div>
+<p>Le reste de l'adresse est décodé pour produire le CS du circuit, exactement comme pour une mémoire. Si le PIO est implanté à 0x8000, le programme écrit le mot de contrôle à 0x8003, puis échange les données via 0x8000, 0x8001 et 0x8002. C'est le principe général des <strong>registres de périphérique</strong> : quelques adresses, chacune avec un rôle, documentées dans la fiche du circuit.</p>
+
+<div class="ex" data-ex="p1" id="ex-p1"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Un 8255A implanté à 0x9000 : à quelle adresse écrit-on son mot de contrôle ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0x9000</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0x9001</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0x9002</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>0x9003</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>A1 A0 = 11 désigne le registre de contrôle : base + 3.</p></div>
+
+<div class="ex" data-ex="p2" id="ex-p2"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Combien de lignes d'entrée/sortie un 8255A offre-t-il ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>8</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>16</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>24</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>32</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Trois ports de 8 bits : A, B et C, soit 24 lignes programmables en entrée ou en sortie.</p></div>
+
+<div class="ex" data-ex="p3" id="ex-p3"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Comment le processeur dialogue-t-il avec le PIO dans ce modèle ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Par un bus séparé réservé aux périphériques</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>En lisant/écrivant ses registres à leurs adresses, comme de la mémoire</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Uniquement par interruptions</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Par le bus d'adresses, sans données</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>C'est l'adressage memory-mapped : mêmes bus, mêmes signaux RD/WR, un CS produit par le décodeur.</p></div>
+</section>
+
+<section id="plan">
+<h2>6. Lire et construire un plan mémoire</h2>
+<p>Le <strong>plan mémoire</strong> (ou cartographie) décrit qui occupe quoi dans l'espace adressable. Exemple complet sur 16 bits, décodage complet sauf mention contraire :</p>
+<div class="tbl-wrap"><table class="tbl">
+<thead><tr><th scope="col">Plage</th><th scope="col">Boîtier</th><th scope="col">Taille</th><th scope="col">Condition de sélection (bits forts)</th></tr></thead>
+<tbody>
+<tr><td>0x0000 – 0x7FFF</td><td>RAM</td><td>32 Kio</td><td>A15 = 0</td></tr>
+<tr><td>0x8000 – 0x8003</td><td>PIO 8255A</td><td>4 registres</td><td>A15…A2 = motif de 0x8000</td></tr>
+<tr><td>0xE000 – 0xFFFF</td><td>ROM</td><td>8 Kio</td><td>A15 A14 A13 = 111</td></tr>
+<tr><td>le reste</td><td>—</td><td>libre</td><td>aucun CS : lire y donne une valeur indéfinie</td></tr>
+</tbody></table></div>
+<p>Méthode pour répondre aux questions de plan mémoire, dans l'ordre : ① capacité → nombre de bits internes ; ② bits restants → motif à décoder ; ③ plage = [base ; base + capacité − 1] ; ④ bits ignorés → miroirs éventuels ; ⑤ vérifier les recouvrements. La ROM est souvent en haut de l'espace (elle contient le programme de démarrage), la RAM en bas ; les adresses libres sont une réserve pour l'extension.</p>
+
+<div class="ex" data-ex="pl1" id="ex-pl1"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Dans le plan ci-dessus, l'adresse 0x8001 désigne…</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Une case de RAM</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>Le port B du PIO</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Le registre de contrôle du PIO</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Une case de ROM</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Base 0x8000, A1 A0 = 01 : port B.</p></div>
+
+<div class="ex" data-ex="pl2" id="ex-pl2"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">On veut ajouter une RAM de 4 Kio dans l'espace libre, décodage complet. Une implantation valide :</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0x8100 – 0x90FF</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>0x9000 – 0x9FFF</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0xE000 – 0xEFFF</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0x0000 – 0x0FFF</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>4 Kio = 0x1000 adresses, base multiple de 0x1000, dans une zone libre : 0x9000–0x9FFF. 0x8100 n'est pas alignée, les deux autres recouvrent ROM et RAM.</p></div>
+
+<div class="ex" data-ex="pl3" id="ex-pl3"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Lire une adresse où aucun boîtier n'est implanté donne…</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Toujours 0</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Une interruption automatique</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>Une valeur indéfinie : aucun boîtier ne répond sur le bus</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Le contenu de la ROM</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Aucun CS actif : le bus de données flotte, la valeur lue n'a pas de signification garantie.</p></div>
+</section>
+
+<p class="ex-actions"><a class="btn ghost" href="codage.html">← Chapitre 1 : codage</a><a class="btn" href="processeur-memoire.html">Chapitre 3 : processeur et mémoire →</a></p>
+</article>
+</main>
+<script src="../assets/apprentissage.js"></script>
+<script src="../assets/archi-moteur.js"></script>
+<script>
+(function(){'use strict';var CH='adressage-bus';var exs=[].slice.call(document.querySelectorAll('.ex[data-ex]'));var done={};try{done=JSON.parse(localStorage.getItem('archi-'+CH+'-done')||'{}')||{}}catch(e){}
+function sauver(){try{localStorage.setItem('archi-'+CH+'-done',JSON.stringify(done));localStorage.setItem('hub:architecture/'+CH,JSON.stringify({done:Object.keys(done).length,total:exs.length,unit:'exercices réussis'}))}catch(e){}}
+exs.forEach(function(ex){if(done[ex.dataset.ex])ex.classList.add('is-done');ex.addEventListener('click',function(e){var b=e.target.closest('.choice');if(!b||b.disabled)return;var ok=b.dataset.ok==='1';[].forEach.call(ex.querySelectorAll('.choice'),function(c){c.disabled=true;if(c.dataset.ok==='1')c.classList.add('ok');else if(c===b)c.classList.add('ko')});var fb=ex.querySelector('.fb');var why=ex.querySelector('.why');fb.innerHTML=ok?'<b class="ok">Exact.</b> ':'<b class="ko">Pas encore.</b> ';if(why)fb.innerHTML+=why.innerHTML;if(ok){done[ex.dataset.ex]=1;ex.classList.add('is-done');sauver()}})});
+sauver();})();
+</script>
+</body>
+</html>

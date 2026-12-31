@@ -55,8 +55,8 @@ for (const f of principales) {
 // 3. Licence, robots, sitemap présents et cohérents.
 verifier('LICENSE présent', fs.existsSync(path.join(RACINE, 'LICENSE')));
 const sitemap = fs.readFileSync(path.join(RACINE, 'sitemap.xml'), 'utf8');
-verifier('sitemap : 10 adresses du site',
-  (sitemap.match(/<loc>https:\/\/lucjules\.github\.io\//g) || []).length === 10);
+verifier('sitemap : 16 adresses du site',
+  (sitemap.match(/<loc>https:\/\/lucjules\.github\.io\//g) || []).length === 16);
 verifier('robots.txt pointe vers le sitemap',
   fs.readFileSync(path.join(RACINE, 'robots.txt'), 'utf8').includes('sitemap.xml'));
 

@@ -32,6 +32,10 @@ Mon site, en deux espaces choisis depuis l'accueil (`index.html`) :
 - **Recherche** : l'accueil des cours cherche une notion dans tous les cours (sans tenir compte des accents) et mène directement à la bonne leçon.
 - **Progression** : enregistrée dans le navigateur (`localStorage`), sur chaque appareil. Le panneau « Sauvegarder ou transférer ma progression » de l'accueil des cours permet de l'exporter (fichier ou code à copier), de l'importer sur un autre appareil et de la réinitialiser (par matière ou en entier), sans toucher aux parties de jeux.
 - **Cartes mémoire** : chaque matière a les siennes (recto/verso, « Je savais / À revoir »), sur sa page d'accueil et, pour les maths, dans l'application des chapitres.
+- **Architecture R1.03** (`architecture/`) : codage, complément à deux, IEEE 754, bus et adressage, CPU accumulateur, pipeline et cache, 5 manipulateurs pas à pas, 56 exercices, 32 cartes.
+- **Anglais technique R1.10 et Communication R1.11** : hubs, chapitres, exercices corrigés, cartes mémoire, grilles d'auto-évaluation.
+- **Management production** : diagnostic rédigé, soutenance, bibliographie, économie, erreurs factuelles corrigées avec sources.
+- **Socle transversal** : `epreuves.html` (formats, barèmes types, checklists sans date, fiches imprimables), `glossaire.html`, `s2.html` (amorces JavaScript, POO, graphes, réseaux).
 - **Couche apprentissage** (`aujourd-hui.html`, `assets/apprentissage.js`) : répétition espacée des cartes (boîtes de Leitner, niveaux 0 à 5, intervalles croissants), journal d'erreurs alimenté par les exercices ratés et vidé par les réussites, révision express par matière. Données locales au navigateur uniquement, incluses dans la sauvegarde de progression, aucune date d'épreuve codée en dur.
 - **Thème** : clair, sombre ou automatique, un seul réglage pour tout le site, conservé d'une matière à l'autre.
 - **Reprendre** : l'accueil, l'accueil des cours et chaque page de matière propose de revenir directement à la dernière leçon ouverte.

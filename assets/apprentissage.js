@@ -10,7 +10,7 @@
   var CLE = 'apprentissage-v1';
   var INTERVALLES = [0, 1, 3, 7, 14, 30]; // jours avant la prochaine révision, par niveau
   var NIVEAUX = ['Nouvelle', 'Fragile', 'En cours', 'Solide', 'Ancrée', 'Maîtrisée'];
-  var MATIERES = { algo: 'Algorithmique', systeme: 'Système', sql: 'Bases de données', management: 'Management', maths: 'Mathématiques', web: 'Développement web' };
+  var MATIERES = { algo: 'Algorithmique', systeme: 'Système', sql: 'Bases de données', management: 'Management', maths: 'Mathématiques', web: 'Développement web', archi: 'Architecture', anglais: 'Anglais technique', communication: 'Communication' };
 
   function jour(ts) { var d = new Date(ts || Date.now()); d.setHours(0, 0, 0, 0); return d.getTime(); }
   function vide() { return { cartes: {}, erreurs: [] }; }
@@ -105,7 +105,7 @@
      « ko » fait entrer l'exercice au journal, un retour « ok » l'en fait sortir.
      La notion est le titre de section le plus proche, le lien pointe sur la page. */
   if (!global.document || !global.location) return;
-  var CHEMINS = [['algo/', 'algo'], ['systeme/', 'systeme'], ['sql/', 'sql'], ['management/', 'management'], ['maths/', 'maths'], ['web/', 'web']];
+  var CHEMINS = [['algo/', 'algo'], ['systeme/', 'systeme'], ['sql/', 'sql'], ['management/', 'management'], ['maths/', 'maths'], ['web/', 'web'], ['architecture/', 'archi'], ['anglais/', 'anglais'], ['communication/', 'communication']];
   function matierePage() {
     var p = global.location.pathname;
     for (var i = 0; i < CHEMINS.length; i++) if (p.indexOf('/' + CHEMINS[i][0]) >= 0 || p.indexOf(CHEMINS[i][0]) === 0) return CHEMINS[i][1];
