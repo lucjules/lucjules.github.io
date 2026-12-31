@@ -128,6 +128,38 @@ window.CARTES_DONNEES = {
   {
    "f": "Pourquoi tester un algorithme ?",
    "v": "Vérifier les cas limites : vide, un élément, valeurs extrêmes, cas général."
+  },
+  {
+   "f": "En Java, que signifie static sur un attribut ?",
+   "v": "Un seul exemplaire pour la classe entière, partagé par toutes les méthodes : c'est l'état du programme."
+  },
+  {
+   "f": "Comparer deux chaînes en Java ?",
+   "v": "Avec equals, qui compare le contenu. == compare les références et peut marcher par hasard sur des littéraux."
+  },
+  {
+   "f": "Que vaut s.substring(1, 3) ?",
+   "v": "Les caractères d'indices 1 et 2 : début inclus, fin exclue."
+  },
+  {
+   "f": "Agrégation minute → heure : quels indices pour l'heure h ?",
+   "v": "De h × 60 à h × 60 + 59, soit 60 cases, puis division par 60."
+  },
+  {
+   "f": "Fenêtre glissante de taille k sur n valeurs : combien de fenêtres ?",
+   "v": "n − k + 1. La somme suivante = somme − case sortante + case entrante."
+  },
+  {
+   "f": "Histogramme boolean[8][24] : que désigne histo[ligne][heure] ?",
+   "v": "Vrai si la température de cette heure tombe dans la tranche de cette ligne ; une case vraie par colonne."
+  },
+  {
+   "f": "Complexité d'une double boucle sur n cases ?",
+   "v": "O(n²) : doubler n multiplie le coût par 4. Une dichotomie, c'est O(log n)."
+  },
+  {
+   "f": "Un test JUnit est rouge : par quoi commencer ?",
+   "v": "Lire l'attendu et l'obtenu : leur écart désigne souvent le défaut. Puis tracer le cas du test."
   }
  ],
  "systeme": [

@@ -9,7 +9,7 @@ var FORMAT='mes-cours-iut',PREFIXE='MCIUT1.';
 /* Liste blanche des clés de progression des cours. Toute autre clé du navigateur
    (jeux, autres sites du même domaine) reste hors sauvegarde. */
 var CLES_COURS=['cours-theme','cours-reprendre','algo-lang','maths-manipulateurs-v1',
-  'exalgo-cycle1-v1','exalgo-cycle2-v1','exalgo-cycle3-v1','exalgo-cycle4-v1',
+  'exalgo-cycle1-v1','exalgo-cycle2-v1','exalgo-cycle3-v1','exalgo-cycle4-v1','exalgo-ds-v1',
   'intro-systeme-v2','intro-systeme-fiche','sae-103-v1',
   'acsi-r105-v1','sql-1bis-v1','sql-r105-v1','sql-conversion-v1','sql-avance-v1',
   'mgmt-r108-intro-v1','mgmt-r108-ch1-v1',
@@ -19,7 +19,7 @@ function estCleCours(k){return CLES_COURS.indexOf(k)>=0||k.indexOf('hub:')===0}
 function clesPresentes(){var r=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(estCleCours(k))r.push(k)}return r}
 
 var MATIERES={
-  algo:{nom:'Algorithmique',cles:['cartes-algo-v1','algo-lang','exalgo-cycle1-v1','exalgo-cycle2-v1','exalgo-cycle3-v1','exalgo-cycle4-v1'],prefixes:['hub:algo/']},
+  algo:{nom:'Algorithmique',cles:['cartes-algo-v1','algo-lang','exalgo-cycle1-v1','exalgo-cycle2-v1','exalgo-cycle3-v1','exalgo-cycle4-v1','exalgo-ds-v1'],prefixes:['hub:algo/']},
   systeme:{nom:'Système',cles:['cartes-systeme-v1','intro-systeme-v2','intro-systeme-fiche','sae-103-v1'],prefixes:['hub:systeme/']},
   sql:{nom:'Bases de données',cles:['cartes-sql-v1','acsi-r105-v1','sql-1bis-v1','sql-r105-v1','sql-conversion-v1','sql-avance-v1'],prefixes:['hub:sql/']},
   management:{nom:'Management',cles:['cartes-management-v1','mgmt-r108-intro-v1','mgmt-r108-ch1-v1'],prefixes:['hub:management/']},
