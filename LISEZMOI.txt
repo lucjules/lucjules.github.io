@@ -3,7 +3,7 @@ COURS ET JEUX
 
 Ouvre "index.html" (double-clic) dans ton navigateur : c'est l'accueil général.
 Il mène à deux espaces : les cours (cours.html) et les jeux (jeux.html).
-Les cours mènent aux 5 matières, et chaque matière a sa propre page d'accueil avec ses chapitres.
+Les cours mènent aux 6 matières, et chaque matière a sa propre page d'accueil avec ses chapitres.
 
 index.html                      accueil général : cours ou jeux
 cours.html                      accueil des cours (recherche, sauvegarde de la progression)
@@ -19,6 +19,8 @@ algo/ressources-cycle4/         projet NetBeans du cycle 4 (Statuettes.zip)
 systeme/index.html              Système : intro-systeme.html (cours R1.04, scripts dans systeme/intro/), sae-103.html (guide de la SAE 1.03 : installer un poste)
 sql/index.html                  Bases de données : sql-requetes-simples.html, exercices-requetes.html (+ .js), acsi-mcd.html
 management/index.html           Management : introduction.html, chapitre1.html
+web/index.html                  Développement web R1.02 : fondations.html, mise-en-page.html, formulaires.html,
+                                entrainement.html (contenu dans web/contenu-*.js, moteur assets/web-moteur.js)
 maths/index.html                Mathématiques, en deux chapitres : chapitre 1, maths discrètes (logique, arithmetique, recurrence,
                                 second-degre, revision) ; chapitre 2, outils fondamentaux R1.07, dans maths/outils-fondamentaux/
                                 (systemes, matrices, inversion, revision). Le contenu est dans les cours-*.js, l'application dans maths/app.js

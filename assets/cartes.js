@@ -1,4 +1,4 @@
-/* Cartes mémoire communes (algo, système, SQL, management).
+/* Cartes mémoire communes (algo, système, SQL, management, web).
    Même principe que la vue cartes du moteur maths : recto, retournement,
    tri « Je savais / À revoir », filtres, mélange, clavier.
    Progression locale par matière, clés cartes-<matiere>-v1. */

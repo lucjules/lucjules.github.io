@@ -1,0 +1,32 @@
+/* Style de la matière : Développement web (R1.02) */
+:root{--accent:#6d28d9;--accent-soft:#ede9fe;--accent-ink:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--accent:#c4b5fd;--accent-soft:#2a1b4d;--accent-ink:#1c1033}}
+:root[data-theme="dark"]{--accent:#c4b5fd;--accent-soft:#2a1b4d;--accent-ink:#1c1033}
+:root[data-theme="light"]{--accent:#6d28d9;--accent-soft:#ede9fe;--accent-ink:#fff}
+
+/* Atelier HTML/CSS : éditeurs et aperçu en direct */
+.web-atelier{margin-top:.8em}
+.web-edit{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.web-edit label{display:block;font:700 .78rem var(--f-body);text-transform:uppercase;letter-spacing:.08em;color:var(--ink2);margin-bottom:4px}
+.web-ta{width:100%;box-sizing:border-box;min-height:11em;resize:vertical;border:2px solid var(--ink);border-radius:8px;background:var(--slate);color:var(--slate-ink);font:.86rem/1.6 var(--f-mono);padding:10px 12px;tab-size:2;white-space:pre;overflow:auto}
+.web-ta:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.web-apercu-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 6px}
+.web-apercu-bar .lab{font:700 .78rem var(--f-body);text-transform:uppercase;letter-spacing:.08em;color:var(--ink2)}
+.web-largeurs{display:flex;gap:6px;margin-left:auto}
+.web-largeurs button{font:inherit;font-size:.85rem;font-weight:700;padding:.3em .8em;border:2px solid var(--ink);border-radius:99px;background:var(--paper);color:var(--ink);cursor:pointer;min-height:40px}
+.web-largeurs button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.web-cadre{border:2px solid var(--ink);border-radius:8px;background:#fff;overflow:auto;margin:0 auto}
+.web-cadre iframe{display:block;width:100%;border:0;background:#fff}
+.web-verifs{list-style:none;margin:.8em 0;padding:0;display:grid;gap:6px}
+.web-verifs li{padding:8px 12px;border:2px solid var(--line);border-radius:8px;background:var(--paper)}
+.web-verifs li.ok{border-color:var(--ok);background:var(--ok-soft)}
+.web-verifs li.ko{border-color:var(--ko);background:var(--ko-soft)}
+.web-verifs .mark{font-weight:700;margin-right:.4em}
+@media (max-width:760px){.web-edit{grid-template-columns:1fr}}
+/* QCM chronométré */
+.web-eval-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+.web-timer{font:700 1.4rem var(--f-mono);padding:.15em .6em;border:2px solid var(--ink);border-radius:8px;background:var(--paper)}
+.web-timer.low{color:var(--ko);border-color:var(--ko)}
+.web-score{font:700 2.2rem var(--f-head)}
+.web-rev{padding:10px 14px;margin:8px 0;border-left:6px solid var(--ko);background:var(--ko-soft);border-radius:0 8px 8px 0}
+.web-rev.ok{border-left-color:var(--ok);background:var(--ok-soft)}

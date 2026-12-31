@@ -42,7 +42,7 @@ verifier('aucun lien interne mort (' + pages.length + ' pages)', morts.length ==
 
 // 2. Pages principales : titre, description, Open Graph, canonical, lang.
 const principales = ['index.html', 'cours.html', 'jeux.html', 'algo/index.html',
-  'systeme/index.html', 'sql/index.html', 'management/index.html', 'maths/index.html'];
+  'systeme/index.html', 'sql/index.html', 'management/index.html', 'maths/index.html', 'web/index.html'];
 for (const f of principales) {
   const html = fs.readFileSync(path.join(RACINE, f), 'utf8');
   verifier(f + ' : métadonnées complètes',
@@ -55,8 +55,8 @@ for (const f of principales) {
 // 3. Licence, robots, sitemap présents et cohérents.
 verifier('LICENSE présent', fs.existsSync(path.join(RACINE, 'LICENSE')));
 const sitemap = fs.readFileSync(path.join(RACINE, 'sitemap.xml'), 'utf8');
-verifier('sitemap : 8 adresses du site',
-  (sitemap.match(/<loc>https:\/\/lucjules\.github\.io\//g) || []).length === 8);
+verifier('sitemap : 9 adresses du site',
+  (sitemap.match(/<loc>https:\/\/lucjules\.github\.io\//g) || []).length === 9);
 verifier('robots.txt pointe vers le sitemap',
   fs.readFileSync(path.join(RACINE, 'robots.txt'), 'utf8').includes('sitemap.xml'));
 

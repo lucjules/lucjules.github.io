@@ -1,4 +1,4 @@
-/* Cartes mémoire des matières hors moteur maths (PR7). Format {f: recto, v: verso}. */
+/* Cartes mémoire des matières hors moteur maths. Format {f: recto, v: verso}. */
 window.CARTES_DONNEES = {
  "algo": [
   {
@@ -518,6 +518,136 @@ window.CARTES_DONNEES = {
   {
    "f": "Objectif SMART ?",
    "v": "Spécifique, Mesurable, Atteignable, Réaliste, Temporellement défini."
+  }
+ ],
+ "web": [
+  {
+   "f": "Quelle est la structure minimale d'une page HTML5, et à quoi servent lang, charset et viewport ?",
+   "v": "<!DOCTYPE html> puis <html lang=\"fr\">, <head> avec <meta charset=\"utf-8\">, <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"> et <title>, puis <body>. lang aide les lecteurs d'écran, charset fixe l'encodage, viewport adapte la mise en page au mobile."
+  },
+  {
+   "f": "Quand utiliser header, nav, main et footer plutôt que des div ?",
+   "v": "header : en-tête de page ou de section ; nav : navigation principale ; main : contenu principal unique de la page ; footer : pied de page ou de section. div ne porte aucun sens : à réserver aux regroupements purement visuels."
+  },
+  {
+   "f": "Quelle différence entre article, section et aside ?",
+   "v": "article : contenu autonome et réutilisable (billet, carte, commentaire). section : regroupement thématique, normalement avec un titre. aside : contenu complémentaire lié au contenu voisin (encadré, liens associés)."
+  },
+  {
+   "f": "Quelles règles suivre pour la hiérarchie des titres h1 à h6 ?",
+   "v": "Un seul h1 décrivant la page, puis h2, h3… sans sauter de niveau. Les titres décrivent la structure du contenu, pas la taille voulue : la taille se règle en CSS."
+  },
+  {
+   "f": "Comment rendre une image accessible, et quand utiliser figure et figcaption ?",
+   "v": "<img src=\"chat.jpg\" alt=\"Chat roux endormi\"> : alt décrit l'image si elle apporte une information, alt=\"\" si elle est décorative. figure regroupe l'image et sa légende figcaption quand la légende fait partie du contenu."
+  },
+  {
+   "f": "Pourquoi préférer strong et em à b et i, et ul/ol à des paragraphes pour une liste ?",
+   "v": "strong marque une importance, em une emphase : ce sens est transmis aux lecteurs d'écran, contrairement à b et i purement visuels. ul (sans ordre) et ol (avec ordre) avec des li annoncent une vraie liste et son nombre d'éléments."
+  },
+  {
+   "f": "Dans quel ordre la spécificité CSS départage-t-elle les règles en conflit ?",
+   "v": "Du plus faible au plus fort : sélecteur d'élément (p), classe, attribut et pseudo-classe (.carte, [type], :hover), identifiant (#menu), style en ligne, puis !important. À spécificité égale, la dernière règle lue gagne."
+  },
+  {
+   "f": "Quelles propriétés CSS sont héritées par défaut, et lesquelles ne le sont pas ?",
+   "v": "Héritées : color, font-family, font-size, line-height, text-align. Non héritées : margin, padding, border, background, width. On peut forcer avec inherit, ou revenir à la valeur initiale avec initial."
+  },
+  {
+   "f": "Quelles sont les quatre zones du modèle de boîte, de l'intérieur vers l'extérieur ?",
+   "v": "content (contenu), padding (marge intérieure), border (bordure), margin (marge extérieure). Le fond background couvre le contenu et le padding, pas la margin."
+  },
+  {
+   "f": "Que change box-sizing: border-box, et pourquoi l'appliquer partout ?",
+   "v": "Avec * { box-sizing: border-box; }, width et height incluent padding et border. Une boîte de width: 200px fait vraiment 200px, ce qui rend les mises en page prévisibles."
+  },
+  {
+   "f": "Quelle différence entre display: block, inline, inline-block et none ?",
+   "v": "block : occupe toute la largeur, retour à la ligne, width/height applicables. inline : dans le texte, width/height ignorés. inline-block : dans le texte mais width/height applicables. none : élément retiré de l'affichage et de l'arbre d'accessibilité."
+  },
+  {
+   "f": "Que fait display: flex, et qu'appelle-t-on axe principal et axe transversal ?",
+   "v": "display: flex sur le conteneur place ses enfants directs en ligne flexible. L'axe principal suit flex-direction, l'axe transversal lui est perpendiculaire. justify-content agit sur l'axe principal, align-items sur l'axe transversal."
+  },
+  {
+   "f": "Que valent flex-direction: row et flex-direction: column pour l'axe principal ?",
+   "v": "row (défaut) : axe principal horizontal, enfants de gauche à droite. column : axe principal vertical, enfants de haut en bas. justify-content et align-items échangent donc de direction visuelle."
+  },
+  {
+   "f": "Quelles valeurs de justify-content répartissent les enfants sur l'axe principal ?",
+   "v": "flex-start (début), center, flex-end (fin), space-between (espace entre, bords collés), space-around (espace autour de chacun), space-evenly (espaces tous égaux)."
+  },
+  {
+   "f": "Quelle différence entre align-items et align-content en Flexbox ?",
+   "v": "align-items aligne les enfants sur l'axe transversal dans leur ligne (stretch, center, flex-start, flex-end, baseline). align-content répartit les lignes entre elles et n'agit que s'il y a plusieurs lignes (flex-wrap)."
+  },
+  {
+   "f": "Comment faire passer les enfants Flexbox à la ligne avec un espacement régulier ?",
+   "v": "Sur le conteneur : flex-wrap: wrap; autorise le retour à la ligne, et gap: 1rem; fixe l'espace entre enfants, lignes comprises, sans marges à compenser."
+  },
+  {
+   "f": "Que signifie flex: 1 sur un enfant, et à quoi sert align-self ?",
+   "v": "flex: 1 équivaut à flex-grow: 1; flex-shrink: 1; flex-basis: 0% : l'enfant prend une part égale de l'espace libre. align-self remplace align-items pour ce seul enfant."
+  },
+  {
+   "f": "Quelle différence entre position: relative et position: absolute ?",
+   "v": "relative décale l'élément par rapport à sa place normale, qui reste réservée. absolute le retire du flux et le place avec top/right/bottom/left par rapport à l'ancêtre positionné le plus proche, sinon à la page."
+  },
+  {
+   "f": "Quelle différence entre position: fixed et position: sticky ?",
+   "v": "fixed : élément retiré du flux, fixé par rapport à la fenêtre, il ne défile pas. sticky : dans le flux, il défile puis reste collé à top: 0 (par exemple) dans son conteneur."
+  },
+  {
+   "f": "Quelle différence entre rem, em, %, vw et vh ?",
+   "v": "rem : relatif à la taille de police de la racine html (souvent 16px, donc 1.5rem = 24px). em : relatif à l'élément parent, avec effets en cascade. % : relatif au conteneur. vw/vh : 1 % de la largeur/hauteur de la fenêtre."
+  },
+  {
+   "f": "À quoi sert z-index, et sur quels éléments agit-il ?",
+   "v": "z-index règle l'ordre d'empilement : plus la valeur est grande, plus l'élément est devant. Il n'agit que sur les éléments positionnés (relative, absolute, fixed, sticky) et les enfants Flexbox."
+  },
+  {
+   "f": "Comment déclarer et utiliser une variable CSS ?",
+   "v": "Déclaration sur :root { --couleur-principale: #1a5fb4; } puis utilisation : color: var(--couleur-principale); On peut prévoir un repli : var(--couleur-principale, blue)."
+  },
+  {
+   "f": "Que sont les pseudo-classes :hover, :focus, :first-child et :nth-child ?",
+   "v": "Elles ciblent un état ou une position : a:hover (survol), a:focus (focus clavier), li:first-child (premier enfant), li:nth-child(2n) (enfants pairs). Elles s'écrivent avec un seul deux-points."
+  },
+  {
+   "f": "Que sont les pseudo-éléments ::before et ::after, et quelle propriété leur est indispensable ?",
+   "v": "Ils créent un contenu décoratif avant ou après le contenu de l'élément, par exemple .note::before { content: \"» \"; }. Sans content (même content: \"\"), ils ne s'affichent pas. Jamais d'information essentielle dedans."
+  },
+  {
+   "f": "Comment animer un survol avec transition et transform sans décaler la mise en page ?",
+   "v": ".carte { transition: transform 0.2s ease; } .carte:hover { transform: translateY(-4px) scale(1.02); } transform déplace visuellement sans affecter le flux, contrairement à margin ou width."
+  },
+  {
+   "f": "Comment associer correctement une étiquette à un champ de formulaire ?",
+   "v": "<label for=\"email\">Adresse e-mail</label> <input id=\"email\" name=\"email\" type=\"email\"> : for reprend l'id du champ. Le placeholder n'est pas une étiquette : il disparaît à la saisie."
+  },
+  {
+   "f": "À quoi servent les attributs type, name et required sur un input ?",
+   "v": "type choisit le champ et sa validation (email, password, number, date, checkbox, radio…). name est la clé envoyée avec la valeur. required rend le champ obligatoire avant envoi."
+  },
+  {
+   "f": "Comment regrouper des boutons radio ou des cases à cocher de façon accessible ?",
+   "v": "Avec <fieldset> et <legend> décrivant le groupe, chaque choix ayant son label. Les radio d'un même groupe partagent le même name pour n'en sélectionner qu'un. Bouton d'envoi : <button type=\"submit\">, bouton neutre : type=\"button\"."
+  },
+  {
+   "f": "Quel contraste minimal viser entre texte et fond, et quelle autre règle d'accessibilité des couleurs ?",
+   "v": "Rapport de contraste d'au moins 4,5:1 pour le texte courant, 3:1 pour le grand texte. Ne jamais transmettre une information par la seule couleur : ajouter un texte, une icône ou un soulignement."
+  },
+  {
+   "f": "Pourquoi ne jamais supprimer le contour de focus, et comment le styliser ?",
+   "v": "Le focus visible permet la navigation au clavier : outline: none sans remplacement la rend impossible. On le stylise avec :focus-visible { outline: 3px solid var(--couleur-principale); outline-offset: 2px; }"
+  },
+  {
+   "f": "Dans les DevTools, comment savoir pourquoi une règle CSS ne s'applique pas ?",
+   "v": "Inspecter l'élément (clic droit, Inspecter) : le panneau Styles montre les règles appliquées, celles barrées sont écrasées par une règle plus spécifique ou plus tardive. Le schéma du modèle de boîte y affiche content, padding, border et margin."
+  },
+  {
+   "f": "Quelle méthode suivre pour déboguer une mise en page qui déborde ?",
+   "v": "Inspecter l'élément fautif, vérifier box-sizing, width, padding et margin dans les DevTools, désactiver les règles une à une pour isoler la cause, tester en largeur mobile, puis valider le HTML et le CSS avec les validateurs du W3C."
   }
  ]
 };
