@@ -71,6 +71,8 @@ html[data-theme="light"] .s-jeux{--accent:#306230;--accent-soft:#e6f0d0;--accent
 .hit b{font-family:var(--f-head);font-size:1.05rem;font-weight:700}
 .hit-snip{font-size:.9rem;color:var(--ink2);overflow-wrap:anywhere}
 .hit mark{background:var(--warn-soft);color:var(--ink);border-radius:3px;padding:0 .1em}
+.q-plus{display:block;width:100%;font:inherit;font-weight:700;color:var(--accent);background:var(--paper);border:0;border-top:1px solid var(--line);padding:.8em .9em;cursor:pointer;text-align:center}
+.q-plus:hover,.q-plus:focus-visible{background:var(--accent-soft)}
 
 /* Sauvegarde de la progression */
 .backup{margin:18px 0 0;border:2px solid var(--ink);border-radius:var(--r);background:var(--paper);padding:0 18px;max-width:46em}

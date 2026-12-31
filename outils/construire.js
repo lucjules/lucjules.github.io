@@ -41,7 +41,21 @@ async function indexer(page) {
       for (const s of sections) {
         await page.evaluate(h => { location.hash = h; }, s.id);
         await page.waitForTimeout(60);
-        const t = await page.$eval('#main', e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), r = []; while (w.nextNode()) if (!w.currentNode.parentElement.closest('script,style')) r.push(w.currentNode.nodeValue); return r.join(' '); });
+        // Texte visible seulement : indices, corrections et blocs repliés
+        // ([hidden], display:none, <details> fermé) ne sont pas indexés,
+        // sinon la recherche trouve des réponses cachées et l'index gonfle.
+        const t = await page.$eval('#main', e => {
+          const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), r = [];
+          while (w.nextNode()) {
+            const p = w.currentNode.parentElement;
+            if (!p || p.closest('script,style,[hidden]')) continue;
+            const d = p.closest('details:not([open])');
+            if (d && !p.closest('summary')) continue;
+            if (p.checkVisibility && !p.checkVisibility()) continue;
+            r.push(w.currentNode.nodeValue);
+          }
+          return r.join(' ');
+        });
         entrees.push({ ...base, s: propre(s.titre), u: f + s.id, t: propre(t) });
       }
     }
