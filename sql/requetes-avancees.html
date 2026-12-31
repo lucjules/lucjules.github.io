@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Agrégats, sous-requêtes et mises à jour · SQL R1.05</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="R1.05 : agrégats COUNT/SUM/AVG/MIN/MAX, GROUP BY et HAVING, sous-requêtes valeur et IN/NOT IN, INSERT/UPDATE/DELETE et leurs pièges, exécutés et corrigés sur la base Bibliothèque.">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#a14b0a">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/sql.css">
+<script src="../assets/common.js"></script>
+<script src="../assets/sql-moteur.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* util.js */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const Store = {
+  key: 'sql-avance-v1',
+  data: { done: {}, lessons: {}, atelier: '', notes: {} },
+  load() { try { const s = localStorage.getItem(this.key); if (s) Object.assign(this.data, JSON.parse(s)); } catch (e) { /* indisponible */ } },
+  save() { try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) { /* indisponible */ } }
+};
+const note = (kind, title, html) => `<aside class="note ${kind}"><div class="note-h">${title}</div><div class="note-b">${html}</div></aside>`;
+
+/* data.js */
+/* Base Bibliothèque (mêmes tables et données que le chapitre « Requêtes simples »),
+   enrichie des contraintes utilisées par les exercices de mise à jour :
+   pk, unique, notNull, fk (références) et identity (compteur automatique). */
+const DB = {
+  tables: [
+    { name: 'Pays', cols: ['codePays', 'nomPays'], key: ['codePays'], pk: ['codePays'], unique: [['nomPays']], notNull: ['codePays', 'nomPays'], fk: [], identity: 'codePays', rows: [
+      [1, 'Allemagne'], [2, 'Cameroun'], [3, 'Canada'], [4, 'Colombie'], [5, 'Danemark'], [6, 'Espagne'], [7, 'États-Unis'], [8, 'France'], [9, 'Irlande'], [10, 'Italie'], [11, 'Japon'], [12, 'Malaisie'], [13, 'Norvège'], [14, 'Royaume-Uni'], [15, 'Russie']] },
+    { name: 'Auteur', cols: ['codeAuteur', 'nom', 'prénom', 'codePays'], key: ['codeAuteur'], pk: ['codeAuteur'], unique: [], notNull: ['codeAuteur', 'nom'], fk: [{ cols: ['codePays'], refTable: 'Pays', refCols: ['codePays'] }], identity: 'codeAuteur', rows: [
+      [1, 'Hugo', 'Victor', 8], [2, 'Dumas', 'Alexandre', 8], [3, 'Dumas', 'Alexandre', 8], [4, 'Zola', 'Émile', 8], [5, 'Sand', 'George', 8],
+      [6, 'Colette', null, 8], [7, 'Wilde', 'Oscar', 9], [8, 'Tolstoï', 'Léon', 15], [9, 'Murakami', 'Haruki', 11], [10, 'Eco', 'Umberto', 10],
+      [11, 'NDiaye', 'Marie', 8], [12, 'Segalen', 'Victor', 8], [13, 'Ernaux', 'Annie', 8], [14, 'Orwell', 'George', 14], [15, 'Ferrante', 'Elena', null],
+      [16, 'Marx', 'Karl', 1], [17, 'Engels', 'Friedrich', 1], [18, "O'Farrell", 'Maggie', 9], [19, 'Le Tellier', 'Hervé', 8], [20, 'Amal', 'Djaïli', 2]] },
+    { name: 'Livre', cols: ['cote', 'titre', 'annéeParution'], key: ['cote'], pk: ['cote'], unique: [], notNull: ['cote', 'titre', 'annéeParution'], fk: [], identity: null, rows: [
+      ['L01', 'Les Misérables', 1862], ['L02', 'Le Comte de Monte-Cristo', 1844], ['L03', 'Germinal', 1885], ['L04', 'Indiana', 1832],
+      ['L05', 'Le Portrait de Dorian Gray', 1890], ['L06', 'Anna Karénine', 1877], ['L07', 'Kafka sur le rivage', 2002], ['L08', 'Le Nom de la rose', 1980],
+      ['L09', '1984', 1949], ['L10', 'La Ferme des animaux', 1945], ['L11', "L'Amie prodigieuse", 2011], ['L12', 'Manifeste du parti communiste', 1848],
+      ['L13', 'Hamnet', 2020], ['L14', "L'Anomalie", 2020], ['L15', 'Les Impatientes', 2020], ['L16', 'Les Années', 2008], ['L17', 'Les Trois Mousquetaires', 1844]] },
+    { name: 'Ecrire', cols: ['cote', 'codeAuteur'], key: ['cote', 'codeAuteur'], pk: ['cote', 'codeAuteur'], unique: [], notNull: ['cote', 'codeAuteur'], fk: [{ cols: ['cote'], refTable: 'Livre', refCols: ['cote'] }, { cols: ['codeAuteur'], refTable: 'Auteur', refCols: ['codeAuteur'] }], identity: null, rows: [
+      ['L01', 1], ['L02', 2], ['L03', 4], ['L04', 5], ['L05', 7], ['L06', 8], ['L07', 9], ['L08', 10], ['L09', 14], ['L10', 14], ['L11', 15], ['L12', 16], ['L12', 17],
+      ['L13', 18], ['L14', 19], ['L15', 20], ['L16', 13], ['L17', 2]] },
+    { name: 'Personne', cols: ['codePersonne', 'nom', 'prénom', 'dateNaissance', 'codePays'], key: ['codePersonne'], pk: ['codePersonne'], unique: [], notNull: ['codePersonne', 'nom', 'prénom', 'dateNaissance'], fk: [{ cols: ['codePays'], refTable: 'Pays', refCols: ['codePays'] }], identity: 'codePersonne', rows: [
+      [1, 'Baudelaire', 'Charles', '1821-04-09', 8], [2, 'Zola', 'Émile', '1840-04-02', 8], [3, 'Zola', 'Jean', '1982-06-15', 8], [4, 'Hugo', 'Victor', '1802-02-26', 8],
+      [5, 'Dumas', 'Alexandre', '1802-07-24', 8], [6, 'Wilde', 'Oscar', '1854-10-16', 9], [7, 'Tolstoï', 'Léon', '1828-09-09', 15], [8, 'García Márquez', 'Gabriel', '1927-03-06', 4],
+      [9, 'Murakami', 'Haruki', '1949-01-12', 11], [10, 'Ibsen', 'Henrik', '1828-03-20', 13], [11, 'Cervantes', 'Miguel', '1547-09-29', 6], [12, 'Eco', 'Umberto', '1932-01-05', 10],
+      [13, 'Colette', null, '1873-01-28', 8], [14, 'Baudelaire', 'Claire', '1991-05-03', 8], [15, 'Martin', 'Chloé', '2001-03-14', 8], [16, 'Durand', 'Luc', '1996-07-02', 8],
+      [17, 'Bernard', 'Zoé', '1988-11-23', 8], [18, 'Petit', 'Luc', '2008-05-30', 8], [19, 'Lefèvre', 'Zoé', '2005-09-01', null], [20, 'Andersen', 'Hans', '1805-04-02', 5],
+      [21, 'Mahathir', 'Aziz', '1984-12-01', 12], [22, 'Moreau', 'Hugo', '1985-02-17', 8]] }
+  ]
+};
+const REFS = ['Auteur.codePays référence Pays.codePays', 'Ecrire.cote référence Livre.cote', 'Ecrire.codeAuteur référence Auteur.codeAuteur', 'Personne.codePays référence Pays.codePays', 'Unicité de Pays.nomPays'];
+
+/* content.js */
+const c = s => `<code>${esc(s)}</code>`;
+const tbl = (head, rows, cls) => `<div class="tbl-wrap"><table class="tbl ${cls || ''}"><thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+function hlSql(code) {
+  const re = /(--[^\n]*)|('(?:[^']|'')*')|(\b\d+(?:\.\d+)?\b)|(\b(?:SELECT|DISTINCT|TOP|FROM|WHERE|ORDER|BY|ASC|DESC|INNER|JOIN|ON|AND|OR|NOT|LIKE|IS|NULL|BETWEEN|IN|AS|GROUP|HAVING|COUNT|SUM|AVG|MIN|MAX|CREATE|DATABASE|TABLE|ALTER|ADD|CONSTRAINT|PRIMARY|KEY|FOREIGN|REFERENCES|UNIQUE|CHECK|DEFAULT|DROP|IF|EXISTS|INSERT|INTO|VALUES|UPDATE|SET|DELETE|IDENTITY|INT|CHAR|VARCHAR|DATE|USE|GETDATE)\b)/gi;
+  let out = '', last = 0, m;
+  while ((m = re.exec(code))) {
+    out += esc(code.slice(last, m.index));
+    const cls = m[1] ? 'c-com' : m[2] ? 'c-str' : m[3] ? 'c-num' : 'c-kw';
+    out += `<span class="${cls}">${esc(m[0])}</span>`; last = m.index + m[0].length;
+  }
+  return out + esc(code.slice(last));
+}
+/* bloc SQL : exécutable (SELECT sur la base Bibliothèque) ou simple affichage (noRun) */
+const sqlb = (code, o) => { o = o || {}; return `<figure class="cb sql" data-sql="${esc(code)}"><pre class="cb-code"><code>${hlSql(code)}</code></pre>${o.noRun ? '' : o.atelier ? `<div class="cb-bar"><span class="cb-lang">SQL</span><div class="cb-actions"><button type="button" class="btn mini ghost" data-act="sql-open">Ouvrir dans l'atelier</button></div></div>` : `<div class="cb-bar"><span class="cb-lang">SQL</span><div class="cb-actions"><button type="button" class="btn mini" data-act="sql-run">▶ Exécuter</button><button type="button" class="btn mini ghost" data-act="sql-open">Ouvrir dans l'atelier</button></div></div><div class="sql-res" aria-live="polite"></div>`}</figure>`; };
+/* schéma relationnel visuel (🔑 clé primaire, → clé étrangère) */
+function schemaFig(names) {
+  const fkOf = t => { const m = {}; (t.fk || []).forEach(f => f.cols.forEach(col => { m[col] = f.refTable; })); return m; };
+  return `<div class="schema" role="group" aria-label="Schéma de la base">${names.map(n => { const t = DB.tables.find(x => x.name === n), fk = fkOf(t); return `<div class="stbl"><div class="stbl-h">${n}</div><ul>${t.cols.map(col => `<li>${t.key.includes(col) ? '<span class="key" title="clé primaire" aria-label="clé primaire">🔑</span><u>' + esc(col) + '</u>' : '<span class="key"></span>' + esc(col)}${fk[col] ? `<span class="fk" title="clé étrangère vers ${fk[col]}">→ ${fk[col]}</span>` : ''}</li>`).join('')}</ul></div>`; }).join('')}</div>`;
+}
+const Q = (q, choices, answer, why, o) => Object.assign({ type: 'qcm', q, choices, answer, why }, o || {});
+/* exercice SQL : ref = requête de référence exécutée pour corriger */
+const S = (title, prompt, ref, hint, o) => Object.assign({ type: 'sql', title, prompt, ref, hint, solution: ref }, o || {});
+/* exercice LDD : need/forbid = [motif (regex sur le texte normalisé), message si absent/présent] */
+const LDD = (title, prompt, solution, hint, need, forbid) => ({ type: 'ldd', title, prompt, solution, hint, need: need || [], forbid: forbid || [] });
+/* exercice de mise à jour : solution exécutée sur une copie, puis requête de vérification comparée */
+const DML = (title, prompt, solution, hint, verify, o) => Object.assign({ type: 'dml', title, prompt, solution, hint, verify }, o || {});
+
+const LESSONS = [
+  {
+    id: 'l1', title: 'Les agrégats : COUNT, SUM, AVG, MIN, MAX', skill: 'Calculer un résultat sur un ensemble de lignes, en tenant compte des NULL',
+    lead: "Jusqu'ici, chaque ligne du résultat venait d'une ligne de la table. Les fonctions d'agrégation résument un ensemble de lignes en une seule valeur : combien, total, moyenne, extrêmes.",
+    ex: ['l1-q1', 'l1-s1', 'l1-s2', 'l1-q2', 'l1-s3', 'l1-s4', 'l1-s5'],
+    body: () => `
+<h2>Compter les lignes</h2>
+${sqlb('SELECT COUNT(*) AS nbAuteurs\nFROM Auteur')}
+<p><code>COUNT(*)</code> compte les lignes. Avec un <code>WHERE</code>, il compte les lignes qui satisfont la condition :</p>
+${sqlb('SELECT COUNT(*) AS nbFrançais\nFROM Auteur\nWHERE codePays = 8')}
+<h2>COUNT(colonne) ignore les NULL</h2>
+<p><code>COUNT(prénom)</code> compte les lignes où <code>prénom</code> n'est pas <code>NULL</code>. La différence entre les deux compteurs révèle donc le nombre de valeurs absentes :</p>
+${sqlb('SELECT COUNT(*) AS lignes, COUNT(prénom) AS prénomsConnus, COUNT(codePays) AS paysConnus\nFROM Auteur')}
+${note('attention', 'Piège', '<p><code>COUNT(*)</code> compte les lignes, <code>COUNT(colonne)</code> compte les valeurs <strong>non NULL</strong> de la colonne. Confondre les deux fausse tous les comptages dès qu\'une colonne est facultative.</p>')}
+<h3>COUNT(DISTINCT colonne)</h3>
+<p>Pour compter les valeurs <strong>différentes</strong> : de combien de pays différents viennent les auteurs ?</p>
+${sqlb('SELECT COUNT(DISTINCT codePays) AS nbPays\nFROM Auteur')}
+<p>Les <code>NULL</code> sont ignorés, comme pour <code>COUNT(colonne)</code>.</p>
+<h2>SUM, AVG, MIN, MAX</h2>
+${tbl(['Fonction', 'Résultat', 'NULL'], [
+  [c('COUNT(*)'), 'nombre de lignes', 'comptés (ce sont des lignes)'],
+  [c('COUNT(col)'), 'nombre de valeurs non NULL', 'ignorés'],
+  [c('COUNT(DISTINCT col)'), 'nombre de valeurs différentes non NULL', 'ignorés'],
+  [c('SUM(col)'), 'somme des valeurs', 'ignorés'],
+  [c('AVG(col)'), 'moyenne des valeurs', 'ignorés (ils ne comptent pas au dénominateur)'],
+  [c('MIN(col) / MAX(col)'), 'plus petite / plus grande valeur', 'ignorés']])}
+${sqlb('SELECT MIN(annéeParution) AS plusAncien, MAX(annéeParution) AS plusRécent\nFROM Livre')}
+<p><code>MIN</code> et <code>MAX</code> fonctionnent aussi sur du texte (ordre alphabétique) et sur des dates.</p>
+${note('attention', 'AVG et les entiers', '<p>En Transact-SQL, <code>AVG</code> d\'une colonne entière renvoie un <strong>entier</strong> : la moyenne de 1844 et 1845 vaut 1844, pas 1844,5. Pour obtenir des décimales, force un calcul flottant : <code>AVG(1.0 * annéeParution)</code>. Le moteur de ce site calcule en flottant ; sur SQL Server, retiens le réflexe <code>1.0 *</code>.</p>')}
+<p>Sans <code>GROUP BY</code> (leçon suivante), un agrégat porte sur <strong>toutes</strong> les lignes retenues par le <code>WHERE</code> et produit <strong>une seule ligne</strong> de résultat. On ne peut donc pas mélanger librement colonnes et agrégats : <code>SELECT nom, COUNT(*) FROM Auteur</code> est refusé, car quel nom afficherait-on pour l'unique ligne de comptage ?</p>`
+  },
+  {
+    id: 'l2', title: 'GROUP BY : un résultat par groupe', skill: 'Regrouper les lignes et calculer un agrégat par groupe',
+    lead: "GROUP BY découpe la table en groupes de lignes ayant la même valeur, puis calcule les agrégats groupe par groupe : un résultat par pays, par auteur, par année…",
+    ex: ['l2-s1', 'l2-q1', 'l2-s2', 'l2-s3'],
+    body: () => `
+<h2>Le principe</h2>
+<p>Combien d'auteurs par pays ? On regroupe les auteurs par <code>codePays</code>, et <code>COUNT(*)</code> compte dans chaque groupe :</p>
+${sqlb('SELECT codePays, COUNT(*) AS nbAuteurs\nFROM Auteur\nGROUP BY codePays\nORDER BY codePays')}
+<p>Remarque le groupe <code>NULL</code> : les auteurs sans pays connu forment un groupe à part entière. <code>GROUP BY</code> considère tous les <code>NULL</code> comme une même valeur de regroupement.</p>
+<h2>La règle du SELECT avec GROUP BY</h2>
+${note('retenir', 'À retenir', '<p>Avec <code>GROUP BY</code>, le <code>SELECT</code> ne peut contenir que : les colonnes du <code>GROUP BY</code>, des agrégats, et des expressions construites à partir d\'eux. Toute autre colonne est refusée : dans un groupe de 10 auteurs français, quel <code>nom</code> unique afficherait-on ?</p>')}
+<h2>Des libellés plutôt que des codes</h2>
+<p>On joint <code>Pays</code> pour afficher le nom du pays, et on regroupe par ce nom :</p>
+${sqlb('SELECT nomPays, COUNT(*) AS nbAuteurs\nFROM Auteur\n  INNER JOIN Pays ON Auteur.codePays = Pays.codePays\nGROUP BY nomPays\nORDER BY nbAuteurs DESC, nomPays')}
+<p>L'auteur sans pays disparaît du résultat : la jointure interne ne retient que les auteurs reliés à un pays. C'est un choix à faire en connaissance de cause, pas un bug.</p>
+<h2>Regrouper sur plusieurs colonnes</h2>
+<p><code>GROUP BY nom, prénom</code> forme un groupe par couple (nom, prénom). Attention aux homonymes : les deux « Dumas, Alexandre » de la table <code>Auteur</code> tomberaient dans le même groupe. Quand l'identité compte, regroupe par la clé (<code>codeAuteur</code>) en ajoutant les colonnes descriptives au <code>GROUP BY</code> :</p>
+${sqlb('SELECT Auteur.codeAuteur, nom, prénom, COUNT(*) AS nbLivres\nFROM Auteur\n  INNER JOIN Ecrire ON Ecrire.codeAuteur = Auteur.codeAuteur\nGROUP BY Auteur.codeAuteur, nom, prénom\nORDER BY nom, prénom')}`
+  },
+  {
+    id: 'l3', title: 'HAVING et l\'ordre d\'exécution des clauses', skill: 'Filtrer les groupes avec HAVING, sans le confondre avec WHERE',
+    lead: "WHERE filtre les lignes avant le regroupement, HAVING filtre les groupes après. Toute la différence tient à l'ordre dans lequel le SGBD exécute les clauses.",
+    ex: ['l3-q1', 'l3-s1', 'l3-s2', 'l3-q2', 'l3-s3'],
+    body: () => `
+<h2>Filtrer les groupes</h2>
+<p>Quels pays comptent au moins deux auteurs ? La condition porte sur le <strong>résultat de l'agrégat</strong>, donc sur les groupes : c'est <code>HAVING</code>.</p>
+${sqlb('SELECT nomPays, COUNT(*) AS nbAuteurs\nFROM Auteur\n  INNER JOIN Pays ON Auteur.codePays = Pays.codePays\nGROUP BY nomPays\nHAVING COUNT(*) >= 2\nORDER BY nbAuteurs DESC, nomPays')}
+<h2>WHERE ou HAVING ?</h2>
+${tbl(['', 'WHERE', 'HAVING'], [
+  ['Filtre', 'les <strong>lignes</strong>', 'les <strong>groupes</strong>'],
+  ['Quand', 'avant le regroupement', 'après le regroupement et les agrégats'],
+  ['Agrégats autorisés ?', 'non', 'oui'],
+  ['Exemple', c("WHERE annéeParution >= 1900"), c('HAVING COUNT(*) >= 2')]])}
+<p>Les deux peuvent coexister : <code>WHERE</code> écarte d'abord des lignes, <code>GROUP BY</code> regroupe ce qui reste, <code>HAVING</code> écarte des groupes. Mettre une condition sur une colonne ordinaire dans <code>HAVING</code> est presque toujours une erreur de raisonnement : elle appartient au <code>WHERE</code>, où elle réduit le travail dès le départ.</p>
+<h2>L'ordre d'exécution</h2>
+<p>On écrit les clauses dans l'ordre <code>SELECT … FROM … WHERE … GROUP BY … HAVING … ORDER BY …</code>, mais le SGBD les exécute dans cet ordre :</p>
+<ol class="flow">
+<li><strong>FROM</strong> (et les jointures) : quelles tables, reliées comment.</li>
+<li><strong>WHERE</strong> : quelles lignes garder.</li>
+<li><strong>GROUP BY</strong> : formation des groupes.</li>
+<li><strong>HAVING</strong> : quels groupes garder.</li>
+<li><strong>SELECT</strong> : quelles colonnes et agrégats afficher (les alias naissent ici).</li>
+<li><strong>ORDER BY</strong> : tri final (les alias du SELECT y sont utilisables).</li>
+</ol>
+<p>Cet ordre explique les règles : pas d'agrégat dans <code>WHERE</code> (les groupes n'existent pas encore), pas d'alias du <code>SELECT</code> dans <code>WHERE</code> ou <code>HAVING</code> (ils n'existent pas encore), mais alias autorisé dans <code>ORDER BY</code> (exécuté après le <code>SELECT</code>).</p>
+${note('attention', 'Piège', '<p><code>HAVING nbAuteurs >= 2</code> est refusé en Transact-SQL : l\'alias <code>nbAuteurs</code> n\'existe pas encore au moment du <code>HAVING</code>. Réécris l\'agrégat : <code>HAVING COUNT(*) >= 2</code>.</p>')}`
+  },
+  {
+    id: 'l4', title: 'Sous-requêtes valeur', skill: 'Utiliser le résultat d\'une requête comme une valeur, dans WHERE et dans SELECT',
+    lead: "Certaines questions comparent à une valeur qu'on ne connaît pas d'avance : le livre le plus récent, le pays d'un auteur donné. Une sous-requête calcule cette valeur, la requête principale l'utilise.",
+    ex: ['l4-s1', 'l4-q1', 'l4-s2', 'l4-s3'],
+    body: () => `
+<h2>Le problème</h2>
+<p>« Les titres des livres parus l'année la plus récente. » On ne connaît pas cette année sans d'abord la chercher. Deux requêtes en une : la <strong>sous-requête</strong>, entre parenthèses, calcule la valeur ; la requête principale compare.</p>
+${sqlb('SELECT titre, annéeParution\nFROM Livre\nWHERE annéeParution = (SELECT MAX(annéeParution) FROM Livre)\nORDER BY titre')}
+<p>La sous-requête renvoie <strong>une seule ligne, une seule colonne</strong> : c'est une <strong>sous-requête valeur</strong> (scalaire). Elle s'utilise partout où une valeur est attendue : à droite d'une comparaison, dans un calcul…</p>
+<h2>Comparer à une valeur cherchée ailleurs</h2>
+<p>« Les auteurs du même pays que Victor Hugo » — sans écrire le code du pays en dur :</p>
+${sqlb("SELECT nom, prénom\nFROM Auteur\nWHERE codePays = (SELECT codePays FROM Auteur WHERE nom = 'Hugo')\nORDER BY nom, prénom")}
+<p>Si le pays de Hugo changeait dans les données, la requête resterait juste : c'est tout l'intérêt de ne pas recopier la valeur à la main.</p>
+${note('attention', 'Piège', '<p>Une sous-requête valeur doit renvoyer <strong>au plus une ligne</strong>. Si <code>nom = \'Dumas\'</code> remplaçait <code>\'Hugo\'</code> ci-dessus, la sous-requête renverrait deux lignes (les homonymes) et le SGBD refuserait la comparaison. Quand plusieurs lignes sont possibles, c\'est <code>IN</code> qu\'il faut (leçon suivante), pas <code>=</code>.</p>')}
+<h2>Dans le SELECT aussi</h2>
+<p>Une sous-requête valeur peut fournir une colonne du résultat, par exemple pour situer chaque ligne par rapport à un repère global :</p>
+${sqlb('SELECT titre, annéeParution, (SELECT MAX(annéeParution) FROM Livre) AS annéeMax\nFROM Livre\nORDER BY annéeParution DESC, titre')}
+<p>La sous-requête est <strong>indépendante</strong> de la ligne courante : elle est calculée une fois, et sa valeur est répétée sur chaque ligne. (Il existe aussi des sous-requêtes qui dépendent de la ligne courante, dites corrélées : hors du périmètre de ce chapitre.)</p>`
+  },
+  {
+    id: 'l5', title: 'Sous-requêtes table : IN et NOT IN', skill: 'Tester l\'appartenance à l\'ensemble renvoyé par une sous-requête, en évitant le piège NULL de NOT IN',
+    lead: "Quand la sous-requête renvoie une liste de valeurs, IN teste si une valeur y figure. C'est l'outil des questions en « ceux qui ont… » et « ceux qui n'ont jamais… ».",
+    ex: ['l5-s1', 'l5-s2', 'l5-q1', 'l5-s3'],
+    body: () => `
+<h2>IN : appartenir à la liste</h2>
+<p>« Les auteurs qui ont écrit au moins un livre de la base. » La sous-requête produit la liste des codes d'auteurs présents dans <code>Ecrire</code> ; <code>IN</code> teste l'appartenance :</p>
+${sqlb('SELECT nom, prénom\nFROM Auteur\nWHERE codeAuteur IN (SELECT codeAuteur FROM Ecrire)\nORDER BY nom, prénom')}
+<p>Une jointure donnerait un résultat proche, mais avec un risque de <strong>doublons</strong> : un auteur de deux livres apparaîtrait deux fois. Avec <code>IN</code>, chaque auteur n'apparaît qu'une fois, quel que soit son nombre de livres. Choisis selon la question : « qui ? » → <code>IN</code> ; « qui, avec le détail de chaque livre ? » → jointure.</p>
+<h2>NOT IN : ne pas appartenir à la liste</h2>
+<p>« Les auteurs qui n'ont écrit aucun livre de la base » :</p>
+${sqlb('SELECT nom, prénom\nFROM Auteur\nWHERE codeAuteur NOT IN (SELECT codeAuteur FROM Ecrire)\nORDER BY nom, prénom')}
+<h2>Le piège NULL de NOT IN</h2>
+<p>« Les pays sans aucun auteur » semble symétrique :</p>
+${sqlb('SELECT nomPays\nFROM Pays\nWHERE codePays NOT IN (SELECT codePays FROM Auteur)\nORDER BY nomPays')}
+<p>Le résultat est… vide, alors que plusieurs pays n'ont aucun auteur ! Pourquoi ? La sous-requête renvoie aussi un <code>NULL</code> (l'auteur sans pays). Or <code>codePays NOT IN (8, 9, …, NULL)</code> signifie « différent de 8 <strong>et</strong> différent de 9 <strong>et</strong> différent de NULL » — et « différent de NULL » vaut <em>inconnu</em>, jamais vrai. Aucune ligne ne passe.</p>
+${note('retenir', 'À retenir', '<p>Avec <code>NOT IN</code>, exclure les <code>NULL</code> de la sous-requête : <code>WHERE codePays NOT IN (SELECT codePays FROM Auteur WHERE codePays IS NOT NULL)</code>. <code>IN</code> tout court n\'a pas ce problème : un <code>NULL</code> dans la liste n\'empêche pas les autres valeurs de correspondre.</p>')}
+${sqlb('SELECT nomPays\nFROM Pays\nWHERE codePays NOT IN (SELECT codePays FROM Auteur WHERE codePays IS NOT NULL)\nORDER BY nomPays')}`
+  },
+  {
+    id: 'l6', title: 'INSERT, UPDATE, DELETE', skill: 'Insérer, modifier et supprimer des lignes en respectant clés, identity et WHERE',
+    lead: "Interroger ne suffit pas : il faut aussi faire vivre les données. Trois instructions de mise à jour, chacune avec ses pièges — le premier étant le WHERE oublié.",
+    ex: ['l6-q1', 'l6-d1', 'l6-d2', 'l6-d3', 'l6-d4', 'l6-d5'],
+    body: () => `
+<p>Dans ce chapitre, les exercices de mise à jour s'exécutent sur une <strong>copie</strong> de la base Bibliothèque : tu peux te tromper sans rien casser, et l'<a href="#atelier">atelier</a> te laisse enchaîner les instructions sur ta propre copie réinitialisable. Les contraintes sont actives : clés primaires, unicité de <code>Pays.nomPays</code>, attributs obligatoires, clés étrangères, compteurs <code>identity</code>.</p>
+<h2>INSERT : ajouter une ligne</h2>
+${sqlb("insert into Pays (nomPays)\nvalues ('Belgique');", { atelier: true })}
+<ul>
+<li>On liste les colonnes renseignées, puis les valeurs <strong>dans le même ordre</strong>.</li>
+<li><code>codePays</code> est un compteur <code>identity</code> : on ne le fournit <strong>pas</strong>, le SGBD attribue la valeur suivante (ici 16). Fournir une valeur pour une colonne <code>identity</code> est refusé.</li>
+<li>Une colonne facultative absente de la liste reçoit <code>NULL</code> (ou sa valeur <code>default</code>).</li>
+<li>Une colonne obligatoire absente, une clé primaire déjà existante, un <code>nomPays</code> déjà présent (unicité) ou une clé étrangère pointant dans le vide : l'insertion est <strong>refusée en entier</strong>.</li>
+</ul>
+<h2>UPDATE : modifier des lignes</h2>
+${sqlb("update Auteur\nset codePays = 8\nwhere nom = 'Ferrante';", { atelier: true })}
+<p><code>SET</code> dit quoi changer, <code>WHERE</code> dit sur quelles lignes. On peut modifier plusieurs colonnes : <code>set nom = '…', prénom = '…'</code>.</p>
+${note('attention', 'Le piège n° 1 : WHERE oublié', '<p><code>update Auteur set codePays = 8;</code> sans <code>WHERE</code> rend <strong>tous</strong> les auteurs français. Même chose pour <code>delete</code> : sans <code>WHERE</code>, toute la table y passe. Réflexe : écris d\'abord le <code>select</code> avec le même <code>WHERE</code>, vérifie les lignes visées, puis transforme-le en <code>update</code>/<code>delete</code>. Et après coup, un <code>select</code> de contrôle confirme l\'état final.</p>')}
+<h3>Viser juste : les homonymes</h3>
+<p><code>where nom = 'Dumas'</code> vise <strong>deux</strong> lignes. Pour n'en modifier qu'une, vise la clé primaire : <code>where codeAuteur = 2</code>. Le nombre de lignes touchées, affiché après exécution, est ton premier contrôle : si tu attendais 1 ligne et que le SGBD en annonce 20, quelque chose ne va pas.</p>
+<h2>DELETE : supprimer des lignes</h2>
+${sqlb("delete from Auteur\nwhere prénom is null;", { atelier: true })}
+<p>Supprime les auteurs sans prénom connu. Là encore, <code>WHERE</code> décide de tout. Et si d'autres lignes référencent la ligne supprimée, le SGBD refuse : c'est l'objet de la leçon suivante.</p>
+<h2>La méthode en trois temps</h2>
+<ol class="flow">
+<li><strong>Avant</strong> : <code>SELECT</code> avec le <code>WHERE</code> prévu — quelles lignes, combien ?</li>
+<li><strong>Pendant</strong> : l'instruction de mise à jour ; contrôler le nombre de lignes touchées.</li>
+<li><strong>Après</strong> : <code>SELECT</code> de vérification — l'état final est-il celui voulu, et rien d'autre n'a bougé ?</li>
+</ol>`
+  },
+  {
+    id: 'l7', title: 'Mises à jour enchaînées et pièges', skill: 'Supprimer malgré les références, ordonner les opérations, comprendre le compteur identity',
+    lead: "Les vraies difficultés arrivent quand les instructions s'enchaînent : supprimer une ligne référencée ailleurs, insérer dans le bon ordre, prévoir le numéro qu'un compteur va attribuer.",
+    ex: ['l7-q1', 'l7-d1', 'l7-d2', 'l7-q2', 'l7-d3', 'l7-d4', 'l7-d5'],
+    body: () => `
+<h2>Supprimer une ligne référencée : refusé</h2>
+<p><code>delete from Pays where codePays = 9;</code> (l'Irlande) est refusé : des auteurs (et une personne) référencent ce pays. La contrainte de référence protège la cohérence — c'est son rôle. Deux façons de s'en sortir, selon l'intention :</p>
+${tbl(['Intention', 'Enchaînement'], [
+  ['Les auteurs restent, leur pays devient inconnu', '1. <code>update Auteur set codePays = null where codePays = 9;</code><br>2. idem dans <code>Personne</code> si elle référence aussi<br>3. <code>delete from Pays where codePays = 9;</code>'],
+  ['Les lignes qui référencent disparaissent aussi', '1. <code>delete</code> dans les tables qui référencent<br>2. <code>delete</code> dans la table référencée']])}
+<p>Dans les deux cas : <strong>d'abord les références, ensuite la ligne référencée</strong>. Et n'oublie aucune table qui référence : ici <code>Auteur</code> <em>et</em> <code>Personne</code> pointent vers <code>Pays</code>.</p>
+<h2>Transférer avant de supprimer</h2>
+<p>Pour supprimer un auteur en conservant ses livres attribués à quelqu'un d'autre : d'abord <code>update Ecrire set codeAuteur = … where codeAuteur = …</code>, ensuite <code>delete from Auteur …</code>. L'ordre inverse échoue dès la première instruction.</p>
+<h2>Insérer dans le bon ordre</h2>
+<p>Même logique à l'insertion : la ligne référencée d'abord, la ligne qui référence ensuite. Pour ajouter un livre d'un nouvel auteur : insérer l'auteur (le compteur attribue son code), insérer le livre, puis insérer le lien dans <code>Ecrire</code> avec le code attribué. Si tu connais l'état du compteur (dernier code attribué : 20 pour les auteurs), le prochain sera 21 — mais en vrai, on récupère la valeur générée plutôt que de la deviner, car un autre utilisateur a pu insérer entre-temps.</p>
+<h2>Le compteur identity ne revient pas en arrière</h2>
+<ul>
+<li>Supprimer la ligne de code 20 ne libère pas le numéro 20 : la prochaine insertion recevra 21.</li>
+<li>Une insertion refusée (contrainte violée) peut quand même avoir « consommé » un numéro sur SQL Server : des trous dans la numérotation sont normaux et sans gravité.</li>
+<li>Un code n'a aucune signification métier : ne déduis rien d'un « trou », et ne suppose jamais qu'ils se suivent sans manquer.</li>
+</ul>
+${note('retenir', 'À retenir', '<p>Avant toute mise à jour enchaînée, écris l\'ordre des opérations et justifie-le par les références : <strong>qui référence qui ?</strong> Créer : référencés d\'abord. Supprimer : références d\'abord (mises à <code>NULL</code> ou supprimées). Vérifier par <code>SELECT</code> avant et après, et contrôler le nombre de lignes touchées à chaque étape.</p>')}`
+  }
+];
+
+/* ================================================================== EXERCICES */
+const EX = {
+  'l1-q1': Q("Que compte COUNT(prénom) dans Auteur ?", ['Les lignes où prénom n\'est pas NULL', 'Toutes les lignes', 'Les prénoms différents', 'Les lignes où prénom est NULL'], 0, 'COUNT(colonne) ignore les NULL ; COUNT(*) compte toutes les lignes ; COUNT(DISTINCT colonne) compte les valeurs différentes.'),
+  'l1-s1': S('Combien d\'auteurs ?', 'Donne le nombre total d\'auteurs, dans une colonne nommée nbAuteurs.', 'SELECT COUNT(*) AS nbAuteurs FROM Auteur', 'COUNT(*) compte les lignes.'),
+  'l1-s2': S('Prénoms connus', 'Donne le nombre d\'auteurs dont le prénom est connu, dans une colonne nommée nbPrénoms.', 'SELECT COUNT(prénom) AS nbPrénoms FROM Auteur', 'COUNT(prénom) ignore les NULL.'),
+  'l1-q2': Q("AVG(annéeParution) sur SQL Server, annéeParution étant un int, renvoie…", ['Un entier (partie décimale perdue) ; AVG(1.0 * annéeParution) donne des décimales', 'Toujours un nombre à virgule', 'Une erreur', 'La médiane'], 0, 'En Transact-SQL, AVG d\'entiers renvoie un entier. Le réflexe : AVG(1.0 * colonne).'),
+  'l1-s3': S('Années extrêmes', 'Donne l\'année du livre le plus ancien (colonne plusAncien) et celle du plus récent (colonne plusRécent), en une seule requête.', 'SELECT MIN(annéeParution) AS plusAncien, MAX(annéeParution) AS plusRécent FROM Livre', 'MIN et MAX dans le même SELECT.'),
+  'l1-s4': S('Pays représentés', 'De combien de pays différents viennent les auteurs ? Colonne nommée nbPays.', 'SELECT COUNT(DISTINCT codePays) AS nbPays FROM Auteur', 'COUNT(DISTINCT codePays) : les NULL sont ignorés.'),
+  'l1-s5': S('Année moyenne', 'Donne l\'année moyenne de parution des livres, avec des décimales, dans une colonne nommée annéeMoyenne.', 'SELECT AVG(1.0 * annéeParution) AS annéeMoyenne FROM Livre', 'AVG(1.0 * annéeParution) pour forcer un calcul flottant.'),
+  'l2-s1': S('Auteurs par pays (codes)', 'Pour chaque codePays, donne le nombre d\'auteurs (colonne nbAuteurs), trié par codePays croissant. Les auteurs sans pays doivent apparaître aussi.', 'SELECT codePays, COUNT(*) AS nbAuteurs FROM Auteur GROUP BY codePays ORDER BY codePays', 'GROUP BY codePays, sans jointure : le groupe NULL apparaît.'),
+  'l2-q1': Q("SELECT nom, COUNT(*) FROM Auteur GROUP BY codePays : pourquoi est-ce refusé ?", ['nom n\'est ni dans le GROUP BY ni dans un agrégat : quel nom afficher pour un groupe de plusieurs auteurs ?', 'COUNT(*) est interdit avec GROUP BY', 'Il manque un WHERE', 'nom est une clé étrangère'], 0, 'Avec GROUP BY, le SELECT ne contient que les colonnes du regroupement et des agrégats.'),
+  'l2-s2': S('Auteurs par pays (noms)', 'Pour chaque pays ayant au moins un auteur, donne son nom (nomPays) et le nombre d\'auteurs (nbAuteurs), du plus grand nombre au plus petit, puis par nom de pays.', 'SELECT nomPays, COUNT(*) AS nbAuteurs FROM Auteur INNER JOIN Pays ON Auteur.codePays = Pays.codePays GROUP BY nomPays ORDER BY nbAuteurs DESC, nomPays', 'Jointure, GROUP BY nomPays, ORDER BY nbAuteurs DESC, nomPays.'),
+  'l2-s3': S('Livres par auteur', 'Pour chaque auteur présent dans Ecrire, donne son code, son nom, son prénom et son nombre de livres (nbLivres), trié par nom puis prénom.', 'SELECT Auteur.codeAuteur, nom, prénom, COUNT(*) AS nbLivres FROM Auteur INNER JOIN Ecrire ON Ecrire.codeAuteur = Auteur.codeAuteur GROUP BY Auteur.codeAuteur, nom, prénom ORDER BY nom, prénom', 'Regroupe par la clé (codeAuteur) pour ne pas fusionner les homonymes.'),
+  'l3-q1': Q("« Les pays comptant au moins 2 auteurs » : où va la condition COUNT(*) >= 2 ?", ['Dans HAVING, car elle porte sur les groupes', 'Dans WHERE', 'Dans ORDER BY', 'Dans le SELECT'], 0, 'WHERE filtre les lignes avant regroupement et n\'accepte pas d\'agrégat ; HAVING filtre les groupes.'),
+  'l3-s1': S('Pays avec au moins deux auteurs', 'Donne le nom des pays comptant au moins deux auteurs, avec ce nombre (nbAuteurs), trié par nom de pays.', 'SELECT nomPays, COUNT(*) AS nbAuteurs FROM Auteur INNER JOIN Pays ON Auteur.codePays = Pays.codePays GROUP BY nomPays HAVING COUNT(*) >= 2 ORDER BY nomPays', 'GROUP BY nomPays HAVING COUNT(*) >= 2.'),
+  'l3-s2': S('Auteurs prolifiques', 'Donne le nom et le prénom des auteurs ayant écrit au moins deux livres de la base, avec ce nombre (nbLivres), trié par nom.', 'SELECT nom, prénom, COUNT(*) AS nbLivres FROM Auteur INNER JOIN Ecrire ON Ecrire.codeAuteur = Auteur.codeAuteur GROUP BY Auteur.codeAuteur, nom, prénom HAVING COUNT(*) >= 2 ORDER BY nom', 'Jointure Ecrire, regroupement par auteur, HAVING COUNT(*) >= 2.'),
+  'l3-q2': Q("Dans quel ordre le SGBD exécute-t-il les clauses ?", ['FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY', 'SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY', 'WHERE, FROM, SELECT, GROUP BY, ORDER BY, HAVING', 'FROM, SELECT, WHERE, HAVING, GROUP BY, ORDER BY'], 0, 'C\'est cet ordre qui explique : pas d\'agrégat dans WHERE, pas d\'alias du SELECT dans HAVING, alias autorisé dans ORDER BY.'),
+  'l3-s3': S('Années avec plusieurs livres', 'Donne les années de parution comptant au moins deux livres, avec ce nombre (nbLivres), trié par année.', 'SELECT annéeParution, COUNT(*) AS nbLivres FROM Livre GROUP BY annéeParution HAVING COUNT(*) >= 2 ORDER BY annéeParution', 'GROUP BY annéeParution HAVING COUNT(*) >= 2.'),
+  'l4-s1': S('Livres les plus récents', 'Donne le titre et l\'année des livres parus l\'année la plus récente de la base, triés par titre. N\'écris pas l\'année en dur : calcule-la par une sous-requête.', 'SELECT titre, annéeParution FROM Livre WHERE annéeParution = (SELECT MAX(annéeParution) FROM Livre) ORDER BY titre', 'WHERE annéeParution = (SELECT MAX(annéeParution) FROM Livre).'),
+  'l4-q1': Q("Que se passe-t-il si une sous-requête valeur renvoie deux lignes ?", ['Le SGBD refuse la comparaison : une valeur unique est attendue', 'Il prend la première ligne', 'Il prend la plus grande', 'Il renvoie NULL'], 0, 'Avec = il faut au plus une ligne ; si plusieurs sont possibles, utiliser IN.'),
+  'l4-s2': S('Même pays que Hugo', 'Donne le nom et le prénom des auteurs du même pays que Victor Hugo (Hugo compris), triés par nom puis prénom, sans écrire le code du pays en dur.', "SELECT nom, prénom FROM Auteur WHERE codePays = (SELECT codePays FROM Auteur WHERE nom = 'Hugo') ORDER BY nom, prénom", "WHERE codePays = (SELECT codePays FROM Auteur WHERE nom = 'Hugo')."),
+  'l4-s3': S('Repère global dans le SELECT', 'Pour chaque livre, donne le titre, l\'année de parution et l\'année la plus récente de la base (colonne annéeMax, par sous-requête), trié par année décroissante puis titre.', 'SELECT titre, annéeParution, (SELECT MAX(annéeParution) FROM Livre) AS annéeMax FROM Livre ORDER BY annéeParution DESC, titre', 'La sous-requête valeur comme colonne du SELECT.'),
+  'l5-s1': S('Auteurs ayant écrit', 'Donne le nom et le prénom des auteurs ayant écrit au moins un livre de la base, chacun une seule fois, triés par nom puis prénom. Utilise IN.', 'SELECT nom, prénom FROM Auteur WHERE codeAuteur IN (SELECT codeAuteur FROM Ecrire) ORDER BY nom, prénom', 'WHERE codeAuteur IN (SELECT codeAuteur FROM Ecrire) : pas de doublon, contrairement à une jointure.'),
+  'l5-s2': S('Auteurs sans livre', 'Donne le nom et le prénom des auteurs n\'ayant écrit aucun livre de la base, triés par nom puis prénom. Utilise NOT IN.', 'SELECT nom, prénom FROM Auteur WHERE codeAuteur NOT IN (SELECT codeAuteur FROM Ecrire) ORDER BY nom, prénom', 'NOT IN sur les codes présents dans Ecrire (aucun NULL possible dans Ecrire.codeAuteur, qui est dans la clé).'),
+  'l5-q1': Q("Pourquoi codePays NOT IN (SELECT codePays FROM Auteur) ne renvoie-t-il aucun pays ?", ['La sous-requête contient un NULL, et « différent de NULL » n\'est jamais vrai', 'NOT IN est interdit avec les clés étrangères', 'Il faut ajouter DISTINCT', 'Pays est vide'], 0, 'Il faut exclure les NULL : … FROM Auteur WHERE codePays IS NOT NULL.'),
+  'l5-s3': S('Pays sans auteur', 'Donne le nom des pays n\'ayant aucun auteur, trié par nom. Attention au piège NULL.', 'SELECT nomPays FROM Pays WHERE codePays NOT IN (SELECT codePays FROM Auteur WHERE codePays IS NOT NULL) ORDER BY nomPays', 'NOT IN avec WHERE codePays IS NOT NULL dans la sous-requête.'),
+  'l6-q1': Q("Que fait update Auteur set codePays = 8; (sans WHERE) ?", ['Il rend tous les auteurs français : toutes les lignes sont modifiées', 'Il modifie seulement le premier auteur', 'Il est refusé : WHERE est obligatoire', 'Il ne modifie que les auteurs sans pays'], 0, 'Sans WHERE, UPDATE et DELETE visent toute la table. D\'abord un SELECT avec le même WHERE pour vérifier les lignes visées.'),
+  'l6-d1': DML('Ajouter un pays', "Ajoute le pays « Belgique » dans Pays. Attention : codePays est un compteur identity.",
+    "insert into Pays (nomPays) values ('Belgique');",
+    "insert into Pays (nomPays) values ('Belgique'); — ne fournis pas codePays, le compteur s'en charge.",
+    'SELECT codePays, nomPays FROM Pays ORDER BY codePays',
+    { forbid: [['insert into pays\\(codepays', "Ne fournis pas codePays : c'est un compteur identity, le SGBD attribue la valeur."]] }),
+  'l6-d2': DML('Ajouter un auteur', "Ajoute l'auteur Albert Camus, de nationalité française (codePays = 8).",
+    "insert into Auteur (nom, prénom, codePays) values ('Camus', 'Albert', 8);",
+    "insert into Auteur (nom, prénom, codePays) values ('Camus', 'Albert', 8);",
+    'SELECT codeAuteur, nom, prénom, codePays FROM Auteur ORDER BY codeAuteur',
+    { forbid: [['insert into auteur\\(codeauteur', "Ne fournis pas codeAuteur : c'est un compteur identity."]] }),
+  'l6-d3': DML('Corriger un pays inconnu', "On a appris qu'Elena Ferrante est italienne (codePays = 10). Mets à jour sa ligne, et seulement la sienne.",
+    "update Auteur set codePays = 10 where nom = 'Ferrante';",
+    "update Auteur set codePays = 10 where nom = 'Ferrante';",
+    'SELECT nom, prénom, codePays FROM Auteur ORDER BY codeAuteur'),
+  'l6-d4': DML('Supprimer les auteurs sans prénom', "Supprime les auteurs dont le prénom n'est pas connu.",
+    'delete from Auteur where prénom is null;',
+    'delete from Auteur where prénom is null; — vérifie d\'abord avec un SELECT portant le même WHERE.',
+    'SELECT codeAuteur, nom, prénom FROM Auteur ORDER BY codeAuteur'),
+  'l6-d5': DML('Homonymes : viser juste', "Les deux auteurs « Dumas, Alexandre » sont des homonymes. Celui de codeAuteur 2 doit être renommé « Dumas père » (nom = 'Dumas père'), l'autre ne doit pas changer.",
+    "update Auteur set nom = 'Dumas père' where codeAuteur = 2;",
+    'Vise la clé primaire : where codeAuteur = 2. Un WHERE sur le nom toucherait les deux homonymes.',
+    'SELECT codeAuteur, nom, prénom FROM Auteur ORDER BY codeAuteur'),
+  'l7-q1': Q("delete from Pays where codePays = 9; (Irlande, référencée par des auteurs) : que se passe-t-il ?", ['Refusé : la contrainte de référence interdit de supprimer une ligne encore référencée', 'Les auteurs irlandais sont supprimés aussi', 'Leur codePays passe automatiquement à NULL', 'La suppression réussit et la base devient incohérente'], 0, 'Il faut d\'abord traiter les références : les mettre à NULL ou supprimer les lignes qui référencent.'),
+  'l7-d1': DML('Supprimer un pays référencé', "Supprime l'Irlande (codePays = 9) de Pays. Les auteurs et personnes irlandais doivent rester dans la base, avec un pays inconnu (NULL).",
+    'update Auteur set codePays = null where codePays = 9;\nupdate Personne set codePays = null where codePays = 9;\ndelete from Pays where codePays = 9;',
+    'D\'abord les références (Auteur ET Personne pointent vers Pays) mises à NULL, ensuite le DELETE.',
+    'SELECT (SELECT COUNT(*) FROM Pays WHERE codePays = 9) AS paysRestant, (SELECT COUNT(*) FROM Auteur WHERE codePays IS NULL) AS auteursSansPays, (SELECT COUNT(*) FROM Auteur) AS nbAuteurs, (SELECT COUNT(*) FROM Personne WHERE codePays IS NULL) AS personnesSansPays'),
+  'l7-d2': DML('Supprimer un auteur et ses liens', "Supprime George Orwell (codeAuteur = 14) ainsi que ses liens d'écriture, mais conserve ses livres dans Livre.",
+    'delete from Ecrire where codeAuteur = 14;\ndelete from Auteur where codeAuteur = 14;',
+    'D\'abord les liens dans Ecrire (qui référence Auteur), ensuite l\'auteur.',
+    'SELECT (SELECT COUNT(*) FROM Auteur WHERE codeAuteur = 14) AS orwellRestant, (SELECT COUNT(*) FROM Ecrire WHERE codeAuteur = 14) AS liensRestants, (SELECT COUNT(*) FROM Livre) AS nbLivres, (SELECT COUNT(*) FROM Auteur) AS nbAuteurs'),
+  'l7-q2': Q("On supprime l'auteur de codeAuteur 20, puis on insère un nouvel auteur. Quel code reçoit-il ?", ['21 : le compteur identity ne réutilise jamais un numéro', '20 : le numéro libéré est réutilisé', 'Le plus petit code libre', '1'], 0, 'Le compteur ne revient pas en arrière ; des trous dans la numérotation sont normaux.'),
+  'l7-d3': DML('Transférer puis supprimer', "Les livres d'Orwell (codeAuteur = 14) doivent être attribués à Victor Hugo (codeAuteur = 1), puis Orwell doit être supprimé. Attention à l'ordre.",
+    'update Ecrire set codeAuteur = 1 where codeAuteur = 14;\ndelete from Auteur where codeAuteur = 14;',
+    'D\'abord transférer les liens dans Ecrire, ensuite supprimer l\'auteur — l\'ordre inverse est refusé.',
+    'SELECT cote, codeAuteur FROM Ecrire ORDER BY cote, codeAuteur'),
+  'l7-d4': DML('Grand ménage avant 1850', "Supprime tous les livres parus avant 1850, ainsi que leurs liens d'écriture. (Commence par repérer ces livres avec un SELECT dans l'atelier.)",
+    "delete from Ecrire where cote in ('L02', 'L04', 'L12', 'L17');\ndelete from Livre where annéeParution < 1850;",
+    'Les livres avant 1850 sont L02, L04, L12 et L17. D\'abord leurs liens dans Ecrire, ensuite les livres.',
+    'SELECT cote, titre, annéeParution FROM Livre ORDER BY cote'),
+  'l7-d5': DML('Nouvel auteur, nouveau livre, nouveau lien', "Ajoute l'auteur Antoine de Saint-Exupéry (français, codePays = 8), le livre de cote 'L18', titre 'Le Petit Prince', paru en 1943, et le lien d'écriture entre les deux. Le code du nouvel auteur sera attribué par le compteur : déduis-le de l'état actuel de la base.",
+    "insert into Auteur (nom, prénom, codePays) values ('Saint-Exupéry', 'Antoine de', 8);\ninsert into Livre (cote, titre, annéeParution) values ('L18', 'Le Petit Prince', 1943);\ninsert into Ecrire (cote, codeAuteur) values ('L18', 21);",
+    'Ordre : auteur (compteur : après 20 vient 21), livre, puis lien dans Ecrire avec le code attribué.',
+    "SELECT nom, titre FROM Auteur INNER JOIN Ecrire ON Ecrire.codeAuteur = Auteur.codeAuteur INNER JOIN Livre ON Livre.cote = Ecrire.cote WHERE Livre.cote = 'L18'")
+};
+const EX_IDS = Object.keys(EX);
+
+/* ================================================================== MÉMO */
+const MEMO = {
+  agregats: [
+    ['COUNT(*)', 'nombre de lignes'],
+    ['COUNT(col)', 'nombre de valeurs non NULL'],
+    ['COUNT(DISTINCT col)', 'nombre de valeurs différentes non NULL'],
+    ['SUM(col) / AVG(col)', 'somme / moyenne (NULL ignorés ; AVG d\'entiers = entier en T-SQL, d\'où AVG(1.0 * col))'],
+    ['MIN(col) / MAX(col)', 'extrêmes (nombres, texte, dates ; NULL ignorés)']
+  ],
+  clauses: [
+    ['FROM + JOIN', 'tables et liens'],
+    ['WHERE', 'filtre les lignes (pas d\'agrégat)'],
+    ['GROUP BY', 'forme les groupes'],
+    ['HAVING', 'filtre les groupes (agrégats autorisés, alias du SELECT interdits)'],
+    ['SELECT', 'colonnes du GROUP BY + agrégats ; naissance des alias'],
+    ['ORDER BY', 'tri final (alias autorisés)']
+  ],
+  sousrequetes: [
+    ['col = (SELECT …)', 'sous-requête valeur : au plus une ligne, sinon refus'],
+    ['(SELECT …) AS repère', 'sous-requête valeur comme colonne du SELECT'],
+    ['col IN (SELECT …)', 'appartenance à la liste ; pas de doublon, contrairement à une jointure'],
+    ['col NOT IN (SELECT … WHERE col IS NOT NULL)', 'non-appartenance ; exclure les NULL, sinon résultat vide']
+  ],
+  dml: [
+    ["insert into T (col1, col2) values (v1, v2);", 'ajouter ; ne pas fournir les colonnes identity'],
+    ['update T set col = valeur where condition;', 'modifier les lignes visées par le WHERE'],
+    ['delete from T where condition;', 'supprimer les lignes visées par le WHERE'],
+    ['Sans WHERE', 'toute la table est visée : SELECT de contrôle avant, comptage après'],
+    ['Supprimer une ligne référencée', 'd\'abord les références (NULL ou suppression), ensuite la ligne'],
+    ['identity', 'compteur jamais réutilisé ; trous normaux']
+  ]
+};
+
+/* app.js */
+/* Application : routage, atelier SQL, exercices, progression */
+Store.load();
+const NAV = [
+  { group: 'Cours', items: LESSONS.map((l, i) => ({ id: l.id, label: l.title, n: i + 1 })) },
+  { group: 'Outils', items: [{ id: 'atelier', label: 'Atelier SQL', n: '›' }, { id: 'memo', label: 'Mémo', n: '≡' }] }
+];
+const ALL_IDS = ['accueil', ...NAV.flatMap(g => g.items.map(i => i.id))];
+const ORDER = LESSONS.map(l => l.id);
+const main = () => $('#main');
+
+/* ---------- Exécution SQL et affichage ---------- */
+function resHTML(r, o) {
+  o = o || {};
+  const head = r.cols.map(x => `<th scope="col">${esc(x)}</th>`).join('');
+  const shown = r.rows.slice(0, o.max || 200);
+  const body = shown.map(row => `<tr>${row.map(v => v === null ? '<td class="null">NULL</td>' : `<td${typeof v === 'number' ? ' class="num"' : ''}>${esc(SQLE.fmt(v))}</td>`).join('')}</tr>`).join('');
+  const more = r.rows.length > shown.length ? `<p class="res-more">… ${r.rows.length - shown.length} lignes de plus non affichées.</p>` : '';
+  return `<div class="tbl-wrap res-wrap"><table class="res"><thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="${r.cols.length}" class="empty">(aucune ligne)</td></tr>`}</tbody></table></div>${more}<p class="res-count">${r.rows.length} ligne${r.rows.length > 1 ? 's' : ''}</p>`;
+}
+function errHTML(e) {
+  const msg = (typeof SQLE !== 'undefined' && e instanceof SQLE.SqlError) ? e.message : "L'instruction n'a pas pu être exécutée.";
+  return `<p class="sql-err" role="alert"><strong>Erreur.</strong> ${esc(msg)}</p>`;
+}
+function execSql(src) {
+  try { const r = SQLE.run(DB, src); return { ok: true, res: r, html: resHTML(r) }; }
+  catch (e) { return { ok: false, html: errHTML(e) }; }
+}
+/* découpe un script en instructions (point-virgule hors chaînes et commentaires) */
+function splitSql(src) {
+  const out = []; let cur = '', i = 0;
+  while (i < src.length) {
+    const ch = src[i];
+    if (src.startsWith('--', i)) { while (i < src.length && src[i] !== '\n') cur += src[i++]; continue; }
+    if (ch === "'") { cur += ch; i++; while (i < src.length) { cur += src[i]; if (src[i] === "'") { if (src[i + 1] === "'") { cur += src[i + 1]; i += 2; continue; } i++; break; } i++; } continue; }
+    if (ch === ';') { if (cur.trim()) out.push(cur.trim()); cur = ''; i++; continue; }
+    cur += ch; i++;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+const cloneDB = db => (typeof SQLE !== 'undefined' && SQLE.clone) ? SQLE.clone(db) : JSON.parse(JSON.stringify(db));
+
+/* ---------- Correction des exercices LDD (motifs sur texte normalisé) ---------- */
+function normLdd(src) {
+  return String(src)
+    .replace(/--[^\n]*/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/\s+/g, ' ')
+    .replace(/\s*\(\s*/g, '(').replace(/\s*\)/g, ')')
+    .replace(/\s*,\s*/g, ',').replace(/\s*([=<>;])\s*/g, '$1').trim();
+}
+function checkLdd(def, src) {
+  const t = normLdd(src), msgs = [];
+  (def.need || []).forEach(([re, msg]) => { if (!new RegExp(re).test(t)) msgs.push(msg); });
+  (def.forbid || []).forEach(([re, msg]) => { if (new RegExp(re).test(t)) msgs.push(msg); });
+  return { ok: msgs.length === 0, msgs };
+}
+
+/* ---------- Correction des exercices de mise à jour (exécution sur copie) ---------- */
+function runScript(db, src) {
+  let affected = 0, last = null;
+  for (const st of splitSql(src)) {
+    const r = SQLE.exec(db, st);
+    if (r && r.type === 'select') last = r; else if (r && typeof r.affected === 'number') affected += r.affected;
+  }
+  return { affected, last };
+}
+function checkDml(def, src) {
+  if (typeof SQLE === 'undefined' || !SQLE.exec || !SQLE.clone)
+    return { ok: false, msg: "Le moteur SQL de ce site ne sait pas encore exécuter les mises à jour : réessaie un peu plus tard, ou compare avec la solution." };
+  const t = normLdd(src);
+  for (const [re, msg] of (def.forbid || [])) if (new RegExp(re).test(t)) return { ok: false, msg };
+  let got, exp, aff;
+  try {
+    const db1 = cloneDB(DB); aff = runScript(db1, src).affected; got = SQLE.run(db1, def.verify);
+  } catch (e) { return { ok: false, msg: (e instanceof SQLE.SqlError) ? e.message : "Ton instruction n'a pas pu être exécutée." }; }
+  const db2 = cloneDB(DB); runScript(db2, def.solution); exp = SQLE.run(db2, def.verify);
+  const [ok, msg] = SQLE.compare(got, exp, exp.ordered);
+  return { ok, affected: aff, msg: ok ? `État final conforme (${aff} ligne${aff > 1 ? 's' : ''} touchée${aff > 1 ? 's' : ''}).` : "L'état final de la base ne correspond pas à celui attendu : " + msg + " Vérifie avec un SELECT avant et après ta mise à jour." };
+}
+
+/* ---------- Exercices ---------- */
+function exercise(id) {
+  const def = EX[id], done = !!Store.data.done[id];
+  const head = k => `<header class="ex-h"><span class="ex-kind">${k}</span><span class="ex-badge" ${done ? '' : 'hidden'}>✓ Réussi</span></header>`;
+  if (def.type === 'qcm') {
+    return `<section class="ex ex-qcm${done ? ' is-done' : ''}" data-ex="${id}">${head('Question')}
+  <p class="ex-q">${esc(def.q)}</p>
+  <div class="choices" role="group" aria-label="Réponses">${qOrder(def.choices).map(i => [def.choices[i], i]).map(([ch, i]) => `<button type="button" class="choice" data-act="qcm" data-i="${i}"><span class="mark" aria-hidden="true"></span><span class="ct">${def.codeChoices ? `<code>${esc(ch)}</code>` : esc(ch)}</span></button>`).join('')}</div>
+  <p class="ex-fb" role="status"></p></section>`;
+  }
+  if (def.type === 'sql' || def.type === 'ldd' || def.type === 'dml') {
+    const saved = Store.data.notes[id] || '';
+    const kind = def.type === 'ldd' ? 'À toi de créer' : def.type === 'dml' ? 'À toi de mettre à jour' : "À toi d'écrire";
+    const ph = def.type === 'ldd' ? 'CREATE TABLE …' : def.type === 'dml' ? 'INSERT / UPDATE / DELETE …' : 'SELECT …';
+    const rows = def.type === 'ldd' ? 8 : 4;
+    return `<section class="ex ex-sql${done ? ' is-done' : ''}" data-ex="${id}">${head(kind)}
+  <h4 class="ex-title">${esc(def.title)}</h4><p class="ex-q">${esc(def.prompt)}</p>
+  <label class="sr-only" for="ta-${id}">Ton code SQL</label>
+  <textarea class="sql-ta" id="ta-${id}" rows="${rows}" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="${ph}">${esc(saved)}</textarea>
+  <div class="ex-actions"><button type="button" class="btn" data-act="sql-check">Vérifier</button>${def.type === 'sql' ? '<button type="button" class="btn ghost" data-act="sql-try">Exécuter</button>' : ''}<button type="button" class="btn ghost" data-act="sql-hint">Indice</button><button type="button" class="btn ghost" data-act="sql-sol">Solution</button></div>
+  <p class="hint" hidden>${esc(def.hint)}</p>
+  <div class="sol" hidden><p>Une solution possible :</p>${sqlb(def.solution, { noRun: true })}</div>
+  <div class="sql-res" aria-live="polite"></div><p class="ex-fb" role="status"></p></section>`;
+  }
+  if (def.type === 'design') {
+    return `<section class="ex ex-design${done ? ' is-done' : ''}" data-ex="${id}">${head('Conception')}
+  <h4 class="ex-title">${esc(def.title)}</h4><p class="ex-q">${esc(def.prompt)}</p>
+  ${def.fig || ''}
+  <label class="sr-only" for="ta-${id}">Ta proposition</label>
+  <textarea class="sql-ta plain" id="ta-${id}" rows="5" placeholder="Écris ton schéma relationnel ici (tables, clés primaires soulignées ou marquées, clés étrangères, contraintes)…">${esc(Store.data.notes[id] || '')}</textarea>
+  <div class="ex-actions"><button type="button" class="btn" data-act="d-show">Voir une correction</button></div>
+  <div class="corr" hidden><p><strong>Une correction possible :</strong></p><div class="corr-b">${def.corr}</div><div class="ex-actions"><button type="button" class="btn" data-act="d-ok">J'avais l'essentiel ✓</button></div><p class="note-line">Plusieurs solutions peuvent être valables : compare surtout les clés primaires, les clés étrangères, leur caractère obligatoire ou non, et les contraintes.</p></div></section>`;
+  }
+  return '';
+}
+function markDone(id) {
+  if (!Store.data.done[id]) { Store.data.done[id] = 1; Store.save(); }
+  const sec = $(`[data-ex="${id}"]`);
+  if (sec) { sec.classList.add('is-done'); const b = $('.ex-badge', sec); if (b) b.hidden = false; }
+  window.updateProgress();
+}
+function setFb(sec, text, cls) { const fb = $('.ex-fb', sec); if (fb) { fb.textContent = text; fb.className = 'ex-fb ' + (cls || ''); } }
+function mountWidgets(root) {
+  $$('.ex .sql-ta', root).forEach(ta => {
+    ta.addEventListener('input', () => { const id = ta.closest('.ex').dataset.ex; Store.data.notes[id] = ta.value; Store.save(); });
+    ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); const b = $('[data-act="sql-check"]', ta.closest('.ex')); if (b) b.click(); } });
+  });
+}
+
+/* ---------- Pages ---------- */
+function progress() {
+  const done = EX_IDS.filter(id => Store.data.done[id]).length;
+  return { done, total: EX_IDS.length, lessons: LESSONS.filter(l => Store.data.lessons[l.id]).length, nl: LESSONS.length };
+}
+function homeSummary() {
+  const p = progress(), nx = LESSONS.find(l => !Store.data.lessons[l.id]);
+  return `<p class="sum-line"><strong>${p.lessons}</strong> leçon${p.lessons > 1 ? 's' : ''} sur ${p.nl} terminée${p.lessons > 1 ? 's' : ''} · <strong>${p.done}</strong> exercice${p.done > 1 ? 's' : ''} réussi${p.done > 1 ? 's' : ''} sur ${p.total}</p>` +
+    (nx ? `<a class="btn" href="#${nx.id}">${p.done || p.lessons ? 'Continuer' : 'Commencer'} : ${esc(nx.title)}</a>` : '<p class="sum-line">Tout est fait. L\'atelier et le mémo sont là pour t\'entraîner librement.</p>');
+}
+window.updateProgress = function () {
+  if (typeof document === 'undefined') return;
+  const p = progress(), pct = Math.round(100 * p.done / p.total);
+  const bar = $('#prog-bar'), txt = $('#prog-txt');
+  if (bar) { bar.style.width = pct + '%'; bar.parentElement.setAttribute('aria-valuenow', String(pct)); }
+  if (txt) txt.textContent = `${p.done}/${p.total} exercices`;
+  $$('.nav a').forEach(a => a.classList.toggle('is-done', !!Store.data.lessons[a.dataset.id]));
+  $$('.skill[data-l]').forEach(s => s.classList.toggle('is-done', !!Store.data.lessons[s.dataset.l]));
+  const sum = $('#home-sum'); if (sum) sum.innerHTML = homeSummary();
+};
+const navHTML = () => NAV.map(g => `<div class="nav-g"><div class="nav-h">${g.group}</div>${g.items.map(i => `<a href="#${i.id}" data-id="${i.id}"><span class="nav-n">${i.n}</span><span class="nav-t">${esc(i.label)}</span></a>`).join('')}</div>`).join('');
+const SOURCES = '<p class="note-line">Programme de référence : <strong>R1.05</strong> (BUT Informatique, bases de données). Syntaxe : documentation Microsoft SQL Server (Transact-SQL). Ta progression est conservée uniquement dans ton navigateur.</p>';
+
+function pageAccueil() {
+  return `<div class="home">
+  <section class="hero"><p class="kicker">R1.05 · Bases de données et SQL</p>
+  <h1>Compter, regrouper, comparer à une sous-requête, mettre à jour.</h1>
+  <p class="lead">Les agrégats et GROUP BY/HAVING, les sous-requêtes valeur et IN/NOT IN (avec le piège NULL), puis INSERT, UPDATE et DELETE avec leurs pièges : WHERE oublié, compteur identity, suppression d'une ligne référencée. Requêtes et mises à jour exécutées et corrigées automatiquement sur une copie de la base Bibliothèque.</p>
+  <div id="home-sum" class="home-sum">${homeSummary()}</div></section>
+  <h2>Ce que tu sauras faire</h2><p>Chaque compétence se coche quand tu termines la leçon.</p>
+  <ul class="skills">${LESSONS.map((l, i) => `<li class="skill${Store.data.lessons[l.id] ? ' is-done' : ''}" data-l="${l.id}"><a href="#${l.id}"><span class="sk-n">${i + 1}</span><span class="sk-t">${esc(l.skill)}</span><span class="sk-l">${esc(l.title)}</span></a></li>`).join('')}</ul>
+  <p><a class="btn ghost" href="#atelier">Ouvrir l'atelier SQL</a> <a class="btn ghost" href="#memo">Voir le mémo</a></p>
+  ${SOURCES}</div>`;
+}
+function pageLesson(l, idx) {
+  const done = !!Store.data.lessons[l.id], prev = ORDER[idx - 1], next = ORDER[idx + 1];
+  const t = id => LESSONS.find(x => x.id === id).title;
+  const hasTables = l.ex.some(e => ['sql', 'dml'].includes(EX[e].type));
+  return `<article class="page"><p class="kicker">Leçon ${idx + 1} sur ${LESSONS.length}</p><h1>${esc(l.title)}</h1><p class="lead">${esc(l.lead)}</p>
+  <div class="body">${l.body()}</div>
+  <section class="practice"><h2>S'entraîner</h2>
+  ${hasTables ? `<details class="tables-d"><summary>Voir les tables disponibles</summary>${schemaFig(['Pays', 'Auteur', 'Livre', 'Ecrire', 'Personne'])}<ul class="refs">${REFS.map(r => `<li><code>${esc(r)}</code></li>`).join('')}</ul></details>` : ''}
+  ${l.ex.map(exercise).join('')}</section>
+  <div class="finish"><button type="button" class="btn${done ? ' ghost' : ''}" data-app="finish" data-l="${l.id}" aria-pressed="${done}">${done ? '✓ Leçon terminée' : 'Marquer la leçon comme terminée'}</button></div>
+  <nav class="pager" aria-label="Navigation">${prev ? `<a href="#${prev}"><span>Précédent</span>${esc(t(prev))}</a>` : '<span></span>'}${next ? `<a class="next" href="#${next}"><span>Suivant</span>${esc(t(next))}</a>` : '<a class="next" href="#memo"><span>Pour finir</span>Mémo</a>'}</nav></article>`;
+}
+function pageMemo() {
+  return `<article class="page"><p class="kicker">Aide-mémoire</p><h1>Mémo</h1><p class="lead">Agrégats, sous-requêtes et mises à jour, sur une page.</p>
+  <h2>Agrégats</h2>${tbl(['Fonction', 'Résultat'], MEMO.agregats.map(r => [c(r[0]), esc(r[1])]))}
+  <h2>Ordre d'exécution des clauses</h2>${tbl(['Clause', 'Rôle'], MEMO.clauses.map(r => [c(r[0]), esc(r[1])]))}
+  <h2>Sous-requêtes</h2>${tbl(['Forme', 'Usage'], MEMO.sousrequetes.map(r => [c(r[0]), esc(r[1])]))}
+  <h2>Mises à jour</h2>${tbl(['Instruction', 'À retenir'], MEMO.dml.map(r => [c(r[0]), esc(r[1])]))}
+  ${SOURCES}</article>`;
+}
+
+const EXAMPLES = {
+  'Compter les auteurs': 'SELECT COUNT(*) AS nbAuteurs\nFROM Auteur',
+  'Auteurs par pays': 'SELECT nomPays, COUNT(*) AS nbAuteurs\nFROM Auteur\n  INNER JOIN Pays ON Auteur.codePays = Pays.codePays\nGROUP BY nomPays\nORDER BY nbAuteurs DESC, nomPays',
+  'Pays sans auteur': 'SELECT nomPays\nFROM Pays\nWHERE codePays NOT IN (SELECT codePays FROM Auteur WHERE codePays IS NOT NULL)\nORDER BY nomPays',
+  'Ajouter un pays': "insert into Pays (nomPays) values ('Belgique');\nSELECT * FROM Pays ORDER BY codePays",
+  'Suppression refusée': 'delete from Pays where codePays = 9;',
+  'Vérifier avant / après': "SELECT nom, prénom, codePays FROM Auteur WHERE nom = 'Ferrante';\nupdate Auteur set codePays = 10 where nom = 'Ferrante';\nSELECT nom, prénom, codePays FROM Auteur WHERE nom = 'Ferrante';"
+};
+
+/* Atelier avec copie modifiable de la base (réinitialisable) */
+let atelierDB = null;
+function resetAtelierDB() { atelierDB = cloneDB(DB); }
+function pageAtelier() {
+  return `<article class="page wide"><p class="kicker">Outil</p><h1>Atelier SQL</h1>
+  <p class="lead">Écris une ou plusieurs instructions (SELECT, INSERT, UPDATE, DELETE séparées par des points-virgules), exécute-les (Ctrl + Entrée) et regarde le résultat. Tu travailles sur une <strong>copie</strong> de la base Bibliothèque : tes mises à jour s'y accumulent, et le bouton « Réinitialiser la base » repart de l'état de départ.</p>
+  <div class="at-bar"><label>Exemple <select id="at-sel">${Object.keys(EXAMPLES).map(n => `<option>${esc(n)}</option>`).join('')}</select></label></div>
+  <label class="sr-only" for="at-ta">Instructions SQL</label>
+  <textarea id="at-ta" class="sql-ta big" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+  <div class="ex-actions"><button type="button" class="btn" data-app="at-run">▶ Exécuter</button><button type="button" class="btn ghost" data-app="at-reset">Exemple d'origine</button><button type="button" class="btn ghost" data-app="at-reset-db">Réinitialiser la base</button></div>
+  <div id="at-res" class="sql-res" aria-live="polite"></div>
+  <h2>Les tables</h2><p>Un clic remplit l'éditeur avec <code>SELECT * FROM …</code> (sur ta copie, donc avec tes modifications).</p>
+  <div class="chips">${DB.tables.map(t => `<button type="button" class="chip" data-app="at-tbl" data-t="${t.name}">${t.name}</button>`).join('')}</div>
+  ${schemaFig(DB.tables.map(t => t.name))}<ul class="refs">${REFS.map(r => `<li><code>${esc(r)}</code></li>`).join('')}</ul>
+  <p class="note-line">Contraintes actives dans l'atelier : clés primaires, unicité de <code>Pays.nomPays</code>, attributs obligatoires, clés étrangères, compteurs <code>identity</code> sur <code>codePays</code>, <code>codeAuteur</code> et <code>codePersonne</code>. Une instruction qui viole une contrainte est refusée en entier.</p></article>`;
+}
+function mountAtelier() {
+  if (!atelierDB) resetAtelierDB();
+  const ta = $('#at-ta'), sel = $('#at-sel');
+  const pend = window.pendingSql; window.pendingSql = null;
+  ta.value = pend != null ? pend : (Store.data.atelier || EXAMPLES[sel.value]);
+  ta.addEventListener('input', () => { Store.data.atelier = ta.value; Store.save(); });
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runAtelier(); } });
+  sel.addEventListener('change', () => { ta.value = EXAMPLES[sel.value]; ta.dispatchEvent(new Event('input')); });
+  if (pend != null) runAtelier();
+}
+function runAtelier() {
+  const src = $('#at-ta').value, box = $('#at-res');
+  if (!src.trim()) { box.innerHTML = '<p class="sql-err" role="alert"><strong>Erreur.</strong> Écris au moins une instruction.</p>'; return; }
+  if (typeof SQLE === 'undefined' || !SQLE.exec) { box.innerHTML = execSql(src).html; return; }
+  if (!atelierDB) resetAtelierDB();
+  const parts = [];
+  try {
+    for (const st of splitSql(src)) {
+      const r = SQLE.exec(atelierDB, st);
+      if (r && r.type === 'select') parts.push(resHTML(r));
+      else parts.push(`<p class="res-count">${esc(r.type.toUpperCase())} : ${r.affected} ligne${r.affected > 1 ? 's' : ''} touchée${r.affected > 1 ? 's' : ''}.</p>`);
+    }
+    box.innerHTML = parts.join('');
+  } catch (e) { box.innerHTML = parts.join('') + errHTML(e); }
+}
+
+
+/* ---------- Routage ---------- */
+function route() {
+  let id = (location.hash || '').replace('#', '');
+  if (!ALL_IDS.includes(id)) id = 'accueil';
+  const li = LESSONS.findIndex(l => l.id === id);
+  let html;
+  if (id === 'accueil') html = pageAccueil(); else if (li >= 0) html = pageLesson(LESSONS[li], li); else if (id === 'atelier') html = pageAtelier(); else html = pageMemo();
+  const m = main(); m.innerHTML = html;
+  $$('.nav a').forEach(a => a.setAttribute('aria-current', a.dataset.id === id ? 'page' : 'false'));
+  document.title = id === 'accueil' ? 'Agrégats, sous-requêtes et mises à jour · SQL R1.05' : ((li >= 0 ? LESSONS[li].title : id === 'atelier' ? 'Atelier SQL' : 'Mémo') + ' · Agrégats, sous-requêtes et mises à jour · SQL R1.05');
+  mountWidgets(m);
+  if (id === 'atelier') mountAtelier();
+  window.updateProgress(); closeDrawer(); window.scrollTo(0, 0); m.focus({ preventScroll: true });
+}
+function closeDrawer() { document.body.classList.remove('drawer-open'); const b = $('#menu-btn'); if (b) b.setAttribute('aria-expanded', 'false'); }
+
+function act(b) {
+  const k = b.dataset.act, sec = b.closest('.ex');
+  if (k === 'sql-run') { const fig = b.closest('.cb'); $('.sql-res', fig).innerHTML = execSql(fig.dataset.sql).html; }
+  else if (k === 'sql-open') { window.pendingSql = b.closest('.cb').dataset.sql; location.hash = '#atelier'; }
+  else if (k === 'qcm') {
+    if (sec.classList.contains('is-done') && $('.choice.ok', sec)) return;
+    const def = EX[sec.dataset.ex], i = +b.dataset.i;
+    if (i === def.answer) { b.classList.add('ok'); $$('.choice', sec).forEach(x => { x.disabled = true; }); setFb(sec, 'Exact. ' + def.why, 'ok'); markDone(sec.dataset.ex); }
+    else { b.classList.add('ko'); b.disabled = true; setFb(sec, "Ce n'est pas celle-là. Relis le cours et essaie une autre réponse.", 'ko'); }
+  } else if (k === 'sql-try' || k === 'sql-check') {
+    const id = sec.dataset.ex, def = EX[id], src = $('.sql-ta', sec).value;
+    if (!src.trim()) { setFb(sec, 'Écris ton code SQL dans la zone ci-dessus.', 'ko'); return; }
+    if (def.type === 'ldd') {
+      const r = checkLdd(def, src);
+      setFb(sec, r.ok ? 'Réussi : toutes les contraintes demandées sont présentes et correctement écrites.' : r.msgs.join(' '), r.ok ? 'ok' : 'ko');
+      if (r.ok) markDone(id);
+      return;
+    }
+    if (def.type === 'dml') {
+      const r = checkDml(def, src);
+      setFb(sec, (r.ok ? 'Réussi. ' : '') + r.msg, r.ok ? 'ok' : 'ko');
+      if (r.ok) markDone(id);
+      return;
+    }
+    const r = execSql(src); $('.sql-res', sec).innerHTML = r.html;
+    if (!r.ok) { setFb(sec, 'Ta requête contient une erreur : lis le message ci-dessus.', 'ko'); return; }
+    if (k === 'sql-try') { setFb(sec, '', ''); return; }
+    const exp = SQLE.run(DB, def.ref);
+    const [ok, msg] = SQLE.compare(r.res, exp, exp.ordered);
+    setFb(sec, ok ? 'Réussi. ' + msg : msg, ok ? 'ok' : 'ko');
+    if (ok) markDone(id);
+  } else if (k === 'sql-hint') $('.hint', sec).hidden = false;
+  else if (k === 'sql-sol') $('.sol', sec).hidden = false;
+  else if (k === 'd-show') { $('.corr', sec).hidden = false; b.hidden = true; }
+  else if (k === 'd-ok') { markDone(sec.dataset.ex); b.disabled = true; b.textContent = '✓ Noté'; }
+}
+function init() {
+  document.getElementById('app').innerHTML = `
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="top">
+  <button type="button" id="menu-btn" class="icon-btn" aria-label="Menu" aria-expanded="false" aria-controls="side">☰</button>
+  <a class="back" href="index.html" title="Retour à la matière" aria-label="Retour à la matière">⌂</a><a class="brand" href="#accueil"><span class="brand-mark">SQL</span>R1.05</a>
+  <div class="meter" role="progressbar" aria-label="Progression" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="prog-bar"></i></div>
+  <span id="prog-txt" class="prog-txt"></span>
+  <div class="tools"><button type="button" id="theme-btn" class="icon-btn" aria-label="Changer le thème" title="Thème clair / sombre">◐</button></div>
+</header>
+<div class="shell"><nav id="side" class="side nav" aria-label="Sommaire">${navHTML()}</nav><div class="scrim" data-app="scrim"></div><main id="main" tabindex="-1"></main></div>`;
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-act]'); if (a) act(a);
+    const b = e.target.closest('[data-app]'); if (!b) return;
+    const k = b.dataset.app;
+    if (k === 'finish') {
+      const id = b.dataset.l; Store.data.lessons[id] = !Store.data.lessons[id]; Store.save();
+      const on = !!Store.data.lessons[id];
+      b.textContent = on ? '✓ Leçon terminée' : 'Marquer la leçon comme terminée'; b.classList.toggle('ghost', on); b.setAttribute('aria-pressed', String(on)); window.updateProgress();
+    } else if (k === 'scrim') closeDrawer();
+    else if (k === 'at-run') runAtelier();
+    else if (k === 'at-reset') { const ta = $('#at-ta'); ta.value = EXAMPLES[$('#at-sel').value]; ta.dispatchEvent(new Event('input')); }
+    else if (k === 'at-reset-db') { resetAtelierDB(); $('#at-res').innerHTML = '<p class="res-count">Base réinitialisée : les tables sont revenues à leur état de départ.</p>'; }
+    else if (k === 'at-tbl') { const ta = $('#at-ta'); ta.value = 'SELECT *\nFROM ' + b.dataset.t; ta.dispatchEvent(new Event('input')); runAtelier(); }
+  });
+  $('#menu-btn').addEventListener('click', () => { const o = document.body.classList.toggle('drawer-open'); $('#menu-btn').setAttribute('aria-expanded', String(o)); });
+  $('#theme-btn').addEventListener('click', () => { cycleTheme(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+  window.addEventListener('hashchange', route);
+  route();
+}
+if (typeof document !== 'undefined') init();
+if (typeof module !== 'undefined') module.exports = { DB, LESSONS, EX, EX_IDS, MEMO, checkLdd, checkDml, normLdd, splitSql, exercise, pageMemo, pageAccueil, pageAtelier };
+
+;(function(){if(typeof window==='undefined')return;var o=window.updateProgress;window.updateProgress=function(){if(o)o.apply(this,arguments);try{var ids=typeof EX_IDS!=='undefined'?EX_IDS:Object.keys(EXERCISES);var d=Store.data.done||{},l=Store.data.lessons||{};localStorage.setItem('hub:sql/requetes-avancees',JSON.stringify({done:ids.filter(function(k){return d[k]}).length,total:ids.length,lessons:LESSONS.filter(function(x){return l[x.id]}).length,nl:LESSONS.length}))}catch(e){}};window.updateProgress()})();
+
+</script>
+</body>
+</html>
