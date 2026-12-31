@@ -1,6 +1,6 @@
 /* Contenu du cours — recurrence. Écrit avec les outils de lib.js (formules $…$, boîtes bDef/bThm/…, quick, demo, Q, C, X). */
 COURS.recurrence = {
-id: 'recurrence', nom: 'Récurrence et suites', page: 'recurrence.html', partie: 'Compléments', titre: 'Récurrence et suites',
+id: 'recurrence', nom: 'Récurrence et suites', page: 'recurrence.html', partie: 'Sous-chapitre 1.3', titre: 'Récurrence et suites',
 hero: 'Prouver une infinité de cas… en deux étapes',
 lead: 'Le raisonnement par récurrence démontre une propriété pour tous les entiers à la fois. Deux chapitres : la méthode, puis ses applications aux sommes classiques et aux suites.',
 outils: [],

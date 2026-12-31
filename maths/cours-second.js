@@ -1,6 +1,6 @@
 /* Contenu du cours — second. Écrit avec les outils de lib.js (formules $…$, boîtes bDef/bThm/…, quick, demo, Q, C, X). */
 COURS.second = {
-id: 'second', nom: 'Second degré', page: 'second-degre.html', partie: 'Compléments', titre: 'Fonctions du second degré',
+id: 'second', nom: 'Second degré', page: 'second-degre.html', partie: 'Sous-chapitre 1.4', titre: 'Fonctions du second degré',
 hero: 'Le trinôme sous toutes ses coutures : racines, signe, sommet',
 lead: 'Trois chapitres : résoudre une équation du second degré, étudier le signe d’un trinôme et résoudre des inéquations, puis trouver le sommet d’une parabole pour optimiser.',
 outils: ['quad'],

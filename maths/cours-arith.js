@@ -1,6 +1,6 @@
 /* Contenu du cours — arith. Écrit avec les outils de lib.js (formules $…$, boîtes bDef/bThm/…, quick, demo, Q, C, X). */
 COURS.arith = {
-id: 'arith', nom: 'Arithmétique dans ℤ', page: 'arithmetique.html', partie: 'Partie II', titre: 'Arithmétique dans ℤ',
+id: 'arith', nom: 'Arithmétique dans ℤ', page: 'arithmetique.html', partie: 'Sous-chapitre 1.2', titre: 'Arithmétique dans ℤ',
 hero: 'Dividendes, premiers, PGCD et congruences : l’arithmétique de l’informaticien',
 lead: 'Sept chapitres, de la division euclidienne aux restes chinois : tu y retrouves ce qui se cache derrière le modulo, le hachage et la cryptographie.',
 outils: ['div', 'fact', 'sieve', 'pgcd', 'dio', 'clock', 'cong'],
