@@ -1,7 +1,8 @@
 /* Moteur SQL partagé par les pages de la matière Bases de données (sql/*.html).
    Mini-moteur (sous-ensemble de T-SQL) qui exécute des requêtes SELECT sur des tables en mémoire :
    SQLE.run(base, requête) -> { cols, rows, ordered }, et SQLE.compare(résultat, attendu, ordonné). */
-/* Mini-moteur SQL (sous-ensemble de T-SQL) : SELECT [DISTINCT] [TOP n] ... FROM ... [INNER JOIN ... ON ...] [WHERE ...] [ORDER BY ...] */
+/* Mini-moteur SQL (sous-ensemble de T-SQL) : SELECT [DISTINCT] [TOP n] ... FROM ... [INNER JOIN ... ON ...]
+   [WHERE ...] [GROUP BY ...] [HAVING ...] [ORDER BY ...], agrégats COUNT/SUM/AVG/MIN/MAX. */
 const SQLE = (() => {
   class F { constructor(v) { this.v = v; } }
   const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -68,10 +69,12 @@ const SQLE = (() => {
       if (x.k === 'id') {
         p++;
         if (isOp('(')) {
-          p++; const args = [];
-          if (!isOp(')')) { do { args.push(expr()); } while (eatOp(',')); }
+          p++; const args = []; let distinct = false;
+          if (eatKw('distinct')) distinct = true;
+          if (isOp('*')) { p++; args.push({ t: 'star' }); }
+          else if (!isOp(')')) { do { args.push(expr()); } while (eatOp(',')); }
           if (!eatOp(')')) throw new SqlError('Il manque une parenthèse fermante « ) ».');
-          return { t: 'fn', n: norm(x.v), args };
+          return { t: 'fn', n: norm(x.v), args, distinct };
         }
         if (isOp('.')) { p++; const y = next(); if (!y || y.k !== 'id') throw new SqlError('Nom de colonne attendu après le point.'); return { t: 'col', tbl: x.v, n: y.v }; }
         return { t: 'col', n: x.v };
@@ -103,7 +106,7 @@ const SQLE = (() => {
 
     if (!isKw('select')) throw new SqlError('Cette version ne comprend que des requêtes SELECT : la requête doit commencer par SELECT.');
     p++;
-    const q = { distinct: false, top: null, items: [], from: null, joins: [], where: null, order: [] };
+    const q = { distinct: false, top: null, items: [], from: null, joins: [], where: null, group: [], having: null, order: [] };
     if (eatKw('distinct')) q.distinct = true;
     if (eatKw('top')) { const n = next(); if (!n || n.k !== 'num') throw new SqlError('TOP doit être suivi d\'un nombre.'); q.top = n.v; }
     do {
@@ -131,11 +134,12 @@ const SQLE = (() => {
       /* ex. SELECT nom prénom : géré plus bas */
     }
     if (eatKw('where')) q.where = expr();
-    if (isKw('group') || isKw('having')) throw new SqlError('GROUP BY et HAVING ne sont pas encore au programme de cette séquence.');
+    if (eatKw('group')) { need('by', 'GROUP doit être suivi de BY'); do { q.group.push(expr()); } while (eatOp(',')); }
+    if (eatKw('having')) q.having = expr();
     if (eatKw('order')) { need('by', 'ORDER doit être suivi de BY'); do { const e = expr(); let d = false; if (eatKw('desc')) d = true; else eatKw('asc'); q.order.push({ e, d }); } while (eatOp(',')); }
     eatOp(';');
     if (p < t.length) {
-      const h = (t[p].k === 'id' && q.items.length) ? ' Astuce : les attributs sont séparés par des virgules, et l\'ordre des clauses est SELECT, FROM, WHERE, ORDER BY.' : '';
+      const h = (t[p].k === 'id' && q.items.length) ? ' Astuce : les attributs sont séparés par des virgules, et l\'ordre des clauses est SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY.' : '';
       throw new SqlError(`Syntaxe incorrecte ${where()}.${h}`);
     }
     return q;
@@ -192,26 +196,90 @@ const SQLE = (() => {
     if (n === 'year' || n === 'month' || n === 'day') { need(1); const d = dparts(a[0]); return d ? d[n === 'year' ? 0 : n === 'month' ? 1 : 2] : null; }
     throw new SqlError(`Fonction inconnue : ${n.toUpperCase()}.`);
   }
-  /* logique à trois valeurs : true / false / null (inconnu) */
-  function ev(e, row, ctx) {
+  /* ---------- agrégation : COUNT, SUM, AVG, MIN, MAX ---------- */
+  const AGG = new Set(['count', 'sum', 'avg', 'min', 'max']);
+  /* plafonds de sécurité : une jointure sans condition sur de grosses tables ne doit pas geler la page */
+  const MAX_LIGNES = 10000, MAX_COMBINAISONS = 1000000;
+  const isAgg = e => e.t === 'fn' && AGG.has(e.n);
+  /* parcourt une expression ; fn renvoie false pour ne pas descendre dans les enfants */
+  function walk(e, fn) {
+    if (!e || typeof e !== 'object' || fn(e) === false) return;
+    for (const k of ['e', 'l', 'r', 'a', 'b']) if (e[k]) walk(e[k], fn);
+    for (const k of ['args', 'list']) if (e[k]) e[k].forEach(x => walk(x, fn));
+  }
+  const containsAgg = e => { let oui = false; walk(e, x => { if (isAgg(x)) { oui = true; return false; } }); return oui; };
+  /* forme canonique d'une expression, pour reconnaître « la même » dans GROUP BY et SELECT
+     (casse et accents ignorés, comme partout dans le moteur) */
+  function canon(e) {
+    switch (e.t) {
+      case 'lit': return ['lit', e.v === null ? null : typeof e.v === 'string' ? norm(e.v) : nv(e.v)];
+      case 'col': return ['col', e.tbl ? norm(e.tbl) : '', norm(e.n)];
+      case 'fn': return ['fn', e.n, e.distinct ? 1 : 0, e.args.map(canon)];
+      case 'star': return ['star'];
+      default: return [e.t, e.o || '', e.neg ? 1 : 0, ...['e', 'l', 'r', 'a', 'b'].filter(k => e[k]).map(k => canon(e[k])), ...(e.list ? [e.list.map(canon)] : [])];
+    }
+  }
+  const memeExpr = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
+  function verifierAgg(e, clause) {
+    walk(e, x => {
+      if (x.t === 'fn' && x.distinct && !isAgg(x)) throw new SqlError(`DISTINCT n'est accepté que dans une fonction d'agrégation (COUNT(DISTINCT colonne), par exemple), pas dans ${x.n.toUpperCase()}.`);
+      if (x.t === 'fn' && !isAgg(x) && x.args.some(a => a.t === 'star')) throw new SqlError(`${x.n.toUpperCase()}(*) n'existe pas : seul COUNT accepte * (COUNT(*) compte les lignes).`);
+      if (!isAgg(x)) return;
+      const nom = x.n.toUpperCase();
+      if (clause) throw new SqlError(`La fonction d'agrégation ${nom} n'est pas autorisée dans ${clause} : WHERE filtre les lignes avant le regroupement, HAVING filtre les groupes après (par exemple HAVING COUNT(*) > 2).`);
+      if (x.args.length !== 1) throw new SqlError(`${nom} attend exactement un argument${x.n === 'count' ? ' (ou * : COUNT(*))' : ''}.`);
+      if (x.args[0].t === 'star' && x.n !== 'count') throw new SqlError(`${nom}(*) n'existe pas : seul COUNT accepte * (COUNT(*) compte les lignes).`);
+      if (containsAgg(x.args[0])) throw new SqlError(`On ne peut pas imbriquer une fonction d'agrégation dans ${nom} : ${nom}(COUNT(...)) n'a pas de sens.`);
+      return false;
+    });
+  }
+  /* En mode agrégé, toute colonne hors agrégat doit figurer dans le GROUP BY
+     (sinon, quelle ligne du groupe fournirait sa valeur ?). */
+  function verifierGroupe(e, group, clause) {
+    if (group.some(g => memeExpr(e, g))) return;
+    if (isAgg(e) || e.t === 'lit') return;
+    if (e.t === 'col') throw new SqlError(group.length
+      ? `La colonne « ${e.n} » de ${clause} n'est ni dans le GROUP BY ni dans une fonction d'agrégation (COUNT, SUM, AVG, MIN, MAX) : ajoute-la au GROUP BY ou agrège-la.`
+      : `La colonne « ${e.n} » de ${clause} est mélangée à une fonction d'agrégation sans GROUP BY : ajoute GROUP BY ${e.n}, ou retire la colonne.`);
+    /* l'unité de DATEDIFF(year, ...) n'est pas une colonne */
+    const enfants = e.t === 'fn' && e.n === 'datediff' ? e.args.slice(1)
+      : ['e', 'l', 'r', 'a', 'b'].filter(k => e[k]).map(k => e[k]).concat(e.args || [], e.list || []);
+    enfants.forEach(x => verifierGroupe(x, group, clause));
+  }
+  function aggVal(e, grp, ctx) {
+    const nom = e.n.toUpperCase();
+    if (!grp) throw new SqlError(`${nom} est une fonction d'agrégation : elle ne peut s'utiliser que dans SELECT, HAVING ou ORDER BY.`);
+    if (e.args[0].t === 'star') return grp.length;
+    let vals = grp.map(r => ev(e.args[0], r, ctx)).filter(v => v !== null);
+    if (e.distinct) { const vus = new Set(); vals = vals.filter(v => { const k = JSON.stringify(typeof v === 'string' ? norm(v) : nv(v)); if (vus.has(k)) return false; vus.add(k); return true; }); }
+    if (e.n === 'count') return vals.length;
+    if (!vals.length) return null;
+    if (e.n === 'min' || e.n === 'max') return vals.reduce((m, v) => (e.n === 'min' ? cmpVals(v, m) < 0 : cmpVals(v, m) > 0) ? v : m);
+    if (vals.some(v => typeof v === 'string' || typeof nv(v) !== 'number')) throw new SqlError(`${nom} ne s'applique qu'à des nombres : la colonne contient du texte.`);
+    const somme = vals.reduce((s, v) => s + nv(v), 0), flottant = vals.some(isF);
+    if (e.n === 'avg') return new F(somme / vals.length);
+    return flottant ? new F(somme) : somme;
+  }
+  /* logique à trois valeurs : true / false / null (inconnu) ; grp = lignes du groupe si agrégation */
+  function ev(e, row, ctx, grp) {
     switch (e.t) {
       case 'lit': return e.v;
-      case 'neg': { const v = ev(e.e, row, ctx); return v === null ? null : isF(v) ? new F(-v.v) : -v; }
+      case 'neg': { const v = ev(e.e, row, ctx, grp); return v === null ? null : isF(v) ? new F(-v.v) : -v; }
       case 'col': return ctx.lookup(row, e);
-      case 'bin': return arith(e.o, ev(e.l, row, ctx), ev(e.r, row, ctx));
-      case 'fn': return callFn(e.n, e.args.map((a, i) => (e.n === 'datediff' && i === 0 && a.t === 'col' && !a.tbl) ? a.n : ev(a, row, ctx)));
+      case 'bin': return arith(e.o, ev(e.l, row, ctx, grp), ev(e.r, row, ctx, grp));
+      case 'fn': return isAgg(e) ? aggVal(e, grp, ctx) : callFn(e.n, e.args.map((a, i) => (e.n === 'datediff' && i === 0 && a.t === 'col' && !a.tbl) ? a.n : ev(a, row, ctx, grp)));
       case 'cmp': {
-        const a = ev(e.l, row, ctx), b = ev(e.r, row, ctx); if (a === null || b === null) return null;
+        const a = ev(e.l, row, ctx, grp), b = ev(e.r, row, ctx, grp); if (a === null || b === null) return null;
         const c = cmpVals(a, b);
         return { '=': c === 0, '<>': c !== 0, '<': c < 0, '>': c > 0, '<=': c <= 0, '>=': c >= 0 }[e.o];
       }
-      case 'like': { const a = ev(e.l, row, ctx), b = ev(e.r, row, ctx); if (a === null || b === null) return null; const r = like(String(nv(a)), String(b)); return e.neg ? !r : r; }
-      case 'between': { const a = ev(e.l, row, ctx), lo = ev(e.a, row, ctx), hi = ev(e.b, row, ctx); if (a === null || lo === null || hi === null) return null; const r = cmpVals(a, lo) >= 0 && cmpVals(a, hi) <= 0; return e.neg ? !r : r; }
-      case 'in': { const a = ev(e.l, row, ctx); if (a === null) return null; let unk = false, found = false; for (const x of e.list) { const v = ev(x, row, ctx); if (v === null) unk = true; else if (cmpVals(a, v) === 0) { found = true; break; } } const r = found ? true : unk ? null : false; return r === null ? null : e.neg ? !r : r; }
-      case 'isnull': { const a = ev(e.l, row, ctx); const r = a === null; return e.neg ? !r : r; }
-      case 'not': { const v = ev(e.e, row, ctx); return v === null ? null : !v; }
-      case 'and': { const a = ev(e.l, row, ctx); if (a === false) return false; const b = ev(e.r, row, ctx); if (b === false) return false; return a === null || b === null ? null : true; }
-      case 'or': { const a = ev(e.l, row, ctx); if (a === true) return true; const b = ev(e.r, row, ctx); if (b === true) return true; return a === null || b === null ? null : false; }
+      case 'like': { const a = ev(e.l, row, ctx, grp), b = ev(e.r, row, ctx, grp); if (a === null || b === null) return null; const r = like(String(nv(a)), String(b)); return e.neg ? !r : r; }
+      case 'between': { const a = ev(e.l, row, ctx, grp), lo = ev(e.a, row, ctx, grp), hi = ev(e.b, row, ctx, grp); if (a === null || lo === null || hi === null) return null; const r = cmpVals(a, lo) >= 0 && cmpVals(a, hi) <= 0; return e.neg ? !r : r; }
+      case 'in': { const a = ev(e.l, row, ctx, grp); if (a === null) return null; let unk = false, found = false; for (const x of e.list) { const v = ev(x, row, ctx, grp); if (v === null) unk = true; else if (cmpVals(a, v) === 0) { found = true; break; } } const r = found ? true : unk ? null : false; return r === null ? null : e.neg ? !r : r; }
+      case 'isnull': { const a = ev(e.l, row, ctx, grp); const r = a === null; return e.neg ? !r : r; }
+      case 'not': { const v = ev(e.e, row, ctx, grp); return v === null ? null : !v; }
+      case 'and': { const a = ev(e.l, row, ctx, grp); if (a === false) return false; const b = ev(e.r, row, ctx, grp); if (b === false) return false; return a === null || b === null ? null : true; }
+      case 'or': { const a = ev(e.l, row, ctx, grp); if (a === true) return true; const b = ev(e.r, row, ctx, grp); if (b === true) return true; return a === null || b === null ? null : false; }
     }
     throw new SqlError('Expression non gérée.');
   }
@@ -221,41 +289,89 @@ const SQLE = (() => {
     const q = parse(src);
     const getTable = n => { const t = db.tables.find(x => norm(x.name) === norm(n)); if (!t) throw new SqlError(`Nom d'objet « ${n} » non valide : cette table n'existe pas dans la base.`); return t; };
     /* sources : liste de {alias, table} ; ligne = tableau de tableaux de valeurs */
-    const srcs = [];
+    const srcs = q.from ? [{ alias: q.from.alias, t: getTable(q.from.name) }, ...q.joins.map(j => ({ alias: j.alias, t: getTable(j.name) }))] : [];
+    function resolve(ss, e) {
+      const hits = [];
+      ss.forEach((s, si) => {
+        if (e.tbl && norm(s.alias) !== norm(e.tbl) && norm(s.t.name) !== norm(e.tbl)) return;
+        s.t.cols.forEach((c, ci) => { if (norm(c) === norm(e.n)) hits.push([si, ci]); });
+      });
+      if (!hits.length) {
+        if (e.tbl && !ss.some(s => norm(s.alias) === norm(e.tbl) || norm(s.t.name) === norm(e.tbl))) throw new SqlError(`Le préfixe « ${e.tbl} » ne correspond à aucune table de la clause FROM.`);
+        throw new SqlError(`Nom de colonne « ${e.n} » non valide.${ss.length ? ' Colonnes disponibles : ' + ss.flatMap(s => s.t.cols).join(', ') + '.' : ''}`);
+      }
+      if (hits.length > 1) throw new SqlError(`Nom de colonne « ${e.n} » ambigu : précise la table (par exemple ${ss[hits[0][0]].alias}.${e.n}).`);
+      return hits[0];
+    }
+    const mkctx = ss => ({ lookup: (row, e) => { const h = resolve(ss, e); return row[h[0]][h[1]]; } });
+    /* vérifie dès le départ que chaque colonne citée existe (même si la table est vide) */
+    function verifierColonnes(e, ss, aliasOk) {
+      if (e.t === 'col') { if (!(aliasOk && !e.tbl && q.items.some(it => !it.star && it.alias && norm(it.alias) === norm(e.n)))) resolve(ss, e); return; }
+      const enfants = e.t === 'fn' && e.n === 'datediff' ? e.args.slice(1)
+        : ['e', 'l', 'r', 'a', 'b'].filter(k => e[k]).map(k => e[k]).concat(e.args || [], e.list || []);
+      enfants.forEach(x => verifierColonnes(x, ss, aliasOk));
+    }
+    /* ---- validations d'agrégation, avant toute exécution ---- */
+    if (q.where) verifierAgg(q.where, 'WHERE');
+    q.joins.forEach(j => { if (j.on) verifierAgg(j.on, 'la condition ON'); });
+    q.group.forEach(g => verifierAgg(g, 'GROUP BY'));
+    q.items.forEach(it => { if (!it.star) verifierAgg(it.e, null); });
+    if (q.having) verifierAgg(q.having, null);
+    q.order.forEach(o => verifierAgg(o.e, null));
+    const agrege = q.group.length > 0 || !!q.having
+      || q.items.some(it => !it.star && containsAgg(it.e)) || q.order.some(o => containsAgg(o.e));
+    if (agrege) {
+      if (q.items.some(it => it.star)) throw new SqlError('SELECT * est incompatible avec GROUP BY ou une fonction d\'agrégation : cite les colonnes groupées et les agrégats un par un.');
+      q.items.forEach(it => verifierGroupe(it.e, q.group, 'SELECT'));
+      if (q.having) verifierGroupe(q.having, q.group, 'HAVING');
+      q.order.forEach(o => {
+        if (o.e.t === 'col' && !o.e.tbl && q.items.some(it => !it.star && it.alias && norm(it.alias) === norm(o.e.n))) return;
+        verifierGroupe(o.e, q.group, 'ORDER BY');
+      });
+    }
+    q.joins.forEach((j, ji) => { if (j.on) verifierColonnes(j.on, srcs.slice(0, ji + 2)); });
+    if (q.where) verifierColonnes(q.where, srcs);
+    q.group.forEach(g => verifierColonnes(g, srcs));
+    if (q.having) verifierColonnes(q.having, srcs);
+    q.items.forEach(it => { if (!it.star) verifierColonnes(it.e, srcs); });
+    q.order.forEach(o => verifierColonnes(o.e, srcs, true));
+    /* ---- FROM et jointures, sous plafond ---- */
     let rows = [[]];
     if (q.from) {
-      const t0 = getTable(q.from.name); srcs.push({ alias: q.from.alias, t: t0 });
-      rows = t0.rows.map(r => [r]);
-      for (const j of q.joins) {
-        const tj = getTable(j.name); srcs.push({ alias: j.alias, t: tj });
-        const out = [];
+      rows = srcs[0].t.rows.map(r => [r]);
+      q.joins.forEach((j, ji) => {
+        const tj = srcs[ji + 1].t, ctx0 = mkctx(srcs.slice(0, ji + 2)), out = [];
+        let combinaisons = 0;
         for (const r of rows) for (const rr of tj.rows) {
+          if (++combinaisons > MAX_COMBINAISONS)
+            throw new SqlError(`Requête trop volumineuse : la jointure examinerait plus de ${MAX_COMBINAISONS.toLocaleString('fr-FR')} combinaisons de lignes. Vérifie la condition ON de chaque jointure (il manque sans doute le lien entre les tables, par exemple ON a.id = b.a_id).`);
           const nr = [...r, rr];
-          if (j.on) { const ctx0 = mkctx(srcs); if (!asBool(ev(j.on, nr, ctx0), 'ON')) continue; }
+          if (j.on && !asBool(ev(j.on, nr, ctx0), 'ON')) continue;
+          if (out.length >= MAX_LIGNES)
+            throw new SqlError(`Requête trop volumineuse : la jointure produirait plus de ${MAX_LIGNES.toLocaleString('fr-FR')} lignes intermédiaires. Vérifie la condition ON de chaque jointure (il manque sans doute le lien entre les tables, par exemple ON a.id = b.a_id).`);
           out.push(nr);
         }
         rows = out;
-      }
-    }
-    function mkctx(ss) {
-      return {
-        lookup(row, e) {
-          const hits = [];
-          ss.forEach((s, si) => {
-            if (e.tbl && norm(s.alias) !== norm(e.tbl) && norm(s.t.name) !== norm(e.tbl)) return;
-            s.t.cols.forEach((c, ci) => { if (norm(c) === norm(e.n)) hits.push([si, ci]); });
-          });
-          if (!hits.length) {
-            if (e.tbl && !ss.some(s => norm(s.alias) === norm(e.tbl) || norm(s.t.name) === norm(e.tbl))) throw new SqlError(`Le préfixe « ${e.tbl} » ne correspond à aucune table de la clause FROM.`);
-            throw new SqlError(`Nom de colonne « ${e.n} » non valide.${ss.length ? ' Colonnes disponibles : ' + ss.flatMap(s => s.t.cols).join(', ') + '.' : ''}`);
-          }
-          if (hits.length > 1) throw new SqlError(`Nom de colonne « ${e.n} » ambigu : précise la table (par exemple ${ss[hits[0][0]].alias}.${e.n}).`);
-          return row[hits[0][0]][hits[0][1]];
-        }
-      };
+      });
     }
     const ctx = mkctx(srcs);
     if (q.where) rows = rows.filter(r => asBool(ev(q.where, r, ctx), 'WHERE'));
+    /* regroupement : une unité par groupe (rep = ligne représentative, lignes = le groupe),
+       ou une unité par ligne hors agrégation. Sans GROUP BY, un seul groupe, même vide :
+       COUNT(*) vaut alors 0 et SUM/AVG/MIN/MAX valent NULL. */
+    let unites;
+    if (agrege) {
+      const groupes = new Map();
+      if (q.group.length) {
+        for (const r of rows) {
+          const cle = JSON.stringify(q.group.map(g => { const v = ev(g, r, ctx); return v === null ? null : typeof v === 'string' ? norm(v) : nv(v); }));
+          if (!groupes.has(cle)) groupes.set(cle, { rep: r, lignes: [] });
+          groupes.get(cle).lignes.push(r);
+        }
+      } else groupes.set('', { rep: rows[0] || srcs.map(() => []), lignes: rows });
+      unites = [...groupes.values()];
+      if (q.having) unites = unites.filter(u => asBool(ev(q.having, u.rep, ctx, u.lignes), 'HAVING'));
+    } else unites = rows.map(r => ({ rep: r, lignes: null }));
     /* projection */
     const cols = [], projs = [];
     for (const it of q.items) {
@@ -263,18 +379,18 @@ const SQLE = (() => {
         if (!srcs.length) throw new SqlError('SELECT * n\'a pas de sens sans clause FROM.');
         srcs.forEach((s, si) => { if (it.tbl && norm(s.alias) !== norm(it.tbl) && norm(s.t.name) !== norm(it.tbl)) return; s.t.cols.forEach((c, ci) => { cols.push(c); projs.push(r => r[si][ci]); }); });
       } else {
-        cols.push(it.alias || (it.e.t === 'col' ? it.e.n : '(Aucun nom de colonne)'));
-        projs.push(r => ev(it.e, r, ctx));
+        const nomAgg = isAgg(it.e) ? `${it.e.n.toUpperCase()}(${it.e.distinct ? 'DISTINCT ' : ''}${it.e.args[0].t === 'star' ? '*' : it.e.args[0].t === 'col' ? it.e.args[0].n : '…'})` : null;
+        cols.push(it.alias || (it.e.t === 'col' ? it.e.n : nomAgg || '(Aucun nom de colonne)'));
+        projs.push((r, grp) => ev(it.e, r, ctx, grp));
       }
     }
-    if (!q.from) rows = [[]];
-    let out = rows.map(r => ({ src: r, vals: projs.map(f => f(r)) }));
+    let out = unites.map(u => ({ src: u.rep, grp: u.lignes, vals: projs.map(f => f(u.rep, u.lignes)) }));
     /* tri : alias de SELECT prioritaires, sinon colonnes des tables */
     if (q.order.length) {
       const keyOf = (o, rec) => {
         if (o.e.t === 'col' && !o.e.tbl) { const k = cols.findIndex(c => norm(c) === norm(o.e.n)); const isAlias = q.items.some(it => !it.star && it.alias && norm(it.alias) === norm(o.e.n)); if (isAlias) return rec.vals[k]; }
         if (o.e.t === 'lit' && typeof o.e.v === 'number') { if (o.e.v < 1 || o.e.v > cols.length) throw new SqlError('Position ORDER BY hors limites.'); return rec.vals[o.e.v - 1]; }
-        return ev(o.e, rec.src, ctx);
+        return ev(o.e, rec.src, ctx, rec.grp);
       };
       const keyed = out.map((rec, i) => ({ rec, i, keys: q.order.map(o => keyOf(o, rec)) }));
       keyed.sort((a, b) => {
@@ -326,6 +442,6 @@ const SQLE = (() => {
     if (!ordreOk) return [false, 'Les bonnes lignes sont là, mais pas dans le bon ordre : vérifie ORDER BY (ASC ou DESC).'];
     return [true, 'Le résultat correspond exactement à celui attendu.'];
   }
-  return { run, parse, fmt, compare, norm, SqlError, like, F };
+  return { run, parse, fmt, compare, norm, SqlError, like, F, MAX_LIGNES };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = SQLE;

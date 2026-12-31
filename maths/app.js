@@ -183,7 +183,12 @@ function renderHome() {
       '<div class="n"><span>Cartes sues</span><span>' + known + ' / ' + cards.length + '</span></div><div class="bar"><i style="width:' + pct(known, cards.length) + '%"></i></div>' +
       '<div class="n"><span>Exercices faits</span><span>' + done + ' / ' + ex.length + '</span></div><div class="bar"><i style="width:' + pct(done, ex.length) + '%"></i></div></div>';
   }).join('');
-  let pieges = []; PARTS.forEach(p => { pieges = pieges.concat(p.pieges || []); });
+  /* pièges de toutes les parties, dédupliqués par titre normalisé (la partie Révisions reprend ceux des cours) */
+  const pieges = [], piegesVus = new Set();
+  PARTS.forEach(p => (p.pieges || []).forEach(x => {
+    const cle = String(x[0]).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    if (!piegesVus.has(cle)) { piegesVus.add(cle); pieges.push(x); }
+  }));
   const autres = TOUT ? '<h3 class="sec2">Revoir un cours</h3><div class="actions">' + COURS_PAGES().map(p => '<a class="act" href="' + p.page + '" style="text-decoration:none;color:inherit"><b>' + esc(p.nom) + '</b><span>' + p.chapitres.length + ' chapitre' + (p.chapitres.length > 1 ? 's' : '') + ' · ' + esc(p.titre) + '</span></a>').join('') + '</div>' : '';
   $('#v-accueil').innerHTML =
     '<div class="hero"><span class="eyebrow">' + esc(CFG.eyebrow) + ' · ' + esc(PAGE.partie) + '</span><h1>' + R(PAGE.hero) + '</h1><p class="lead">' + R(PAGE.lead) + '</p>' +
@@ -429,7 +434,7 @@ function renderCards(rebuild) {
     '<div class="chips" style="margin-bottom:10px">' + scopeChips('cs', cs.scope) + '</div>' +
     '<div class="chips" style="margin-bottom:6px">' + chipRow('cfl', [['all', 'Toutes'], ['todo', 'Pas encore sues'], ['again', 'À revoir']], cs.filter).replace('<div class="chips">', '').replace(/<\/div>$/, '') + '<button class="ghost" id="cShuf" type="button">Mélanger</button></div>' +
     (c ? '<div class="qhead" style="margin-top:14px"><span>Carte ' + (cs.i + 1) + ' / ' + cs.list.length + '</span><span>' + chLab(c) + (store.cards[c.f] === 'known' ? ' · sue' : store.cards[c.f] === 'again' ? ' · à revoir' : '') + '</span></div>' +
-      '<div class="cardwrap"><div role="button" tabindex="0" class="fcard' + (cs.flip ? ' flip' : '') + '" id="fc" aria-label="Retourner la carte"><div class="face front"><span class="lab">Question</span><div class="big">' + esc(c.f) + '</div><span class="muted" style="font-size:13px">Touche pour retourner</span></div><div class="face back"><span class="lab">Réponse</span><div class="ans">' + esc(c.v) + '</div></div></div></div>' +
+      '<div class="cardwrap"><div role="button" tabindex="0" class="fcard' + (cs.flip ? ' flip' : '') + '" id="fc" aria-pressed="' + cs.flip + '" aria-label="' + esc(labelCarte(c, cs.flip)) + '"><div class="face front"><span class="lab">Question</span><div class="big">' + esc(c.f) + '</div><span class="muted" style="font-size:13px">Touche pour retourner</span></div><div class="face back"><span class="lab">Réponse</span><div class="ans">' + esc(c.v) + '</div></div></div></div>' +
       '<div class="fc-actions"><button class="btn sec" id="cAgain" type="button">À revoir</button><button class="btn" id="cKnown" type="button">Je savais</button></div><p class="muted" style="font-size:13px;margin-top:12px">Clavier : espace pour retourner, flèches pour changer de carte.</p>'
       : '<div class="panel" style="margin-top:14px"><b>Aucune carte dans ce filtre.</b><p class="muted">Change de chapitre ou de filtre. Si tu as tout su, bravo.</p></div>');
   $$('.chip[data-k]', el).forEach(b => b.addEventListener('click', () => { cs.filter = b.dataset.v; buildCards(false); renderCards(false); }));
@@ -442,7 +447,9 @@ function renderCards(rebuild) {
     $('#cAgain', el).addEventListener('click', () => { store.cards[c.f] = 'again'; save(); cardAdvance(); });
   }
 }
-function flipCard() { cs.flip = !cs.flip; const f = $('#fc'); if (f) f.classList.toggle('flip', cs.flip); }
+/* l'aria-label remplace le contenu pour un lecteur d'écran : il doit porter la face visible, pas seulement l'action */
+function labelCarte(c, flip) { return flip ? 'Réponse : ' + c.v + '. Retourner la carte pour revoir la question.' : 'Question : ' + c.f + '. Retourner la carte pour voir la réponse.'; }
+function flipCard() { cs.flip = !cs.flip; const f = $('#fc'); if (f) { f.classList.toggle('flip', cs.flip); f.setAttribute('aria-pressed', cs.flip); const c = cs.list[cs.i]; if (c) f.setAttribute('aria-label', labelCarte(c, cs.flip)); } }
 function cardMove(d) { if (!cs.list.length) return; cs.i = (cs.i + d + cs.list.length) % cs.list.length; cs.flip = false; renderCards(false); }
 function cardAdvance() { if (cs.i < cs.list.length - 1) { cs.i++; cs.flip = false; renderCards(false); } else { buildCards(false); renderCards(false); } }
 document.addEventListener('keydown', e => {

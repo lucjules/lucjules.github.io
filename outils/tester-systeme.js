@@ -44,6 +44,10 @@ Object.entries(EX).forEach(([id, d]) => {
     if (d.choices.length < 3 || new Set(d.choices).size !== d.choices.length) ko(`${id} : choix insuffisants ou en double`);
     if (!d.why) ko(`${id} : explication manquante`);
   } else if (d.type === 'shell') {
+    /* Aide graduée : l'indice (1er niveau) donne la notion, jamais une commande complète de la solution
+       (les commandes sans argument, type date ou pwd, sont exemptées : les nommer est l'indice). */
+    if (!d.hint) ko(`${id} : indice manquant`);
+    else d.solution.forEach(cmd => { if (/\s/.test(cmd) && d.hint.includes(cmd)) ko(`${id} : l'indice contient la commande complète « ${cmd} »`); });
     const s = neuf(d);
     if (d.check(s)[0]) ko(`${id} : réussi sans rien taper`);
     d.solution.forEach(cmd => { if (/^\^[CZ]$/.test(cmd)) s.key(cmd[1]); else s.run(cmd); });
@@ -128,6 +132,14 @@ console.log(`${LESSONS.length} leçons, ${n} exercices vérifiés sans navigateu
   await page.waitForTimeout(500);
   if (!(await page.$('.try-box .t-echo'))) ko('« Essayer ici » n\'ouvre pas de terminal');
   const sec = page.locator('[data-ex="l3-t1"]');
+  /* Aide graduée : 1er clic = indice seul, 2e clic = commande, bouton ensuite désactivé */
+  const boutonAide = sec.locator('[data-act="hint"]');
+  if (await sec.locator('.hint:visible, .sol:visible').count()) ko('l3-t1 : aide visible avant tout clic');
+  await boutonAide.click();
+  if (!(await sec.locator('.hint:visible').count()) || await sec.locator('.sol:visible').count()) ko('l3-t1 : le 1er clic doit montrer l\'indice seul');
+  if ((await boutonAide.textContent()).trim() !== 'Voir la commande' || await boutonAide.getAttribute('aria-expanded') !== 'true') ko('l3-t1 : le bouton doit devenir « Voir la commande » (aria-expanded)');
+  await boutonAide.click();
+  if (!(await sec.locator('.sol:visible').count()) || !(await boutonAide.isDisabled())) ko('l3-t1 : le 2e clic doit montrer la commande et désactiver le bouton');
   await sec.locator('.term-input').fill('cd Documents'); await sec.locator('.term-input').press('Enter');
   await sec.locator('.term-input').fill('pwd'); await sec.locator('.term-input').press('Enter');
   await sec.locator('[data-act="sh-check"]').click();
