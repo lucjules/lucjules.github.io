@@ -38,8 +38,8 @@
       (c
         ? '<p class="cartes-compteur">Carte ' + (i + 1) + ' / ' + liste.length + (function () { var e = window.Apprentissage && Apprentissage.etatCarte(matiere, c.f); return e ? ' · niveau ' + e.niveau + '/5 ' + Apprentissage.NIVEAUX[e.niveau].toLowerCase() : ''; })() + '</p>' +
           '<div class="cartes-wrap"><div role="button" tabindex="0" class="fcard-hub' + (retournee ? ' flip' : '') + '" data-retourner aria-pressed="' + retournee + '" aria-label="' + esc(retournee ? 'Réponse : ' + c.v + '. Toucher pour revoir la question.' : 'Question : ' + c.f + '. Toucher pour retourner la carte.') + '">' +
-          '<div class="face front"><span class="lab">Question</span><div class="big">' + esc(c.f) + '</div><span class="cartes-aide">Touche pour retourner</span></div>' +
-          '<div class="face back"><span class="lab">Réponse</span><div class="ans">' + esc(c.v) + '</div></div></div></div>' +
+          '<div class="face recto"><span class="lab">Question</span><div class="big">' + esc(c.f) + '</div><span class="cartes-aide">Touche pour retourner</span></div>' +
+          '<div class="face verso"><span class="lab">Réponse</span><div class="ans">' + esc(c.v) + '</div></div></div></div>' +
           '<div class="cartes-actions"><button type="button" class="btn sec" data-again>À revoir</button><button type="button" class="btn" data-known>Je savais</button></div>' +
           '<p class="cartes-aide">Clavier : espace pour retourner, flèches pour changer de carte.</p>'
         : '<div class="cartes-vide"><b>Aucune carte dans ce filtre.</b><p>Change de filtre. Si tu as tout su, bravo.</p></div>');

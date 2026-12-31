@@ -5,15 +5,28 @@
    Ensuite, le réseau est essayé d'abord et le cache sert de secours hors ligne.
    VERSION, FICHIERS et DOSSIERS sont générés par outils/construire.js : ne pas modifier à la main. */
 // <généré>
-const VERSION = '9d0b9deea4';
+const VERSION = '7b31514a1f';
 const FICHIERS = [
   './',
   '404.html',
+  'LICENSE',
   'algo/index.html',
+  'anglais/index.html',
+  'architecture/index.html',
   'assets/algo.css',
   'assets/apple-touch-icon.png',
+  'assets/apprentissage.js',
+  'assets/archi-moteur.js',
+  'assets/aujourdhui.js',
   'assets/base.css',
+  'assets/cartes-anglais.js',
+  'assets/cartes-archi.js',
+  'assets/cartes-communication.js',
+  'assets/cartes-donnees.js',
+  'assets/cartes.css',
+  'assets/cartes.js',
   'assets/common.js',
+  'assets/exalgo-moteur.js',
   'assets/favicon.svg',
   'assets/fonts/atkinson-hyperlegible-400-latin-ext.woff2',
   'assets/fonts/atkinson-hyperlegible-400-latin.woff2',
@@ -39,7 +52,13 @@ const FICHIERS = [
   'assets/sql-moteur.js',
   'assets/sql.css',
   'assets/systeme.css',
+  'assets/web-moteur.js',
+  'assets/web.css',
+  'aujourd-hui.html',
+  'communication/index.html',
   'cours.html',
+  'epreuves.html',
+  'glossaire.html',
   'index.html',
   'jeux.html',
   'management/index.html',
@@ -50,10 +69,14 @@ const FICHIERS = [
   'outils-fondamentaux/matrices.html',
   'outils-fondamentaux/revision.html',
   'outils-fondamentaux/systemes.html',
+  'outils-fondamentaux.html',
+  's2.html',
+  'sitemap.xml',
   'sql/index.html',
-  'systeme/index.html'
+  'systeme/index.html',
+  'web/index.html'
 ];
-const DOSSIERS = new Set(["algo", "assets", "jeux", "management", "maths", "outils-fondamentaux", "sql", "systeme"]);
+const DOSSIERS = new Set(["algo","anglais","architecture","assets","communication","jeux","management","maths","outils-fondamentaux","sql","systeme","web"]);
 // </généré>
 const CACHE = 'mes-cours-' + VERSION;
 // Cache à la demande : pages et jeux visités. Nom fixe, jamais purgé à l'activation,
@@ -75,8 +98,22 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
     .then(ks => Promise.all(ks.filter(k => k.startsWith('mes-cours-') && k !== CACHE && k !== CACHE_VISITE)
       .map(k => caches.delete(k))))
+    .then(purgerCoquilleVisitee)
     .then(() => self.clients.claim()));
 });
+
+// Le cache visité survit aux mises à jour pour garder les chapitres hors ligne,
+// mais il ne doit pas resservir une ancienne coquille (page de hub, CSS ou JS
+// périmés) après le délai réseau : à chaque activation, on en retire les
+// fichiers précachés, dont la copie fraîche est dans le nouveau précache.
+async function purgerCoquilleVisitee() {
+  const c = await caches.open(CACHE_VISITE);
+  const coquille = new Set(FICHIERS);
+  for (const req of await c.keys()) {
+    const chemin = new URL(req.url).pathname.slice(RACINE.length);
+    if (coquille.has(chemin) || chemin === '') await c.delete(req);
+  }
+}
 
 self.addEventListener('fetch', e => {
   const req = e.request;
