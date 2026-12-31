@@ -2,8 +2,8 @@
 COURS.arith = {
 id: 'arith', nom: 'Arithmétique dans ℤ', page: 'arithmetique.html', partie: 'Sous-chapitre 1.2', titre: 'Arithmétique dans ℤ',
 hero: 'Dividendes, premiers, PGCD et congruences : l’arithmétique de l’informaticien',
-lead: 'Sept leçons, de la division euclidienne aux restes chinois : tu y retrouves ce qui se cache derrière le modulo, le hachage et la cryptographie.',
-outils: ['div', 'fact', 'sieve', 'pgcd', 'dio', 'clock', 'cong'],
+lead: 'Huit leçons, de la division euclidienne au chiffrement affine : tu y retrouves ce qui se cache derrière le modulo, le hachage et la cryptographie.',
+outils: ['div', 'fact', 'sieve', 'pgcd', 'dio', 'clock', 'cong', 'affine'],
 pieges: [
   ['Le reste en C et en Java', '<code>-113 % 8</code> vaut −1 en C, 7 en Python. La division euclidienne exige $0 ≤ r < b$.'],
   ['1 n’est pas premier', 'Un premier a <b>exactement deux</b> diviseurs positifs. 1 n’en a qu’un, et 2 est le seul premier pair.'],
@@ -874,5 +874,128 @@ s: `<ol><li>$PGCD(8, 13) = 1$. Inverse de 8 modulo 13 : $8 × 5 = 40 = 3 × 13 +
 <li>Soient $a$ abonnés et $n$ non-abonnés : $19a + 29n = 818$. Modulo 19 : $29 ≡ 10$ et $818 = 19 × 43 + 1 ≡ 1$, donc $10n ≡ 1 (19)$. L’inverse de 10 modulo 19 est 2 ($10 × 2 = 20 ≡ 1$) : $n ≡ 2 (19)$, soit $n = 2 + 19t$. Alors $a = frac{818 - 29n}{19} = 40 - 29t$. Solutions positives : $t = 0$ : $(a, n) = (40, 2)$ ; $t = 1$ : $(a, n) = (11, 21)$ ; $t ≥ 2$ donne $a < 0$. <br>La condition « environ deux fois moins d’abonnés que de non-abonnés » ($n ≈ 2a$) écarte $(40, 2)$ et retient <b>$(11, 21)$ : 11 abonnés et 21 non-abonnés</b>. Contrôle : $19 × 11 + 29 × 21 = 209 + 609 = 818$ ✓.</li></ol>` })
 ]
 },
+{
+id: 'a8', court: 'Chiffrement affine', titre: 'Chiffrement affine', duree: '1 h',
+resume: 'Coder une lettre par $x ↦ ax + b (26)$, la condition $PGCD(a, 26) = 1$, décoder avec l’inverse modulaire, et retrouver une clé.',
+intro: 'Les congruences servent à <b>chiffrer</b> : on remplace chaque lettre par un nombre, on applique une formule modulo 26, et on obtient une autre lettre. Le chiffrement affine réunit tout le chapitre : PGCD, inverse modulaire et équations diophantiennes.',
+objectifs: [
+  'chiffrer et déchiffrer un mot avec $E(x) ≡ ax + b (26)$ ;',
+  'expliquer pourquoi il faut $PGCD(a, 26) = 1$ et compter les clés possibles ;',
+  'décoder en calculant l’<b>inverse de $a$ modulo 26</b> ;',
+  'reconnaître le <b>chiffrement de César</b> comme cas particulier ;',
+  'retrouver une clé à partir de lettres connues, en résolvant une congruence.'
+],
+prerequis: ['Congruences et inverse modulaire (chapitres 6 et 7).', 'PGCD et Bézout (chapitre 4).', 'Équations diophantiennes (chapitre 5).'],
+sections: [
+{ t: 'Le principe : des lettres aux nombres', h: `
+<p>On numérote les 26 lettres de l’alphabet, sans accents :</p>
+${tt(['Lettre', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M'], [['Numéro', 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]], { num: true })}
+${tt(['Lettre', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'], [['Numéro', 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]], { num: true })}
+${bDef('Chiffrement affine', `<p>La <b>clé</b> est un couple $(a, b)$ d’entiers. Pour chiffrer la lettre de numéro $x$, on calcule</p>$$y ≡ ax + b (26)$$<p>avec $0 ≤ y ≤ 25$, et $y$ est le numéro de la lettre chiffrée. On note $E(x) = ax + b$ modulo 26.</p>`)}
+${bEx('Chiffrer CODE avec a = 5 et b = 8', `<ul>
+<li>C $= 2$ : $5 × 2 + 8 = 18$ → <b>S</b>.</li>
+<li>O $= 14$ : $5 × 14 + 8 = 78 = 3 × 26 + 0$ → <b>A</b>.</li>
+<li>D $= 3$ : $5 × 3 + 8 = 23$ → <b>X</b>.</li>
+<li>E $= 4$ : $5 × 4 + 8 = 28 ≡ 2$ → <b>C</b>.</li></ul><p>CODE devient <b>SAXC</b>.</p>`)}
+${bRem('Le chiffrement de César', '<p>Si $a = 1$, on obtient $y ≡ x + b (26)$ : chaque lettre est simplement <b>décalée</b> de $b$ rangs. C’est le chiffrement de <b>César</b> (avec $b = 3$ dans sa version historique, $b = 13$ pour le ROT13, qui est son propre inverse). Le chiffrement affine généralise César en ajoutant la multiplication par $a$.')}
+${quick('Avec la clé $a = 3$, $b = 7$, en quelle lettre est chiffrée la lettre B (numéro 1) ? (une lettre majuscule)', 'K|10', '$3 × 1 + 7 = 10$, et le numéro 10 est la lettre <b>K</b>.')}` },
+
+{ t: 'La condition sur a : PGCD(a, 26) = 1', h: `
+<p>Pour pouvoir déchiffrer, deux lettres claires différentes ne doivent jamais donner la même lettre chiffrée : $E$ doit être <b>bijective</b>. C’est là qu’intervient le PGCD.</p>
+${bThm('Clés valables', `<p>Le chiffrement affine de clé $(a, b)$ est déchiffrable <b>si, et seulement si</b>,</p>$$PGCD(a, 26) = 1$$<p>Il y a alors <b>12 valeurs possibles pour $a$</b> : $1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25$, et 26 valeurs pour $b$, soit $12 × 26 = 312$ clés en tout.</p>`)}
+${bProof('pourquoi cette condition', '<p>Si $PGCD(a, 26) = 1$, $a$ possède un inverse $u$ modulo 26 (chapitre 7), donc on peut « diviser par $a$ » et retrouver $x$ à partir de $y$ : le déchiffrement existe. <br>Si au contraire $d = PGCD(a, 26) > 1$, alors $a × frac{26}{d}$ est un multiple de 26, donc $E(x + frac{26}{d}) ≡ E(x) (26)$ : deux lettres claires distinctes donnent la même lettre chiffrée, et le message est indéchiffrable.</p>')}
+${bEx('Une clé interdite : a = 2, b = 0', '<p>$PGCD(2, 26) = 2 ≠ 1$. La lettre A ($x = 0$) donne $y = 0$, mais la lettre N ($x = 13$) donne $y = 26 ≡ 0$ aussi : A et N sont toutes les deux chiffrées en A. Et aucune lettre ne peut donner un numéro impair. Impossible de déchiffrer !</p>')}
+${bTrap('', 'Le décalage $b$ n’a <b>aucune condition</b> : n’importe quel entier convient (on le réduit modulo 26). Seul $a$ doit être premier avec 26, donc <b>impair et non multiple de 13</b>.')}
+${quick('Combien de valeurs de $a$ entre 0 et 25 rendent le chiffrement affine déchiffrable ?', '12', 'Ce sont les entiers premiers avec 26 : 1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25. Avec les 26 valeurs de $b$, cela fait 312 clés.')}` },
+
+{ t: 'Déchiffrer avec l’inverse modulaire', h: `
+${bMeth('Décoder un message affine', `${steps([
+  'Calcule l’<b>inverse $u$ de $a$ modulo 26</b> (Euclide étendu, ou en cherchant $au ≡ 1 (26)$).',
+  'La formule de déchiffrement est <b>$x ≡ u(y - b) (26)$</b> : on soustrait $b$, puis on multiplie par l’inverse.',
+  'Applique-la à chaque lettre chiffrée et réduis modulo 26.'])}`)}
+${bEx('Décoder SAXC (clé a = 5, b = 8)', `<p>L’inverse de 5 modulo 26 est 21, car $5 × 21 = 105 = 4 × 26 + 1$. Donc $x ≡ 21(y - 8) ≡ 21y + 14 (26)$.</p><ul>
+<li>S $= 18$ : $21 × 18 + 14 = 392 = 15 × 26 + 2$ → <b>C</b>.</li>
+<li>A $= 0$ : $14$ → <b>O</b>.</li>
+<li>X $= 23$ : $21 × 23 + 14 = 497 = 19 × 26 + 3$ → <b>D</b>.</li>
+<li>C $= 2$ : $21 × 2 + 14 = 56 = 2 × 26 + 4$ → <b>E</b>.</li></ul><p>On retrouve <b>CODE</b> ✓.</p>`)}
+${demo('affine', { afA: '5', afB: '8', afSens: 'chiffrement', afTexte: 'CODE' }, 'Chiffrement affine : change la clé, puis essaie de déchiffrer SAXC')}
+${quick('Quel est l’inverse de $7$ modulo $26$ ? (entier entre 0 et 25)', '15', '$7 × 15 = 105 = 4 × 26 + 1 ≡ 1 (26)$ : l’inverse de 7 modulo 26 est 15.', 'Cherche $u$ tel que $7u$ vaille 1, 27, 53, 79, 105…')}` },
+
+{ t: 'Retrouver la clé : fréquences et lettres connues', h: `
+<p>312 clés seulement : un ordinateur les essaie toutes en une fraction de seconde. Même à la main, le chiffrement affine est fragile, car c’est une <b>substitution</b> : chaque lettre claire est toujours remplacée par la même lettre chiffrée.</p>
+${bRem('Attaque par fréquences', '<p>Dans un texte français, la lettre <b>E</b> est de loin la plus fréquente (environ 15 %). Si le message chiffré est assez long, la lettre chiffrée la plus fréquente est probablement l’image de E. En devinant l’image de deux lettres fréquentes (E et A, ou E et S), on obtient deux équations qui donnent la clé.</p>')}
+${bMeth('Deux lettres connues donnent la clé', `<p>Si l’on connaît deux couples clair → chiffré, $x_1 ↦ y_1$ et $x_2 ↦ y_2$, on soustrait les deux congruences :</p>$$y_1 - y_2 ≡ a(x_1 - x_2) (26)$$<p>C’est une <b>congruence linéaire en $a$</b> (chapitre 7), que l’on résout ; puis $b ≡ y_1 - ax_1 (26)$. Attention : si $x_1 - x_2$ n’est pas premier avec 26, il peut y avoir plusieurs solutions pour $a$, et l’on écarte celles qui ne sont pas premières avec 26.</p>`)}
+${bInfo('À quoi ça sert', '<p>Le chiffrement affine n’est plus utilisé pour protéger quoi que ce soit, mais le principe « multiplier modulo $n$, puis multiplier par l’inverse pour déchiffrer » est exactement celui de <b>RSA</b>, avec un module $n$ énorme au lieu de 26.</p>')}` }
+],
+retenir: [
+  'Chiffrement affine : $y ≡ ax + b (26)$, avec A $= 0$, …, Z $= 25$.',
+  'Déchiffrable ⇔ $PGCD(a, 26) = 1$ : <b>12 valeurs de $a$</b>, 26 valeurs de $b$, 312 clés.',
+  'Décodage : $x ≡ u(y - b) (26)$ où $u$ est l’<b>inverse de $a$ modulo 26</b>.',
+  '<b>César</b> est le cas $a = 1$ (simple décalage de $b$).',
+  'Deux lettres connues donnent une congruence linéaire en $a$ ; les fréquences des lettres trahissent la clé.'
+],
+pieges: [
+  ['a pair ou multiple de 13', 'Si $PGCD(a, 26) ≠ 1$, deux lettres claires donnent la même lettre chiffrée : indéchiffrable.'],
+  ['Oublier de soustraire b', 'Au décodage, on fait $x ≡ u(y - b)$ : soustraire $b$ d’abord, multiplier par l’inverse ensuite.'],
+  ['Numérotation décalée', 'Ici A $= 0$ et Z $= 25$ : avec A $= 1$, tous les calculs seraient faux modulo 26.']
+],
+quiz: [
+  Q('Avec la clé a = 5, b = 8, la lettre C (numéro 2) est chiffrée en…', ['S (18)', 'R (17)', 'T (19)', 'K (10)'], '5 × 2 + 8 = 18, et le numéro 18 est S.'),
+  Q('Quelle condition doit vérifier a pour que le chiffrement affine soit déchiffrable ?', ['PGCD(a, 26) = 1', 'a est premier', 'a est pair', 'a divise 26'], 'a doit être inversible modulo 26, donc premier avec 26.'),
+  Q('Combien y a-t-il de clés affines (a, b) possibles ?', ['312', '676', '26', '12'], '12 valeurs de a premières avec 26 et 26 valeurs de b : 12 × 26 = 312.'),
+  Q('Le chiffrement de César correspond à…', ['a = 1', 'b = 0', 'a = 13', 'a = 25'], 'Avec a = 1, y ≡ x + b : un simple décalage.'),
+  Q('La formule de déchiffrement, si u est l’inverse de a modulo 26, est…', ['x ≡ u(y − b) (26)', 'x ≡ uy − b (26)', 'x ≡ u(y + b) (26)', 'x ≡ (y − b)/a dans ℤ'], 'De y ≡ ax + b on tire ax ≡ y − b, puis on multiplie par l’inverse u de a.'),
+  Q('Pourquoi a = 2 est-il interdit ?', ['A et N donnent la même lettre chiffrée', '2 est trop petit', 'b doit aussi valoir 2', '2 × 13 = 26 dépasse l’alphabet'], 'PGCD(2, 26) = 2 : E(0) = b et E(13) = 26 + b ≡ b, donc A et N se confondent.')
+],
+cartes: [
+  C('Chiffrement affine', 'y ≡ ax + b (mod 26), avec A = 0, …, Z = 25.\nLa clé est le couple (a, b).'),
+  C('Condition sur la clé affine', 'PGCD(a, 26) = 1.\n12 valeurs de a : 1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25.\n312 clés en tout.'),
+  C('Décoder un message affine', 'u = inverse de a modulo 26 (au ≡ 1).\nx ≡ u(y − b) (mod 26).'),
+  C('César et affine', 'César est le cas a = 1 : y ≡ x + b (décalage).\nROT13 : a = 1, b = 13, son propre inverse.')
+],
+exos: [
+X('Exercice 1', { id: 'a8-1', niv: 1, src: 'Synthèse', q: `<ol><li>Chiffrer le mot MATHS avec la clé $a = 3$, $b = 7$.</li><li>Chiffrer le mot CODE avec le chiffrement de César de décalage $b = 3$. Quel est le lien avec le chiffrement affine ?</li></ol>`,
+indice: 'Convertis chaque lettre en numéro (A $= 0$), applique $y ≡ ax + b (26)$, puis reconvertis.',
+meth: 'Lettre par lettre : numéro, formule, réduction modulo 26, lettre.',
+s: `<ol><li>M $= 12$ : $3 × 12 + 7 = 43 ≡ 17$ → R. A $= 0$ : $7$ → H. T $= 19$ : $3 × 19 + 7 = 64 ≡ 12$ → M. H $= 7$ : $3 × 7 + 7 = 28 ≡ 2$ → C. S $= 18$ : $3 × 18 + 7 = 61 ≡ 9$ → J. MATHS devient <b>RHMCJ</b>.</li>
+<li>C $= 2 → 5$ F ; O $= 14 → 17$ R ; D $= 3 → 6$ G ; E $= 4 → 7$ H. CODE devient <b>FRGH</b>. C’est le chiffrement affine de clé $a = 1$, $b = 3$.</li></ol>` }),
+
+X('Exercice 2', { id: 'a8-2', niv: 2, src: 'Synthèse', q: `<p>Un message a été chiffré avec la clé $a = 7$, $b = 3$. Déchiffrer le message <b>KXQOXNS</b>.</p>`,
+indice: 'Commence par l’inverse de 7 modulo 26 : cherche $u$ tel que $7u ≡ 1 (26)$.',
+meth: 'Inverse de $a$, formule $x ≡ u(y - b) (26)$, application lettre par lettre.',
+s: `<p>L’inverse de 7 modulo 26 est 15, car $7 × 15 = 105 = 4 × 26 + 1$. La formule de déchiffrement est $x ≡ 15(y - 3) ≡ 15y + 7 (26)$ (car $-45 ≡ 7$).</p>
+<ul><li>K $= 10$ : $15 × 10 + 7 = 157 = 6 × 26 + 1$ → B.</li>
+<li>X $= 23$ : $15 × 23 + 7 = 352 = 13 × 26 + 14$ → O.</li>
+<li>Q $= 16$ : $15 × 16 + 7 = 247 = 9 × 26 + 13$ → N.</li>
+<li>O $= 14$ : $15 × 14 + 7 = 217 = 8 × 26 + 9$ → J.</li>
+<li>X $= 23$ → O (comme ci-dessus).</li>
+<li>N $= 13$ : $15 × 13 + 7 = 202 = 7 × 26 + 20$ → U.</li>
+<li>S $= 18$ : $15 × 18 + 7 = 277 = 10 × 26 + 17$ → R.</li></ul><p>Le message est <b>BONJOUR</b>.</p>` }),
+
+X('Exercice 3', { id: 'a8-3', niv: 2, src: 'Synthèse', q: `<ol><li>Parmi $a ∈ \\{4, 9, 13, 15, 20, 25\\}$, lesquelles peuvent servir dans une clé affine ? Justifier.</li><li>Avec $a = 4$ et $b = 1$, montrer que deux lettres claires différentes donnent la même lettre chiffrée.</li><li>Combien de clés affines existe-t-il au total ? Combien sont des chiffrements de César ?</li></ol>`,
+indice: 'Calcule $PGCD(a, 26)$ pour chaque valeur : il doit valoir 1.',
+meth: '$a$ doit être premier avec $26 = 2 × 13$ : impair et non multiple de 13.',
+s: `<ol><li>$PGCD(4, 26) = 2$, $PGCD(9, 26) = 1$, $PGCD(13, 26) = 13$, $PGCD(15, 26) = 1$, $PGCD(20, 26) = 2$, $PGCD(25, 26) = 1$. Les valeurs valables sont <b>9, 15 et 25</b>.</li>
+<li>A ($x = 0$) donne $y = 1$, soit B. N ($x = 13$) donne $y = 4 × 13 + 1 = 53 = 2 × 26 + 1 ≡ 1$, soit B aussi. A et N sont chiffrées pareil : le déchiffrement est impossible.</li>
+<li>12 valeurs de $a$ et 26 valeurs de $b$ : $12 × 26 = 312$ clés. Les chiffrements de César sont ceux avec $a = 1$ : il y en a <b>26</b> (un par décalage $b$, y compris le décalage nul qui ne change rien).</li></ol>` }),
+
+X('Exercice 4', { id: 'a8-4', niv: 3, src: 'Synthèse', q: `<p>Un message a été chiffré par un chiffrement affine de clé inconnue $(a, b)$. On sait que la lettre claire <b>A</b> est chiffrée en <b>E</b> et que la lettre claire <b>E</b> est chiffrée en <b>O</b>.</p><ol>
+<li>Déterminer $b$, puis écrire la congruence vérifiée par $a$.</li>
+<li>Résoudre cette congruence en la transformant en équation diophantienne. En déduire $a$ (une seule valeur convient : laquelle, et pourquoi ?).</li>
+<li>Calculer l’inverse de $a$ modulo 26 et déchiffrer le message <b>KOWBOT</b>.</li></ol>`,
+indice: 'A vaut 0 : la première information donne directement $b$. Pour la question 2, $4a ≡ 10 (26)$ signifie qu’il existe $k ∈ ℤ$ tel que $4a - 26k = 10$.',
+meth: 'Deux lettres connues → deux congruences ; on soustrait, on résout la diophantienne, on écarte le $a$ non premier avec 26, puis on décode avec l’inverse.',
+s: `<ol>
+<li>A $= 0$ est chiffrée en E $= 4$ : $a × 0 + b ≡ 4 (26)$, donc <b>$b = 4$</b>. E $= 4$ est chiffrée en O $= 14$ : $4a + 4 ≡ 14 (26)$, soit <b>$4a ≡ 10 (26)$</b>.</li>
+<li>$4a ≡ 10 (26)$ signifie qu’il existe $k ∈ ℤ$ tel que $4a - 26k = 10$, soit en divisant par 2 : $2a - 13k = 5$. Une solution particulière est $a = 9$, $k = 1$ (car $18 - 13 = 5$). Comme $PGCD(2, 13) = 1$, la solution générale est $a = 9 + 13t$, $k = 1 + 2t$ avec $t ∈ ℤ$. Entre 0 et 25, $a$ vaut donc <b>9 ou 22</b>. Or $PGCD(22, 26) = 2 ≠ 1$ : la clé $a = 22$ ne serait pas déchiffrable. Il reste <b>$a = 9$</b> (et $PGCD(9, 26) = 1$ ✓).</li>
+<li>L’inverse de 9 modulo 26 est 3, car $9 × 3 = 27 ≡ 1$. Formule de déchiffrement : $x ≡ 3(y - 4) ≡ 3y + 14 (26)$.<ul>
+<li>K $= 10$ : $3 × 10 + 14 = 44 ≡ 18$ → S.</li>
+<li>O $= 14$ : $3 × 14 + 14 = 56 ≡ 4$ → E.</li>
+<li>W $= 22$ : $3 × 22 + 14 = 80 = 3 × 26 + 2$ → C.</li>
+<li>B $= 1$ : $3 + 14 = 17$ → R.</li>
+<li>O $= 14$ → E (comme ci-dessus).</li>
+<li>T $= 19$ : $3 × 19 + 14 = 71 = 2 × 26 + 19$ → T.</li></ul><p>Le message est <b>SECRET</b>. Contrôle : avec $a = 9$, $b = 4$, S $= 18$ donne $9 × 18 + 4 = 166 = 6 × 26 + 10$ → K ✓.</p></li></ol>` })
+]
+}
 ]
 };

@@ -1,4 +1,4 @@
-/* Calculateurs et démos du cours « Outils fondamentaux » (algèbre linéaire) : pivot de Gauss, produit, puissances, inverse, binôme.
+/* Calculateurs et démos du cours « Outils fondamentaux » (algèbre linéaire) : pivot de Gauss, produit, puissances, inverse, binôme, déterminant, chiffrement de Hill, simulateur NumPy.
    Chargé après maths/outils.js (il y ajoute ses outils à la liste TOOLS). Tous les calculs sont EXACTS (fractions d'entiers
    BigInt) et chaque outil montre les étapes comme on doit les écrire en copie.
    Le « noyau » (fractions, matrices, pivot) ne touche pas au navigateur : outils/tester-algebre.js le charge directement. */
@@ -225,7 +225,113 @@ const fact = n => { let r = 1n; for (let i = 2n; i <= BigInt(n); i++) r *= i; re
 const binom = (n, k) => { n = BigInt(n); k = BigInt(k); if (k < 0n || k > n) return 0n; let r = 1n; for (let i = 1n; i <= k; i++) r = r * (n - k + i) / i; return r; };
 const puissance = (A, p) => { let R = ident(A.length), B = A; p = Number(p); while (p > 0) { if (p & 1) R = mmul(R, B); B = mmul(B, B); p >>= 1; } return R; };
 
-const noyau = { Fr, add, sub, mul, div, neg, isZ, isOne, eqF, src, txt, parseNum, parseMat, parseSysteme, gauss, inverseJordan, mmul, puissance, ident, matSrc, fact, binom, isNul, isIdent, solutionSrc, nomVar };
+
+/* ================= noyau : déterminant, cofacteurs, comatrice ================= */
+function mineurMat(M, i, j) { return M.filter((_, r) => r !== i).map(r => r.filter((_, c) => c !== j)); }
+function determinant(M) {
+  const n = M.length;
+  if (!n || M.some(r => r.length !== n)) throw new Error('Le déterminant ne concerne que les matrices carrées.');
+  if (n === 1) return M[0][0];
+  if (n === 2) return sub(mul(M[0][0], M[1][1]), mul(M[0][1], M[1][0]));
+  let s = ZERO;
+  for (let j = 0; j < n; j++) {
+    if (isZ(M[0][j])) continue;
+    const terme = mul(M[0][j], determinant(mineurMat(M, 0, j)));
+    s = j % 2 ? sub(s, terme) : add(s, terme);
+  }
+  return s;
+}
+// développement le long de la première ligne, terme à terme (pour l'affichage pas à pas)
+function cofacteursLigne1(M) {
+  const n = M.length;
+  if (!n || M.some(r => r.length !== n)) throw new Error('Le déterminant ne concerne que les matrices carrées.');
+  return M[0].map((a, j) => {
+    const mineur = n === 1 ? [[UN]] : mineurMat(M, 0, j);
+    const detMineur = n === 1 ? UN : determinant(mineur);
+    const signe = j % 2 ? -1 : 1;
+    const cofacteur = signe < 0 ? neg(detMineur) : detMineur;
+    return { j, a, signe, mineur, detMineur, cofacteur, contribution: mul(a, cofacteur) };
+  });
+}
+function comatrice(M) {
+  const n = M.length;
+  if (!n || M.some(r => r.length !== n)) throw new Error('La comatrice ne concerne que les matrices carrées.');
+  if (n === 1) return [[UN]];
+  return M.map((r, i) => r.map((_, j) => {
+    const d = determinant(mineurMat(M, i, j));
+    return (i + j) % 2 ? neg(d) : d;
+  }));
+}
+// règle de Sarrus (3 × 3) : produits des diagonales descendantes et montantes
+function sarrus(M) {
+  if (M.length !== 3 || M.some(r => r.length !== 3)) throw new Error('La règle de Sarrus ne concerne que les matrices 3 × 3.');
+  const diag = idx => idx.reduce((s, [i, j]) => mul(s, M[i][j]), UN);
+  const descendantes = [[[0, 0], [1, 1], [2, 2]], [[0, 1], [1, 2], [2, 0]], [[0, 2], [1, 0], [2, 1]]].map(diag);
+  const montantes = [[[0, 2], [1, 1], [2, 0]], [[0, 0], [1, 2], [2, 1]], [[0, 1], [1, 0], [2, 2]]].map(diag);
+  const somme = l => l.reduce(add, ZERO);
+  return { descendantes, montantes, sommeDesc: somme(descendantes), sommeMont: somme(montantes), valeur: sub(somme(descendantes), somme(montantes)) };
+}
+
+/* ================= noyau : chiffrement de Hill 2 × 2 modulo 26 ================= */
+const mod26 = x => ((x % 26) + 26) % 26;
+function nettoyerHill(texte) {
+  const sansAccents = String(texte).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  let lettres = sansAccents.toUpperCase().replace(/[^A-Z]/g, '');
+  const bourrage = lettres.length % 2 === 1;
+  if (bourrage) lettres += 'X';
+  return { lettres, bourrage };
+}
+function cleHill(K) {
+  if (!Array.isArray(K) || K.length !== 2 || K.some(r => !Array.isArray(r) || r.length !== 2 || r.some(x => !Number.isInteger(x))))
+    throw new Error('La clé de Hill doit être une matrice 2 × 2 à coefficients entiers.');
+  return K.map(r => r.map(mod26));
+}
+function inverseModulaire(a, n) {
+  n = n || 26; a = ((a % n) + n) % n;
+  for (let u = 1; u < n; u++) if ((a * u) % n === 1) return u;
+  return null;
+}
+// renvoie { cle normalisée, det (avant modulo), detMod, pgcd, invDet, inverse } ; lève une erreur si pgcd(det, 26) ≠ 1
+function cleHillInverse(K) {
+  const cle = cleHill(K);
+  const det = K[0][0] * K[1][1] - K[0][1] * K[1][0];
+  const detMod = mod26(det);
+  const g = Number(pgcd(BigInt(det), 26n));
+  const invDet = inverseModulaire(detMod);
+  if (invDet === null)
+    throw new Error('Clé refusée : det(K) = ' + det + ' et PGCD(' + det + ', 26) = ' + g + ' ≠ 1, donc det(K) n’a pas d’inverse modulo 26 et le déchiffrement serait impossible. Choisis une clé de déterminant impair et non multiple de 13.');
+  const inverse = [
+    [mod26(invDet * cle[1][1]), mod26(-invDet * cle[0][1])],
+    [mod26(-invDet * cle[1][0]), mod26(invDet * cle[0][0])]
+  ];
+  return { cle, det, detMod, pgcd: g, invDet, inverse };
+}
+function hillAppliquer(lettres, K) {
+  const blocs = [];
+  for (let i = 0; i < lettres.length; i += 2) {
+    const v = [lettres.charCodeAt(i) - 65, lettres.charCodeAt(i + 1) - 65];
+    const produit = [K[0][0] * v[0] + K[0][1] * v[1], K[1][0] * v[0] + K[1][1] * v[1]];
+    const reste = produit.map(mod26);
+    blocs.push({ entree: lettres.slice(i, i + 2), nombres: v, produit, reste, sortie: reste.map(x => String.fromCharCode(65 + x)).join('') });
+  }
+  return { blocs, texte: blocs.map(b => b.sortie).join('') };
+}
+function hillChiffrer(texte, K) {
+  const info = cleHillInverse(K);   // refuse une clé non inversible modulo 26
+  const { lettres, bourrage } = nettoyerHill(texte);
+  if (!lettres) throw new Error('Écris un texte contenant au moins une lettre.');
+  const r = hillAppliquer(lettres, info.cle);
+  return { clair: lettres, bourrage, chiffre: r.texte, blocs: r.blocs, cle: info.cle, inverse: info.inverse, det: info.det, detMod: info.detMod, pgcd: info.pgcd, invDet: info.invDet };
+}
+function hillDechiffrer(texte, K) {
+  const info = cleHillInverse(K);
+  const { lettres, bourrage } = nettoyerHill(texte);
+  if (!lettres) throw new Error('Écris un cryptogramme contenant au moins une lettre.');
+  const r = hillAppliquer(lettres, info.inverse);
+  return { chiffre: lettres, bourrage, clair: r.texte, blocs: r.blocs, cle: info.cle, inverse: info.inverse, det: info.det, detMod: info.detMod, pgcd: info.pgcd, invDet: info.invDet };
+}
+
+const noyau = { Fr, add, sub, mul, div, neg, isZ, isOne, eqF, src, txt, parseNum, parseMat, parseSysteme, gauss, inverseJordan, mmul, puissance, ident, matSrc, fact, binom, isNul, isIdent, solutionSrc, nomVar, determinant, cofacteursLigne1, comatrice, sarrus, nettoyerHill, cleHillInverse, inverseModulaire, hillChiffrer, hillDechiffrer };
 if (typeof module !== 'undefined' && module.exports) module.exports = noyau;
 if (typeof TOOLS === 'undefined' || typeof window === 'undefined') return;
 window.ALG = noyau;
@@ -352,6 +458,108 @@ function toolBinom(root) {
 }
 
 
+
+function toolDet(root) {
+  root.innerHTML = '<div class="tool"><p class="muted">Déterminant exact d’une matrice <b>carrée 2 × 2, 3 × 3 ou 4 × 4</b> (lignes séparées par « ; », fractions <code>1/2</code> acceptées) : développement par <b>cofacteurs le long de la première ligne</b>, terme à terme, et règle de <b>Sarrus</b> en 3 × 3.</p>' +
+    '<div class="fields">' + ta('dtA', 'Matrice carrée A', '1 2 3 ; 0 1 4 ; 5 6 0', 4) + '</div><div class="out"></div></div>';
+  wire(root, ['dtA'], () => {
+    const A = parseMat(K(root, 'dtA').value, 'A'), n = A.length;
+    if (A[0].length !== n) throw new Error('A doit être carrée pour avoir un déterminant (ici ' + n + ' × ' + A[0].length + ').');
+    if (n < 2 || n > 4) throw new Error('Cet outil traite les matrices 2 × 2, 3 × 3 et 4 × 4.');
+    const termes = cofacteursLigne1(A), d = determinant(A);
+    let h = '<p>' + M_('A = ' + matSrc(A)) + '</p>';
+    h += '<h4>Développement le long de la première ligne</h4><ul>';
+    termes.forEach(t => {
+      h += '<li>' + M_('a_{1' + (t.j + 1) + '} = ' + src(t.a)) + ' ; cofacteur ' + M_('C_{1' + (t.j + 1) + '} = ' + (t.signe < 0 ? '-' : '+') + 'det(' + matSrc(t.mineur) + ') = ' + src(t.cofacteur)) +
+        ' ; contribution ' + M_(src(t.a) + ' × (' + src(t.cofacteur) + ') = ' + src(t.contribution)) + '</li>';
+    });
+    h += '</ul>' + MB('det(A) = ' + termes.map(t => '(' + src(t.contribution) + ')').join(' + ') + ' = ' + src(d));
+    if (n === 3) {
+      const s = sarrus(A);
+      h += '<h4>Vérification par la règle de Sarrus</h4><p>Diagonales descendantes : ' + s.descendantes.map(x => M_(src(x))).join(' + ') + ' = ' + M_(src(s.sommeDesc)) +
+        ' ; diagonales montantes : ' + s.montantes.map(x => M_(src(x))).join(' + ') + ' = ' + M_(src(s.sommeMont)) + '.</p>' +
+        MB('det(A) = ' + src(s.sommeDesc) + ' - (' + src(s.sommeMont) + ') = ' + src(s.valeur));
+    }
+    if (n === 2) h += '<p class="muted">Interprétation : l’aire du parallélogramme engendré par les colonnes vaut ' + M_('|det(A)| = ' + src(absF(d))) + (isZ(d) ? ' (colonnes colinéaires).' : ', avec une orientation ' + (d.n > 0n ? 'directe' : 'indirecte') + '.') + '</p>';
+    h += isZ(d)
+      ? '<p class="err"><b>det(A) = 0 : A n’est pas inversible</b> (pas d’inverse, pas de règle de Cramer : retour au pivot de Gauss).</p>'
+      : '<p class="gok"><b>det(A) = ' + esc(txt(d)) + ' ≠ 0 : A est inversible.</b> On a aussi ' + M_('det(A^{-1}) = frac{1}{' + src(d) + '} = ' + src(div(UN, d))) + '.</p>';
+    $('.out', root).innerHTML = h;
+  });
+}
+
+function toolHill(root) {
+  root.innerHTML = '<div class="tool"><p class="muted">Chiffrement de <b>Hill 2 × 2 modulo 26</b> (A = 0, …, Z = 25 ; blocs en colonnes). Le texte est nettoyé (majuscules, sans accents ni espaces) et complété par un <b>X</b> si besoin. La clé n’est acceptée que si <b>PGCD(det(K), 26) = 1</b>.</p>' +
+    '<div class="fields">' + ta('hlK', 'Clé K (2 × 2, entiers)', '3 3 ; 2 5', 2) + fld('hlT', 'Texte (clair ou cryptogramme)', 'BONJOUR') + '</div><div class="out"></div></div>';
+  wire(root, ['hlK', 'hlT'], () => {
+    const brut = parseMat(K(root, 'hlK').value, 'K');
+    if (brut.length !== 2 || brut[0].length !== 2 || brut.some(r => r.some(x => !isInt(x))))
+      throw new Error('La clé K doit être une matrice 2 × 2 à coefficients entiers.');
+    const Kmat = brut.map(r => r.map(x => Number(x.n)));
+    const texte = K(root, 'hlT').value;
+    let info;
+    try { info = cleHillInverse(Kmat); } catch (e) {
+      $('.out', root).innerHTML = '<p>' + M_('K = ' + matSrc(brut)) + '</p><p class="err"><b>' + esc(e.message) + '</b></p>';
+      return;
+    }
+    const chiff = hillChiffrer(texte, Kmat), dechiff = hillDechiffrer(texte, Kmat);
+    const matEnt = M => matSrc(M.map(r => r.map(x => Fr(x))));
+    const blocLigne = (b, cle) => '<li><code>' + esc(b.entree) + '</code> = ' + M_(matSrc(b.nombres.map(x => [Fr(x)]))) + ' ; ' +
+      M_(matEnt(cle) + matSrc(b.nombres.map(x => [Fr(x)])) + ' = ' + matSrc(b.produit.map(x => [Fr(x)])) + ' ≡ ' + matSrc(b.reste.map(x => [Fr(x)])) + ' mod 26') +
+      ' → <code>' + esc(b.sortie) + '</code></li>';
+    let h = '<p>' + M_('K = ' + matEnt(info.cle)) + ' ; ' + M_('det(K) = ' + info.det + ' ≡ ' + info.detMod + ' mod 26') +
+      ' ; PGCD(' + info.det + ', 26) = ' + info.pgcd + ' : <b>clé valide</b>. Inverse de ' + info.detMod + ' modulo 26 : ' + info.detMod + ' × ' + info.invDet + ' ≡ 1, donc ' +
+      M_('K^{-1} = ' + info.invDet + ' × ' + matEnt([[info.cle[1][1], -info.cle[0][1]], [-info.cle[1][0], info.cle[0][0]]]) + ' ≡ ' + matEnt(info.inverse) + ' mod 26') + '.</p>';
+    h += '<h4>Chiffrement du texte saisi</h4><p>Texte nettoyé' + (chiff.bourrage ? ' (avec X de bourrage)' : '') + ' : <code>' + esc(chiff.clair) + '</code></p><ul>' +
+      chiff.blocs.map(b => blocLigne(b, info.cle)).join('') + '</ul>' +
+      '<p class="gok">Cryptogramme : <code>' + esc(chiff.chiffre) + '</code></p>';
+    h += '<h4>Déchiffrement du texte saisi (interprété comme un cryptogramme)</h4><p>Cryptogramme nettoyé' + (dechiff.bourrage ? ' (longueur impaire : X ajouté, le cryptogramme semble incomplet)' : '') + ' : <code>' + esc(dechiff.chiffre) + '</code></p><ul>' +
+      dechiff.blocs.map(b => blocLigne(b, info.inverse)).join('') + '</ul>' +
+      '<p class="gok">Texte clair : <code>' + esc(dechiff.clair) + '</code>' + (dechiff.clair.endsWith('X') ? ' (le X final est peut-être le bourrage)' : '') + '</p>';
+    $('.out', root).innerHTML = h;
+  });
+}
+
+function toolNumpy(root) {
+  root.innerHTML = '<div class="tool"><p class="muted">Simulateur <b>NumPy</b> en calcul <b>exact</b> : produit <code>A @ B</code> coefficient par coefficient, inverse par <b>Gauss-Jordan</b> comme <code>np.linalg.inv(A)</code> (qui, lui, donne des flottants approchés), avec le code Python équivalent.</p>' +
+    '<div class="fields">' + ta('npA', 'Matrice A', '1 2 ; 3 4', 3) + ta('npB', 'Matrice B', '2 0 ; 1 3', 3) + '</div><div class="out"></div></div>';
+  wire(root, ['npA', 'npB'], () => {
+    const A = parseMat(K(root, 'npA').value, 'A'), B = parseMat(K(root, 'npB').value, 'B');
+    const py = M => '[[' + M.map(r => r.map(txt).join(', ')).join('], [') + ']]';
+    const approx = M => '[[' + M.map(r => r.map(x => { const v = Number(x.n) / Number(x.d); return (Math.round(v * 1e6) / 1e6).toString(); }).join(' ')).join('] [') + ']]';
+    let h = '<p>' + M_('A = ' + matSrc(A)) + ' (' + A.length + ' × ' + A[0].length + ') ; ' + M_('B = ' + matSrc(B)) + ' (' + B.length + ' × ' + B[0].length + ').</p>';
+    let code = 'import numpy as np\n\nA = np.array(' + py(A) + ', dtype=float)\nB = np.array(' + py(B) + ', dtype=float)\n';
+    h += '<h4>Produit A @ B</h4>';
+    if (A[0].length === B.length) {
+      const P = mmul(A, B);
+      h += MB('A @ B = ' + matSrc(P)) + '<details><summary>Détail des coefficients (ligne i × colonne j)</summary><ul>' +
+        P.map((r, i) => r.map((v, j) => '<li>' + M_('c_{' + (i + 1) + (j + 1) + '} = ' + A[i].map((x, k) => (k ? '+' : '') + '(' + src(x) + ')(' + src(B[k][j]) + ')').join('') + ' = ' + src(v)) + '</li>').join('')).join('') + '</ul></details>';
+      code += 'print(A @ B)   # ' + approx(P) + '\n';
+    } else {
+      h += '<p class="err">Produit impossible : A a ' + A[0].length + ' colonnes mais B a ' + B.length + ' lignes. NumPy lèverait une <code>ValueError</code> (formats incompatibles pour <code>@</code>).</p>';
+      code += 'print(A @ B)   # ValueError : formats incompatibles\n';
+    }
+    h += '<h4>Inverse de A (Gauss-Jordan exact, comme np.linalg.inv)</h4>';
+    if (A.length !== A[0].length) {
+      h += '<p class="err">A n’est pas carrée : pas d’inverse. <code>np.linalg.inv(A)</code> lèverait une <code>LinAlgError</code>.</p>';
+      code += 'print(np.linalg.inv(A))   # LinAlgError : matrice non carrée\n';
+    } else {
+      const r = inverseJordan(A), n = A.length;
+      r.steps.forEach((s, i) => { if (i) h += etape('Étape ' + i, s, MB(matSrc(s.M, n))); });
+      if (!r.inversible) {
+        h += '<p class="err"><b>A n’est pas inversible</b> (déterminant nul) : <code>np.linalg.inv(A)</code> lèverait une <code>LinAlgError: Singular matrix</code>.</p>';
+        code += 'print(np.linalg.inv(A))   # LinAlgError: Singular matrix\n';
+      } else {
+        h += '<p class="gok">Inverse exact :</p>' + MB('A^{-1} = ' + matSrc(r.inv)) +
+          '<p class="muted">NumPy afficherait les mêmes valeurs en flottants approchés : <code>' + esc(approx(r.inv)) + '</code>. Contrôle : A × A<sup>-1</sup> ' + (r.verif ? '= I ✓' : '≠ I ✗') + '.</p>';
+        code += 'print(np.linalg.inv(A))   # ' + approx(r.inv) + '\n';
+      }
+    }
+    h += '<h4>Code Python équivalent</h4><pre class="f">' + esc(code) + '</pre>';
+    $('.out', root).innerHTML = h;
+  });
+}
+
 /* ---- démos graphiques : deux droites du plan ---- */
 function dessinDroites(L, pt) {
   const W = 320, S = 15, o = W / 2, X = x => o + x * S, Y = y => o - y * S;
@@ -406,6 +614,9 @@ function toolParam(root) {
   { id: 'inv', name: 'Inverse (Gauss-Jordan)', fn: toolInv, desc: 'Inverse d’une matrice par (A | I), et résolution de AX = B.' },
   { id: 'droites', name: 'Deux droites', fn: toolDroites, desc: 'Deux droites ax + by = e et cx + dy = f.' },
   { id: 'param', name: 'Système avec paramètre', fn: toolParam, desc: 'Fais varier m.' },
-  { id: 'binom', name: 'Factorielles et binôme', fn: toolBinom, desc: 'n!, coefficients binomiaux, triangle de Pascal, développement de (a + b)^n.' }
+  { id: 'binom', name: 'Factorielles et binôme', fn: toolBinom, desc: 'n!, coefficients binomiaux, triangle de Pascal, développement de (a + b)^n.' },
+  { id: 'det', name: 'Déterminant et cofacteurs', fn: toolDet, desc: 'Déterminant exact 2 × 2, 3 × 3 ou 4 × 4 : développement par cofacteurs terme à terme, Sarrus en 3 × 3, inversibilité.' },
+  { id: 'hill', name: 'Chiffrement de Hill', fn: toolHill, desc: 'Chiffrement et déchiffrement de Hill 2 × 2 modulo 26, bloc par bloc ; clé refusée si PGCD(det(K), 26) ≠ 1.' },
+  { id: 'numpy', name: 'Simulateur NumPy', fn: toolNumpy, desc: 'Produit A @ B coefficient par coefficient et inverse exact par Gauss-Jordan, avec le code Python équivalent.' }
 ].forEach(t => TOOLS.push(t));
 })();

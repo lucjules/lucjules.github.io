@@ -2,8 +2,8 @@
 COURS.recurrence = {
 id: 'recurrence', nom: 'Récurrence et suites', page: 'recurrence.html', partie: 'Sous-chapitre 1.3', titre: 'Récurrence et suites',
 hero: 'Prouver une infinité de cas… en deux étapes',
-lead: 'Le raisonnement par récurrence démontre une propriété pour tous les entiers à la fois. Deux leçons : la méthode, puis ses applications aux sommes classiques et aux suites.',
-outils: [],
+lead: 'Le raisonnement par récurrence démontre une propriété pour tous les entiers à la fois. Trois leçons : la méthode, ses applications aux sommes classiques et aux suites, puis la récurrence forte et les sommes télescopiques.',
+outils: ['sommes'],
 pieges: [
   ['Hérédité sans initialisation', 'Sans le premier rang vérifié, la preuve ne démarre pas : « $n = n + 1$ » est héréditaire mais fausse.'],
   ['Supposer P(n + 1)', 'Dans l’hérédité, on suppose $P(n)$ et on démontre $P(n + 1)$ : jamais l’inverse.'],
@@ -222,5 +222,130 @@ meth: 'Récurrence : $u_{n+1} = n(n+1) + 2n + 2$, puis factorise.',
 s: `<p>$u_1 = 2$, $u_2 = 6$, $u_3 = 12$, $u_4 = 20$ : ce sont $1 × 2$, $2 × 3$, $3 × 4$, $4 × 5$. On conjecture $u_n = n(n + 1)$.</p><p><b>Initialisation</b> : $u_0 = 0 = 0 × 1$ ✓. <b>Hérédité</b> : si $u_n = n(n+1)$, alors $u_{n+1} = n(n+1) + 2n + 2 = n^2 + 3n + 2 = (n + 1)(n + 2)$ ✓. <b>Conclusion</b> : $u_n = n(n + 1)$ pour tout $n ∈ ℕ$. ∎</p>` })
 ]
 },
+{
+id: 'r3', court: 'Récurrence forte et télescopage', titre: 'Récurrence forte, suites récurrentes et sommes télescopiques', duree: '1 h 30',
+resume: 'Supposer la propriété à tous les rangs précédents, les suites définies par deux termes (Fibonacci), les sommes qui se télescopent et l’inégalité de Bernoulli.',
+intro: 'La récurrence simple suppose $P(n)$ pour prouver $P(n + 1)$. Parfois il faut <b>tous</b> les rangs précédents, ou <b>deux</b> rangs à la fois : c’est la récurrence forte. On en profite pour les sommes télescopiques, qui se calculent sans récurrence, et pour l’inégalité de Bernoulli.',
+objectifs: [
+  'énoncer et utiliser la <b>récurrence forte</b> et la récurrence à <b>deux pas</b> (double initialisation) ;',
+  'travailler avec une suite définie par $u_{n+2}$ en fonction de $u_{n+1}$ et $u_n$, type <b>Fibonacci</b>, et démontrer une formule la concernant ;',
+  'calculer une <b>somme télescopique</b> et effectuer un <b>changement d’indice</b> ;',
+  'démontrer et utiliser l’<b>inégalité de Bernoulli</b>.'
+],
+prerequis: ['Le raisonnement par récurrence (chapitre 1).', 'Les sommes classiques (chapitre 2).'],
+sections: [
+{ t: 'La récurrence forte', h: `
+<p>Dans la récurrence simple, l’hérédité suppose $P(n)$ pour démontrer $P(n + 1)$. Dans la <b>récurrence forte</b>, on suppose la propriété vraie à <b>tous</b> les rangs depuis le début : c’est utile quand le rang $n + 1$ dépend d’un rang bien plus petit, inconnu à l’avance.</p>
+${bThm('Principe de récurrence forte', `<p>Pour montrer que $P(n)$ est vraie pour tout entier $n ≥ n_0$ :</p>${steps([
+  '<b>Initialisation</b> : vérifier $P(n_0)$.',
+  '<b>Hérédité forte</b> : soit $n ≥ n_0$ fixé. On suppose $P(n_0)$, $P(n_0 + 1)$, …, $P(n)$ <b>toutes vraies</b>, et on démontre $P(n + 1)$.',
+  '<b>Conclusion</b> : $P(n)$ est vraie pour tout $n ≥ n_0$.'])}`)}
+${bEx('Tout entier n ≥ 2 est un produit de nombres premiers', `<p>$P(n)$ : « $n$ s’écrit comme un produit de nombres premiers ».</p>
+<p><b>Initialisation.</b> $n = 2$ est premier : c’est un produit d’un seul premier ✓.</p>
+<p><b>Hérédité forte.</b> Soit $n ≥ 2$ et supposons $P(2), …, P(n)$ vraies. Regardons $n + 1$ : soit il est premier (terminé), soit $n + 1 = ab$ avec $2 ≤ a ≤ n$ et $2 ≤ b ≤ n$. Par hypothèse forte, $a$ et $b$ sont des produits de premiers, donc $n + 1 = ab$ aussi.</p>
+<p><b>Conclusion.</b> Tout entier $n ≥ 2$ est un produit de nombres premiers. ∎</p>
+<p>La récurrence simple ne suffirait pas : $a$ et $b$ sont en général <b>strictement plus petits</b> que $n$, pas égaux à $n$.</p>`)}
+${bTrap('Double initialisation', '<p>Si l’hérédité utilise $P(n)$ <b>et</b> $P(n + 1)$ pour prouver $P(n + 2)$ (récurrence à <b>deux pas</b>), il faut vérifier <b>deux</b> rangs au départ : $P(n_0)$ et $P(n_0 + 1)$. Avec un seul, la chaîne ne démarre pas : le premier pas demanderait un rang qu’on n’a pas vérifié.</p>')}
+${quick('Une suite est définie par $u_0$, $u_1$ et $u_{n+2} = u_{n+1} + u_n$. Combien de termes faut-il vérifier dans l’initialisation d’une preuve par récurrence sur $u_n$ ?', '2', 'L’hérédité utilise deux rangs consécutifs : il faut initialiser aux rangs 0 <b>et</b> 1.')}` },
+
+{ t: 'Suites définies par deux termes : Fibonacci', h: `
+${bDef('Suite de Fibonacci', `<p>La suite de <b>Fibonacci</b> est définie par $F_0 = 0$, $F_1 = 1$ et, pour tout $n ≥ 0$ :</p>$$F_{n+2} = F_{n+1} + F_n$$<p>Chaque terme est la somme des deux précédents : $0, 1, 1, 2, 3, 5, 8, 13, 21, 34, …$</p>`)}
+<p>Une telle suite exige <b>deux valeurs de départ</b> : connaître seulement $F_0$ ne permet pas de calculer $F_2$. C’est la même raison qui impose la double initialisation dans les preuves.</p>
+${bEx('Prouver une formule sur Fibonacci', `<p>Montrons que pour tout $n ≥ 0$ : $F_0 + F_1 + … + F_n = F_{n+2} - 1$.</p>
+<p><b>Initialisation</b> ($n = 0$) : $F_0 = 0$ et $F_2 - 1 = 1 - 1 = 0$ ✓.</p>
+<p><b>Hérédité.</b> Supposons la formule au rang $n$. Alors</p>$$F_0 + … + F_n + F_{n+1} = (F_{n+2} - 1) + F_{n+1} ;; hypothèse de récurrence
+ = F_{n+3} - 1 ;; car F_{n+3} = F_{n+2} + F_{n+1}$$
+<p>C’est la formule au rang $n + 1$. <b>Conclusion</b> : elle est vraie pour tout $n ≥ 0$. ∎</p>
+<p>Contrôle pour $n = 4$ : $0 + 1 + 1 + 2 + 3 = 7$ et $F_6 - 1 = 8 - 1 = 7$ ✓.</p>`)}
+${bEx('Une formule qui exige les deux rangs', `<p>Soit $(v_n)$ définie par $v_0 = 1$, $v_1 = 2$ et $v_{n+2} = v_{n+1} + 2v_n$. On conjecture $v_n = 2^n$.</p>
+<p><b>Double initialisation</b> : $v_0 = 1 = 2^0$ et $v_1 = 2 = 2^1$ ✓.</p>
+<p><b>Hérédité à deux pas.</b> Supposons $v_n = 2^n$ et $v_{n+1} = 2^{n+1}$. Alors $v_{n+2} = 2^{n+1} + 2 × 2^n = 2^{n+1} + 2^{n+1} = 2^{n+2}$ ✓.</p>
+<p><b>Conclusion</b> : $v_n = 2^n$ pour tout $n ∈ ℕ$. ∎</p>`)}
+${quick('Dans la suite de Fibonacci ($F_0 = 0$, $F_1 = 1$), que vaut $F_8$ ?', '21', '0, 1, 1, 2, 3, 5, 8, 13, 21 : $F_8 = 21$.')}` },
+
+{ t: 'Sommes télescopiques et changement d’indice', h: `
+<p>Certaines sommes se calculent <b>sans récurrence</b> : les termes intermédiaires s’annulent deux à deux, comme les tubes d’une longue-vue qui rentrent les uns dans les autres.</p>
+${bThm('Somme télescopique', `<p>Pour toute suite $(u_k)$ et tous entiers $p ≤ n$ :</p>$$∑_{k=p}^{n} (u_{k+1} - u_k) = u_{n+1} - u_p$$<p>En effet, la somme s’écrit $(u_{p+1} - u_p) + (u_{p+2} - u_{p+1}) + … + (u_{n+1} - u_n)$ : tout s’annule sauf le dernier $u_{n+1}$ et le premier $-u_p$.</p>`)}
+${bEx('La somme des 1/(k(k + 1))', `<p>On décompose : $frac{1}{k(k+1)} = frac{1}{k} - frac{1}{k+1}$ (vérifie : $frac{(k+1) - k}{k(k+1)} = frac{1}{k(k+1)}$). Donc</p>$$∑_{k=1}^{n} frac{1}{k(k+1)} = (1 - frac{1}{2}) + (frac{1}{2} - frac{1}{3}) + … + (frac{1}{n} - frac{1}{n+1}) = 1 - frac{1}{n+1} = frac{n}{n+1}$$
+<p>Par exemple pour $n = 3$ : $frac{1}{2} + frac{1}{6} + frac{1}{12} = frac{6 + 2 + 1}{12} = frac{9}{12} = frac{3}{4}$ ✓.</p>`)}
+${bMeth('Changement d’indice', `<p>Renommer l’indice ne change pas la somme, à condition de décaler aussi les bornes : $∑_{k=1}^{n} u_{k+1} = ∑_{j=2}^{n+1} u_j$ (on pose $j = k + 1$). C’est ce qui permet de reconnaître un télescopage : $∑_{k=1}^{n} u_{k+1} - ∑_{k=1}^{n} u_k = u_{n+1} - u_1$, car les termes $u_2, …, u_n$ apparaissent dans les deux sommes.</p>`)}
+${demo('sommes', null, 'Sommes : termes, somme partielle exacte et formule fermée')}
+${quick('Que vaut $∑_{k=1}^{9} frac{1}{k(k+1)}$ ? (une fraction)', '9/10|0.9|0,9', 'La formule donne $frac{n}{n+1}$ avec $n = 9$ : $frac{9}{10}$.', 'Décompose $frac{1}{k(k+1)} = frac{1}{k} - frac{1}{k+1}$ et télescope.')}` },
+
+{ t: 'L’inégalité de Bernoulli', h: `
+${bThm('Inégalité de Bernoulli', `<p>Pour tout réel $x ≥ -1$ et tout entier $n ∈ ℕ$ :</p>$$(1 + x)^n ≥ 1 + nx$$`)}
+${bProof('par récurrence sur n', `<p>$P(n)$ : « $(1 + x)^n ≥ 1 + nx$ », avec $x ≥ -1$ fixé.</p>
+<p><b>Initialisation</b> ($n = 0$) : $(1 + x)^0 = 1 ≥ 1 + 0$ ✓.</p>
+<p><b>Hérédité.</b> Supposons $P(n)$. Comme $1 + x ≥ 0$, on peut multiplier les deux membres par $1 + x$ sans changer le sens de l’inégalité :</p>$$(1 + x)^{n+1} = (1 + x)^n (1 + x) ≥ (1 + nx)(1 + x) ;; hypothèse de récurrence
+ = 1 + (n + 1)x + nx^2 ;; on développe
+ ≥ 1 + (n + 1)x ;; car nx² ≥ 0$$
+<p>C’est $P(n + 1)$. <b>Conclusion</b> : $(1 + x)^n ≥ 1 + nx$ pour tout $n ∈ ℕ$. ∎</p>`)}
+${bEx('Une minoration sans calculatrice', '<p>Avec $x = 0,01$ et $n = 100$ : $1,01^{100} = (1 + 0,01)^{100} ≥ 1 + 100 × 0,01 = 2$. Un capital placé à 1 % par période double donc en <b>au plus</b> 100 périodes. De même, $(1 + frac{1}{n})^n ≥ 1 + n × frac{1}{n} = 2$ pour tout $n ≥ 1$.</p>')}
+${bTrap('La condition x ≥ −1', '<p>Elle sert dans l’hérédité : multiplier par $1 + x$ ne conserve le sens de l’inégalité que si $1 + x ≥ 0$. Sans elle, c’est faux : pour $x = -4$ et $n = 3$, $(1 - 4)^3 = -27$ alors que $1 + 3 × (-4) = -11$, et $-27 < -11$.</p>')}
+${quick('Bernoulli avec $x = 0,02$ et $n = 50$ donne $1,02^{50} ≥$ ? (un nombre)', '2', '$1 + 50 × 0,02 = 1 + 1 = 2$.')}` }
+],
+retenir: [
+  '<b>Récurrence forte</b> : on suppose $P(n_0), …, P(n)$ toutes vraies pour prouver $P(n + 1)$.',
+  '<b>Double initialisation</b> : si l’hérédité utilise deux rangs, on vérifie deux rangs au départ.',
+  '<b>Fibonacci</b> : $F_0 = 0$, $F_1 = 1$, $F_{n+2} = F_{n+1} + F_n$ ; $F_0 + … + F_n = F_{n+2} - 1$.',
+  '<b>Télescopage</b> : $∑_{k=p}^{n} (u_{k+1} - u_k) = u_{n+1} - u_p$ ; en particulier $∑_{k=1}^{n} frac{1}{k(k+1)} = frac{n}{n+1}$.',
+  '<b>Changement d’indice</b> : décaler l’indice impose de décaler les bornes dans le même sens.',
+  '<b>Bernoulli</b> : $(1 + x)^n ≥ 1 + nx$ pour $x ≥ -1$ (récurrence, multiplication par $1 + x ≥ 0$).'
+],
+pieges: [
+  ['Une seule initialisation pour deux pas', 'Si $u_{n+2}$ dépend de $u_{n+1}$ et $u_n$, il faut vérifier les rangs 0 et 1.'],
+  ['Bornes du changement d’indice', '$∑_{k=1}^{n} u_{k+1} = ∑_{j=2}^{n+1} u_j$ : oublier de décaler les bornes fausse la somme d’un terme.'],
+  ['Bernoulli sans x ≥ −1', 'La preuve multiplie par $1 + x$ : sans $1 + x ≥ 0$, l’inégalité peut être fausse.']
+],
+quiz: [
+  Q('Dans une récurrence forte, l’hypothèse de récurrence est…', ['P(n₀), …, P(n) toutes vraies', 'P(n) vraie seulement', 'P(n + 1) vraie', 'P(0) fausse'], 'On suppose la propriété à tous les rangs jusqu’à n pour prouver le rang n + 1.'),
+  Q('Une suite définie par u₀, u₁ et uₙ₊₂ = uₙ₊₁ + 2uₙ exige, dans une preuve par récurrence…', ['une double initialisation (rangs 0 et 1)', 'aucune initialisation', 'une initialisation au rang 2 seulement', 'trois initialisations'], 'L’hérédité utilise deux rangs consécutifs : il faut en vérifier deux au départ.'),
+  Q('Avec F₀ = 0 et F₁ = 1, la suite de Fibonacci commence par…', ['0, 1, 1, 2, 3, 5, 8', '1, 1, 2, 3, 5, 8, 13', '0, 1, 2, 3, 5, 8, 13', '0, 1, 1, 3, 5, 8, 13'], 'Chaque terme est la somme des deux précédents : 0, 1, 1, 2, 3, 5, 8, 13…'),
+  Q('La somme Σ_{k=1}^{n} 1/(k(k + 1)) vaut…', ['n/(n + 1)', '1/n', '(n + 1)/n', '1 − 1/n'], 'Par télescopage : 1 − 1/(n + 1) = n/(n + 1).'),
+  Q('Le changement d’indice j = k + 1 transforme Σ_{k=1}^{n} u_{k+1} en…', ['Σ_{j=2}^{n+1} u_j', 'Σ_{j=1}^{n} u_j', 'Σ_{j=0}^{n−1} u_j', 'Σ_{j=2}^{n} u_j'], 'Quand k va de 1 à n, j = k + 1 va de 2 à n + 1.'),
+  Q('L’inégalité de Bernoulli affirme que, pour x ≥ −1…', ['(1 + x)ⁿ ≥ 1 + nx', '(1 + x)ⁿ ≤ 1 + nx', '(1 + x)ⁿ = 1 + nx', '(1 + x)ⁿ ≥ 1 + xⁿ'], 'Par récurrence : on multiplie par 1 + x ≥ 0 et le terme nx² ≥ 0 donne le résultat.')
+],
+cartes: [
+  C('Récurrence forte', 'Initialisation P(n₀).\nHérédité : P(n₀), …, P(n) vraies ⇒ P(n + 1).\nConclusion : P(n) pour tout n ≥ n₀.'),
+  C('Quand faut-il une double initialisation ?', 'Quand l’hérédité utilise deux rangs (uₙ₊₂ en fonction de uₙ₊₁ et uₙ) : vérifier les rangs 0 et 1.'),
+  C('Suite de Fibonacci', 'F₀ = 0, F₁ = 1, Fₙ₊₂ = Fₙ₊₁ + Fₙ.\n0, 1, 1, 2, 3, 5, 8, 13, 21…\nF₀ + … + Fₙ = Fₙ₊₂ − 1.'),
+  C('Somme télescopique', 'Σ_{k=p}^{n} (u_{k+1} − u_k) = u_{n+1} − u_p.\nEx. : Σ 1/(k(k+1)) = 1 − 1/(n+1) = n/(n+1).'),
+  C('Inégalité de Bernoulli', '(1 + x)ⁿ ≥ 1 + nx pour x ≥ −1 et n ∈ ℕ.\nPreuve par récurrence : multiplier par 1 + x ≥ 0.')
+],
+exos: [
+X('Exercice 1', { id: 'r3-1', niv: 1, src: 'Synthèse', q: `<ol><li>Montrer que pour tout $k ≥ 1$, $frac{1}{k(k+1)} = frac{1}{k} - frac{1}{k+1}$.</li><li>En déduire la valeur de $S_n = ∑_{k=1}^{n} frac{1}{k(k+1)}$ en fonction de $n$, puis la valeur exacte de $S_{99}$.</li></ol>`,
+indice: 'Écris la somme en remplaçant chaque terme par la différence, puis regarde ce qui s’annule.',
+meth: 'Décomposition en différence, puis télescopage : il ne reste que le premier et le dernier terme.',
+s: `<ol><li>$frac{1}{k} - frac{1}{k+1} = frac{(k+1) - k}{k(k+1)} = frac{1}{k(k+1)}$ ✓.</li>
+<li>$$S_n = (1 - frac{1}{2}) + (frac{1}{2} - frac{1}{3}) + … + (frac{1}{n} - frac{1}{n+1}) = 1 - frac{1}{n+1} = frac{n}{n+1}$$<p>Tous les termes intermédiaires s’annulent deux à deux. Pour $n = 99$ : $S_{99} = frac{99}{100}$.</p></li></ol>` }),
+
+X('Exercice 2', { id: 'r3-2', niv: 2, src: 'Synthèse', q: `<p>La suite de Fibonacci est définie par $F_0 = 0$, $F_1 = 1$ et $F_{n+2} = F_{n+1} + F_n$.</p><ol><li>Calculer $F_2, …, F_7$.</li><li>Démontrer par récurrence que pour tout $n ≥ 0$, $F_0 + F_1 + … + F_n = F_{n+2} - 1$.</li></ol>`,
+indice: 'Pour l’hérédité, ajoute $F_{n+1}$ des deux côtés et reconnais $F_{n+3} = F_{n+2} + F_{n+1}$.',
+meth: 'Somme au rang $n + 1$ = somme au rang $n$ + $F_{n+1}$, hypothèse de récurrence, puis définition de Fibonacci.',
+s: `<ol><li>$F_2 = 1$, $F_3 = 2$, $F_4 = 3$, $F_5 = 5$, $F_6 = 8$, $F_7 = 13$.</li>
+<li>$P(n)$ : $F_0 + … + F_n = F_{n+2} - 1$. <b>Initialisation</b> ($n = 0$) : $F_0 = 0$ et $F_2 - 1 = 0$ ✓. <b>Hérédité</b> : si $P(n)$ est vraie, alors $$F_0 + … + F_n + F_{n+1} = (F_{n+2} - 1) + F_{n+1} = F_{n+3} - 1$$ car $F_{n+3} = F_{n+2} + F_{n+1}$ : c’est $P(n + 1)$. <b>Conclusion</b> : la formule est vraie pour tout $n ≥ 0$. ∎ (Contrôle : $F_0 + … + F_5 = 0 + 1 + 1 + 2 + 3 + 5 = 12 = F_7 - 1$ ✓.)</li></ol>` }),
+
+X('Exercice 3', { id: 'r3-3', niv: 2, src: 'Synthèse', q: `<p>Soit $(v_n)$ définie par $v_0 = 1$, $v_1 = 2$ et $v_{n+2} = v_{n+1} + 2v_n$ pour tout $n ≥ 0$.</p><ol><li>Calculer $v_2$, $v_3$, $v_4$ et conjecturer une formule pour $v_n$.</li><li>Démontrer la conjecture par récurrence. Combien de rangs faut-il initialiser, et pourquoi ?</li></ol>`,
+indice: 'Les valeurs obtenues doivent te rappeler les puissances de 2.',
+meth: 'Récurrence à deux pas : double initialisation, puis on suppose la formule aux rangs $n$ et $n + 1$.',
+s: `<ol><li>$v_2 = v_1 + 2v_0 = 2 + 2 = 4$, $v_3 = v_2 + 2v_1 = 4 + 4 = 8$, $v_4 = v_3 + 2v_2 = 8 + 8 = 16$. Avec $v_0 = 1$ et $v_1 = 2$, on conjecture $v_n = 2^n$.</li>
+<li><b>Double initialisation</b> : $v_0 = 1 = 2^0$ et $v_1 = 2 = 2^1$ ✓. Il faut deux rangs car l’hérédité calcule $v_{n+2}$ à partir de $v_{n+1}$ <b>et</b> $v_n$ : avec le seul rang 0, on ne pourrait pas démarrer. <b>Hérédité</b> : supposons $v_n = 2^n$ et $v_{n+1} = 2^{n+1}$. Alors $v_{n+2} = v_{n+1} + 2v_n = 2^{n+1} + 2 × 2^n = 2^{n+1} + 2^{n+1} = 2^{n+2}$ ✓. <b>Conclusion</b> : $v_n = 2^n$ pour tout $n ∈ ℕ$. ∎</li></ol>` }),
+
+X('Exercice 4', { id: 'r3-4', niv: 2, src: 'Synthèse', q: `<ol><li>Démontrer par récurrence l’inégalité de Bernoulli : pour $x ≥ -1$ et $n ∈ ℕ$, $(1 + x)^n ≥ 1 + nx$.</li><li>En déduire, sans calculatrice, que $1,005^{200} ≥ 2$.</li></ol>`,
+indice: 'Dans l’hérédité, multiplie les deux membres par $1 + x$ : pourquoi le sens de l’inégalité est-il conservé ?',
+meth: 'Récurrence sur $n$ à $x$ fixé ; le terme $nx^2$ qui apparaît est positif.',
+s: `<ol><li>$P(n)$ : $(1 + x)^n ≥ 1 + nx$, avec $x ≥ -1$ fixé. <b>Initialisation</b> ($n = 0$) : $1 ≥ 1$ ✓. <b>Hérédité</b> : supposons $P(n)$. Comme $1 + x ≥ 0$, multiplier par $1 + x$ conserve l’inégalité : $$(1 + x)^{n+1} = (1 + x)^n (1 + x) ≥ (1 + nx)(1 + x) = 1 + (n + 1)x + nx^2 ≥ 1 + (n + 1)x$$ car $nx^2 ≥ 0$. C’est $P(n + 1)$. <b>Conclusion</b> : l’inégalité est vraie pour tout $n ∈ ℕ$. ∎</li>
+<li>Bernoulli avec $x = 0,005$ et $n = 200$ : $1,005^{200} ≥ 1 + 200 × 0,005 = 1 + 1 = 2$.</li></ol>` }),
+
+X('Exercice 5', { id: 'r3-5', niv: 3, src: 'Travail perso', q: `<p>On dispose de pièces de 3 et de 5 euros en quantité illimitée. Montrer par récurrence forte que tout montant entier $n ≥ 8$ euros peut être payé exactement avec ces pièces.</p>`,
+indice: 'Commence par payer 8, 9 et 10 euros. Ensuite, pour payer un montant plus grand, paie d’abord une pièce de 3 euros : que reste-t-il ?',
+meth: 'Initialiser aux rangs 8, 9, 10, puis hérédité forte : $n + 1 = 3 + (n - 2)$ avec $n - 2 ≥ 8$ et $n - 2 < n + 1$.',
+s: `<p>$P(n)$ : « le montant $n$ peut être payé en pièces de 3 et 5 euros ».</p>
+<p><b>Initialisations.</b> $8 = 3 + 5$, $9 = 3 + 3 + 3$, $10 = 5 + 5$ : $P(8)$, $P(9)$ et $P(10)$ sont vraies.</p>
+<p><b>Hérédité forte.</b> Soit $n ≥ 10$ et supposons $P(8), …, P(n)$ vraies. Pour payer $n + 1$ euros, on commence par une pièce de 3 euros : il reste $n + 1 - 3 = n - 2$ euros. Or $n ≥ 10$ donne $n - 2 ≥ 8$, et $n - 2 < n + 1$ donc $n - 2 ≤ n$ : par hypothèse forte, $P(n - 2)$ est vraie, le reste est payable. Donc $n + 1$ est payable : $P(n + 1)$ est vraie.</p>
+<p><b>Conclusion.</b> Par récurrence forte, tout montant $n ≥ 8$ est payable. ∎ (Exemple : $23 = 3 + 20$ et $20 = 5 + 5 + 5 + 5$, soit $23 = 3 + 5 + 5 + 5 + 5$.)</p>
+<p>Remarque : la récurrence simple ne suffirait pas, car on utilise le rang $n - 2$, pas le rang $n$ ; et il fallait trois initialisations pour amorcer le mécanisme.</p>` })
+]
+}
 ]
 };

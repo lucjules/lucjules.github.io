@@ -2,7 +2,7 @@
 COURS.logique = {
 id: 'logique', nom: 'Logique', page: 'logique.html', partie: 'Sous-chapitre 1.1', titre: 'Logique mathématique',
 hero: 'Raisonner sans se tromper : de la proposition au circuit',
-lead: 'Quatre leçons pour passer des tables de vérité aux additionneurs : propositions et quantificateurs, algèbre de Boole, implication et contraposée, circuits logiques.',
+lead: 'Cinq leçons pour passer des tables de vérité aux additionneurs : propositions et quantificateurs, algèbre de Boole, implication et contraposée, circuits logiques et leur synthèse.',
 outils: ['tv', 'adder'],
 pieges: [
   ['Réciproque ≠ contraposée', '$P ⇒ Q$ est équivalente à $¬Q ⇒ ¬P$ (contraposée), <b>pas</b> à $Q ⇒ P$ (réciproque).'],
@@ -716,5 +716,135 @@ s: `<ol><li>${tt(['p', 'r', 'p ⊕ r', 'p ⇔ (p ⊕ r)'], [[1, 1, 0, 0], [1, 0,
 <li>Table (1 si exactement une entrée vaut 1) : $(1,1) → 0$ ; $(1,0) → 1$ ; $(0,1) → 1$ ; $(0,0) → 0$. Lignes à 1 : $(1,0)$ et $(0,1)$ :$$f = (a ∧ ¬b) ∨ (¬a ∧ b) = a ⊕ b$$<p>Schéma : deux portes NON (pour $¬a$ et $¬b$), deux portes ET ($a ∧ ¬b$ et $¬a ∧ b$) et une porte OU ; ou simplement une porte <b>XOR</b>.</p></li></ol>` })
 ]
 },
+{
+id: 'l5', court: 'Des tables aux portes', titre: 'Synthèse de circuits : des tables aux portes', duree: '1 h 30',
+resume: 'La forme disjonctive canonique, sa simplification, le NAND universel, et l’additionneur complet reconstruit de la table de vérité jusqu’aux portes.',
+intro: 'Le chapitre précédent a montré des circuits déjà construits. Ici on fait le chemin complet, comme un concepteur : <b>table de vérité → expression → simplification → portes</b>. C’est la synthèse, et l’additionneur complet en est l’exemple fil rouge.',
+objectifs: [
+  'construire la <b>forme disjonctive canonique</b> d’une fonction depuis sa table de vérité ;',
+  '<b>simplifier</b> cette forme avec les lois de Boole pour réduire le nombre de portes ;',
+  'synthétiser un circuit avec le seul <b>NAND</b>, porte universelle ;',
+  'reconstruire l’<b>additionneur complet</b> : table, expressions de $S$ et $C_{out}$, portes ;',
+  'chaîner deux additionneurs sur <b>2 bits</b> et entrevoir soustracteur et comparateur.'
+],
+prerequis: ['Synthèse, NAND et additionneurs (chapitre 4).', 'Les lois de l’algèbre de Boole (chapitre 2).'],
+sections: [
+{ t: 'La forme disjonctive canonique', h: `
+${bDef('Minterme et forme disjonctive canonique', `<p>Un <b>minterme</b> est une conjonction (ET) où <b>chaque variable apparaît exactement une fois</b>, niée ou non : par exemple $a ∧ ¬b ∧ c$. La <b>forme disjonctive canonique</b> (FDC) d’une fonction est la disjonction (OU) des mintermes correspondant aux lignes de la table de vérité où la sortie vaut <b>1</b>.</p>`)}
+${bMeth('Construire la FDC', `${steps([
+  'Repère les lignes où la sortie vaut <b>1</b>.',
+  'Pour chacune, écris le minterme : variable telle quelle si elle vaut 1, <b>niée</b> si elle vaut 0.',
+  'Relie les mintermes par des <b>OU</b>. La FDC est unique (à l’ordre des termes près).'])}`)}
+${bEx('La fonction majorité', `<p>Soit $maj(a, b, c)$ qui vaut 1 quand <b>au moins deux</b> des trois entrées valent 1 (un vote à trois voix). Sa table :</p>
+${tt(['a', 'b', 'c', 'maj'], [[1, 1, 1, 1], [1, 1, 0, 1], [1, 0, 1, 1], [1, 0, 0, 0], [0, 1, 1, 1], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 0]])}
+<p>Quatre lignes à 1, donc quatre mintermes :</p>$$maj = (a ∧ b ∧ c) ∨ (a ∧ b ∧ ¬c) ∨ (a ∧ ¬b ∧ c) ∨ (¬a ∧ b ∧ c)$$
+<p>C’est correct, mais cela fait 4 portes ET à 3 entrées, 3 portes NON et 1 porte OU à 4 entrées. On peut faire beaucoup mieux : voir la partie suivante.</p>`)}
+${bRem('Pourquoi « canonique » ?', '<p>Parce que la construction est <b>mécanique</b> et donne toujours le même résultat : toute fonction booléenne possède une FDC, donc toute fonction peut être réalisée par un circuit en ET, OU, NON. La FDC est le point de départ de la synthèse, rarement le point d’arrivée.</p>')}
+${quick('Quel minterme correspond à la ligne $(a, b, c) = (1, 0, 1)$ ? (écris-le avec ∧ et ¬)', 'a∧¬b∧c|a ∧ ¬b ∧ c', 'Variable telle quelle si elle vaut 1, niée si elle vaut 0 : $a ∧ ¬b ∧ c$.')}` },
+
+{ t: 'Simplifier : moins de portes, même table', h: `
+<p>Simplifier, c’est appliquer les lois de Boole (distributivité, complémentarité $x ∨ ¬x = 1$, absorption, De Morgan…) pour obtenir une expression <b>équivalente</b> mais plus petite. Le circuit coûte alors moins de portes, donc moins de surface et d’énergie.</p>
+${bEx('Simplifier la majorité', `<p>On regroupe les mintermes deux à deux : $(a ∧ b ∧ c) ∨ (a ∧ b ∧ ¬c) = a ∧ b ∧ (c ∨ ¬c) = a ∧ b$. De même, $(a ∧ b ∧ c) ∨ (a ∧ ¬b ∧ c) = a ∧ c$ et $(a ∧ b ∧ c) ∨ (¬a ∧ b ∧ c) = b ∧ c$. Le minterme $a ∧ b ∧ c$ a été utilisé trois fois, ce qui est permis ($x ∨ x = x$). D’où :</p>$$maj(a, b, c) = (a ∧ b) ∨ (a ∧ c) ∨ (b ∧ c)$$
+<p>Lecture : la majorité vaut 1 dès qu’<b>une paire</b> d’entrées vaut 1. Il ne reste que 3 portes ET et 1 porte OU.</p>`)}
+${bEx('Un autre regroupement', `<p>$f = (p ∧ q) ∨ (p ∧ ¬q) ∨ (¬p ∧ q)$. Les deux premiers termes donnent $p ∧ (q ∨ ¬q) = p$, donc $f = p ∨ (¬p ∧ q) = (p ∨ ¬p) ∧ (p ∨ q) = p ∨ q$ : une seule porte OU suffit.</p>`)}
+${bMeth('Le réflexe de simplification', '<p>Deux mintermes qui ne diffèrent que par <b>une seule variable</b> se regroupent : $(x ∧ y) ∨ (x ∧ ¬y) = x$. C’est ce regroupement, répété, qui fait fondre la FDC. Après simplification, <b>vérifie sur une ou deux lignes</b> de la table que rien n’a changé.</p>')}
+${bTrap('', 'La FDC n’est <b>pas</b> la forme la plus simple : la recopier telle quelle dans un circuit est correct mais coûteux. Et simplifier ne doit jamais changer la table de vérité : chaque étape doit être une loi de Boole, pas une intuition.')}
+${quick('Simplifie $(a ∧ b ∧ c) ∨ (a ∧ b ∧ ¬c)$ : écris le résultat (avec ∧).', 'a∧b|b∧a|a ∧ b', 'On factorise $a ∧ b$ : $a ∧ b ∧ (c ∨ ¬c) = a ∧ b ∧ 1 = a ∧ b$.')}` },
+
+{ t: 'Un seul type de porte : le NAND universel', h: `
+<p>La FDC n’utilise que $¬$, $∧$ et $∨$. Or ces trois opérations s’écrivent avec le seul connecteur <b>NAND</b> ($p | q = ¬(p ∧ q)$, chapitre 4) :</p>
+$$¬p = p | p
+p ∧ q = (p | q) | (p | q)
+p ∨ q = (p | p) | (q | q)$$
+${bThm('Universalité du NAND', '<p>Toute fonction booléenne peut être réalisée par un circuit composé <b>uniquement de portes NAND</b> : on écrit sa FDC, on simplifie, puis on remplace chaque $¬$, $∧$, $∨$ par sa construction en NAND.</p>')}
+${bEx('Le XOR en 4 portes NAND', `<p>Le XOR n’est pas dans la liste ci-dessus, mais il a sa propre construction, très utilisée :</p>$$d = a | b ;; d = ¬(a ∧ b)
+e = a | d
+f = b | d
+a ⊕ b = e | f$$
+<p>Vérification sur les 4 lignes : $(a, b) = (0, 0)$ donne $d = 1$, $e = 1$, $f = 1$, sortie $0$ ; $(0, 1)$ donne $d = 1$, $e = 1$, $f = 0$, sortie $1$ ; $(1, 0)$ donne $d = 1$, $e = 0$, $f = 1$, sortie $1$ ; $(1, 1)$ donne $d = 0$, $e = 1$, $f = 1$, sortie $0$. C’est bien la table du XOR, en <b>4 portes NAND</b>.</p>`)}
+${bInfo('Pourquoi c’est important', '<p>Un fabricant n’a qu’un seul composant à optimiser : la porte NAND, réalisable avec très peu de transistors. Les processeurs sont donc, au fond, d’immenses assemblages de portes NAND (et NOR, elle aussi universelle).</p>')}
+${quick('Combien de portes NAND faut-il pour fabriquer $¬p$ ?', '1', 'Une seule : $¬p = p | p$, en reliant les deux entrées de la porte à $p$.')}` },
+
+{ t: 'L’additionneur complet, de la table aux portes', h: `
+<p>Refaisons la synthèse complète de l’additionneur complet : entrées $A$, $B$, $C_{in}$, sorties $S$ (somme) et $C_{out}$ (retenue).</p>
+${tt(['A', 'B', 'Cin', 'S', 'Cout'], [[1, 1, 1, 1, 1], [1, 1, 0, 0, 1], [1, 0, 1, 0, 1], [1, 0, 0, 1, 0], [0, 1, 1, 0, 1], [0, 1, 0, 1, 0], [0, 0, 1, 1, 0], [0, 0, 0, 0, 0]])}
+${bEx('La somme S', `<p>$S$ vaut 1 sur les lignes $(1,1,1)$, $(1,0,0)$, $(0,1,0)$, $(0,0,1)$ : celles où un nombre <b>impair</b> d’entrées valent 1. Sa FDC est</p>$$S = (A ∧ B ∧ C_{in}) ∨ (A ∧ ¬B ∧ ¬C_{in}) ∨ (¬A ∧ B ∧ ¬C_{in}) ∨ (¬A ∧ ¬B ∧ C_{in})$$
+<p>On reconnaît la parité, c’est-à-dire le XOR de trois entrées : $S = A ⊕ B ⊕ C_{in}$, soit <b>2 portes XOR</b> en cascade.</p>`)}
+${bEx('La retenue Cout', `<p>$C_{out}$ vaut 1 sur les lignes $(1,1,1)$, $(1,1,0)$, $(1,0,1)$, $(0,1,1)$ : celles où <b>au moins deux</b> entrées valent 1. C’est exactement la fonction <b>majorité</b> de la première partie ! Sa FDC se simplifie donc en</p>$$C_{out} = (A ∧ B) ∨ (A ∧ C_{in}) ∨ (B ∧ C_{in})$$
+<p>On peut aussi l’écrire $C_{out} = (A ∧ B) ∨ (C_{in} ∧ (A ⊕ B))$, la forme du chapitre 4 : en effet $(A ∧ C_{in}) ∨ (B ∧ C_{in}) = C_{in} ∧ (A ∨ B)$ et $A ∨ B = (A ⊕ B) ∨ (A ∧ B)$, le terme $C_{in} ∧ A ∧ B$ étant absorbé par $A ∧ B$. Cette deuxième forme réutilise le XOR $A ⊕ B$ déjà calculé pour $S$ : au total <b>2 XOR, 2 ET, 1 OU</b>, c’est-à-dire deux demi-additionneurs et une porte OU.</p>`)}
+${demo('adder', null, 'Additionneur complet : clique sur A, B et Cin et compare à la table')}
+${quick('Pour $A = 1$, $B = 0$, $C_{in} = 1$, que vaut $C_{out}$ ?', '1', 'Deux entrées valent 1 : la majorité, donc $C_{out}$, vaut 1 (et $S = 0$, car $1 + 0 + 1 = 2 = 10_2$).')}` },
+
+{ t: 'Chaîner sur 2 bits, et ouvertures', h: `
+<p>Pour additionner sur 2 bits, on chaîne deux additionneurs complets : le $C_{out}$ du rang 0 devient le $C_{in}$ du rang 1, qui reçoit $A_1$ et $B_1$. Le $C_{in}$ du rang 0 vaut 0.</p>
+${bEx('10₂ + 11₂ (2 + 3)', `${steps([
+  '<b>Rang 0</b> : $A_0 = 0$, $B_0 = 1$, $C_{in} = 0$ → $S_0 = 1$, $C_{out} = 0$.',
+  '<b>Rang 1</b> : $A_1 = 1$, $B_1 = 1$, $C_{in} = 0$ (la retenue du rang 0) → $S_1 = 0$, $C_{out} = 1$.',
+  '<b>Résultat</b> : $C_{out} S_1 S_0 = 101_2 = 5 = 2 + 3$ ✓. La retenue finale est le bit de poids 4.'])}`)}
+${bRem('Ouverture : soustracteur et comparateur', `<p>La même méthode synthétise d’autres circuits. <b>Demi-soustracteur</b> ($A - B$ sur 1 bit) : la différence vaut $D = A ⊕ B$ et l’<b>emprunt</b> vaut $¬A ∧ B$ (on emprunte seulement si $A = 0$ et $B = 1$). <b>Comparateur 1 bit</b> : $A = B$ donne $¬(A ⊕ B)$, $A > B$ donne $A ∧ ¬B$, $A < B$ donne $¬A ∧ B$. Dans chaque cas : table de vérité, FDC, simplification, portes.</p>`)}
+${quick('Que vaut $10_2 + 11_2$ en binaire ? (3 chiffres)', '101', '2 + 3 = 5 = 101₂ : rang 0 → S₀ = 1 sans retenue, rang 1 → S₁ = 0 avec retenue finale 1.')}` }
+],
+retenir: [
+  '<b>Forme disjonctive canonique</b> : OU des mintermes des lignes à 1 (variable niée si elle vaut 0). Elle existe toujours, mais n’est pas minimale.',
+  '<b>Simplifier</b> : regrouper deux mintermes qui ne diffèrent que par une variable, $(x ∧ y) ∨ (x ∧ ¬y) = x$ ; vérifier sur la table.',
+  '<b>Majorité</b> : $maj(a, b, c) = (a ∧ b) ∨ (a ∧ c) ∨ (b ∧ c)$.',
+  '<b>NAND universel</b> : $¬p = p | p$, $p ∧ q = (p | q) | (p | q)$, $p ∨ q = (p | p) | (q | q)$, XOR en 4 NAND.',
+  '<b>Additionneur complet</b> : $S = A ⊕ B ⊕ C_{in}$ (parité), $C_{out} = maj(A, B, C_{in}) = (A ∧ B) ∨ (C_{in} ∧ (A ⊕ B))$ ; 2 XOR, 2 ET, 1 OU.',
+  'Chaînage : le $C_{out}$ d’un rang alimente le $C_{in}$ du rang suivant.'
+],
+pieges: [
+  ['FDC prise pour la forme finale', 'La FDC est correcte mais rarement minimale : il faut simplifier avant de dessiner les portes.'],
+  ['Minterme à l’envers', 'Dans un minterme, on nie les variables qui valent <b>0</b> sur la ligne, pas celles qui valent 1.'],
+  ['Cout confondu avec S', '$S$ est la parité (nombre impair de 1), $C_{out}$ est la majorité (au moins deux 1).']
+],
+quiz: [
+  Q('La forme disjonctive canonique d’une fonction est…', ['le OU des mintermes des lignes où la sortie vaut 1', 'le ET des lignes où la sortie vaut 0', 'la forme la plus courte possible', 'une forme sans négation'], 'Un minterme par ligne à 1, reliés par des OU : c’est la construction mécanique de départ.'),
+  Q('Le minterme de la ligne (a, b, c) = (0, 1, 1) est…', ['¬a ∧ b ∧ c', 'a ∧ ¬b ∧ ¬c', '¬a ∨ b ∨ c', 'a ∧ b ∧ c'], 'On nie les variables qui valent 0 : ici a seulement, d’où ¬a ∧ b ∧ c.'),
+  Q('La fonction majorité maj(a, b, c) se simplifie en…', ['(a ∧ b) ∨ (a ∧ c) ∨ (b ∧ c)', 'a ∧ b ∧ c', 'a ∨ b ∨ c', 'a ⊕ b ⊕ c'], 'Elle vaut 1 dès qu’une paire d’entrées vaut 1.'),
+  Q('Combien de portes NAND pour fabriquer p ∧ q ?', ['2', '1', '3', '4'], 'p ∧ q = ¬(p | q) = (p | q) | (p | q) : deux portes NAND.'),
+  Q('Dans l’additionneur complet, Cout est la fonction…', ['majorité de A, B, Cin', 'parité de A, B, Cin', 'ET de A, B, Cin', 'OU de A, B, Cin'], 'Cout vaut 1 quand au moins deux entrées valent 1 : c’est la majorité. S est la parité.'),
+  Q('Le demi-soustracteur A − B a pour emprunt…', ['¬A ∧ B', 'A ∧ ¬B', 'A ⊕ B', '¬A ∧ ¬B'], 'On emprunte seulement si A = 0 et B = 1 ; la différence, elle, vaut A ⊕ B.')
+],
+cartes: [
+  C('Forme disjonctive canonique', 'OU des mintermes des lignes à 1.\nMinterme : ET de toutes les variables, niées si elles valent 0 sur la ligne.'),
+  C('Regroupement de mintermes', '(x ∧ y) ∨ (x ∧ ¬y) = x.\nDeux mintermes qui ne diffèrent que par une variable se simplifient.'),
+  C('Fonction majorité', 'maj(a, b, c) = (a ∧ b) ∨ (a ∧ c) ∨ (b ∧ c)\n1 dès qu’au moins deux entrées valent 1.'),
+  C('NAND universel : les constructions', '¬p = p | p (1 porte)\np ∧ q = (p | q) | (p | q) (2 portes)\np ∨ q = (p | p) | (q | q) (3 portes)\nXOR en 4 portes.'),
+  C('Additionneur complet : synthèse', 'S = A ⊕ B ⊕ Cin (parité, lignes impaires)\nCout = maj(A, B, Cin) = (A ∧ B) ∨ (Cin ∧ (A ⊕ B))\n2 XOR, 2 ET, 1 OU.')
+],
+exos: [
+X('Exercice 1', { id: 'l5-1', niv: 1, src: 'Synthèse', q: `<p>Une fonction $h(a, b, c)$ vaut 1 exactement pour $(a, b, c) = (1,1,0)$, $(1,1,1)$ et $(1,0,1)$.</p><ol><li>Écrire sa forme disjonctive canonique.</li><li>La simplifier au maximum et décrire le circuit obtenu.</li></ol>`,
+indice: 'Trois lignes à 1, donc trois mintermes. Regarde ce qu’ils ont en commun.',
+meth: 'FDC, puis regroupements de mintermes qui ne diffèrent que par une variable.',
+s: `<ol><li>$$h = (a ∧ b ∧ ¬c) ∨ (a ∧ b ∧ c) ∨ (a ∧ ¬b ∧ c)$$</li>
+<li>Les deux premiers mintermes se regroupent : $(a ∧ b ∧ ¬c) ∨ (a ∧ b ∧ c) = a ∧ b$. Les deux derniers aussi : $(a ∧ b ∧ c) ∨ (a ∧ ¬b ∧ c) = a ∧ c$. Donc $h = (a ∧ b) ∨ (a ∧ c) = a ∧ (b ∨ c)$ par distributivité. <b>Circuit</b> : une porte OU recevant $b$ et $c$, puis une porte ET recevant $a$ et la sortie du OU. Contrôle : $h = 1$ ssi $a = 1$ et ($b = 1$ ou $c = 1$), c’est-à-dire les lignes $(1,1,0)$, $(1,1,1)$, $(1,0,1)$ ✓.</li></ol>` }),
+
+X('Exercice 2', { id: 'l5-2', niv: 2, src: 'Synthèse', q: `<ol><li>Construire $p ∨ q$ avec des portes NAND uniquement. Combien de portes faut-il ?</li><li>On pose $d = a | b$, $e = a | d$, $f = b | d$. Calculer $e | f$ pour les 4 valeurs de $(a, b)$ et identifier la fonction obtenue.</li></ol>`,
+indice: 'Pour la question 1, pars de De Morgan : $p ∨ q = ¬(¬p ∧ ¬q)$.',
+meth: '$¬x = x | x$ permet de fabriquer les négations ; pour la question 2, un tableau de 4 lignes suffit.',
+s: `<ol><li>$p ∨ q = ¬(¬p ∧ ¬q) = ¬p | ¬q$ par définition du NAND, et $¬p = p | p$, $¬q = q | q$. Donc $$p ∨ q = (p | p) | (q | q)$$ soit <b>3 portes NAND</b> : deux pour nier $p$ et $q$, une pour les combiner.</li>
+<li>${tt(['a', 'b', 'd = a | b', 'e = a | d', 'f = b | d', 'e | f'], [[0, 0, 1, 1, 1, 0], [0, 1, 1, 1, 0, 1], [1, 0, 1, 0, 1, 1], [1, 1, 0, 1, 1, 0]])}<p>La dernière colonne est $0, 1, 1, 0$ : c’est la table du <b>XOR</b>. Donc $a ⊕ b = (a | (a | b)) | (b | (a | b))$, en 4 portes NAND (la porte $d$ est partagée).</p></li></ol>` }),
+
+X('Exercice 3', { id: 'l5-3', niv: 2, src: 'Synthèse', q: `<p>On synthétise l’additionneur complet d’entrées $A$, $B$, $C_{in}$.</p><ol><li>Écrire la forme disjonctive canonique de $C_{out}$.</li><li>La simplifier et reconnaître une fonction déjà rencontrée.</li><li>Donner $S$ et $C_{out}$ pour $A = 1$, $B = 0$, $C_{in} = 1$, en justifiant par les expressions.</li></ol>`,
+indice: '$C_{out}$ vaut 1 quand la somme $A + B + C_{in}$ vaut au moins 2.',
+meth: 'Lignes à 1 de $C_{out}$ → mintermes → regroupements → majorité.',
+s: `<ol><li>$C_{out} = 1$ pour $(1,1,1)$, $(1,1,0)$, $(1,0,1)$, $(0,1,1)$ : $$C_{out} = (A ∧ B ∧ C_{in}) ∨ (A ∧ B ∧ ¬C_{in}) ∨ (A ∧ ¬B ∧ C_{in}) ∨ (¬A ∧ B ∧ C_{in})$$</li>
+<li>Regroupements deux à deux : les deux premiers mintermes donnent $A ∧ B$, le premier et le troisième donnent $A ∧ C_{in}$, le premier et le quatrième donnent $B ∧ C_{in}$. Donc $$C_{out} = (A ∧ B) ∨ (A ∧ C_{in}) ∨ (B ∧ C_{in})$$ C’est la <b>fonction majorité</b> $maj(A, B, C_{in})$ : la retenue sort dès qu’au moins deux entrées valent 1.</li>
+<li>$S = A ⊕ B ⊕ C_{in} = 1 ⊕ 0 ⊕ 1 = 0$ et $C_{out} = maj(1, 0, 1) = 1$ (deux entrées à 1). Contrôle : $1 + 0 + 1 = 2 = 10_2$, donc $S = 0$ et retenue 1 ✓.</li></ol>` }),
+
+X('Exercice 4', { id: 'l5-4', niv: 2, src: 'Synthèse', q: `<p>On chaîne deux additionneurs complets pour additionner sur 2 bits.</p><ol><li>Calculer $11_2 + 11_2$ rang par rang, en donnant à chaque rang $S$ et $C_{out}$.</li><li>Que se passe-t-il si la machine ne garde que 2 bits de résultat ?</li></ol>`,
+indice: 'Le $C_{out}$ du rang 0 devient le $C_{in}$ du rang 1. Le $C_{in}$ du rang 0 vaut 0.',
+meth: 'À chaque rang : $S$ est la parité des trois entrées, $C_{out}$ leur majorité.',
+s: `<ol><li><b>Rang 0</b> : $A_0 = 1$, $B_0 = 1$, $C_{in} = 0$ → $S_0 = 1 ⊕ 1 ⊕ 0 = 0$, $C_{out} = maj(1, 1, 0) = 1$. <b>Rang 1</b> : $A_1 = 1$, $B_1 = 1$, $C_{in} = 1$ (la retenue du rang 0) → $S_1 = 1 ⊕ 1 ⊕ 1 = 1$, $C_{out} = maj(1, 1, 1) = 1$. Résultat : $C_{out} S_1 S_0 = 110_2 = 6 = 3 + 3$ ✓.</li>
+<li>Sur 2 bits seulement, on ne garderait que $S_1 S_0 = 10_2 = 2$ : la retenue finale est perdue. C’est un <b>dépassement</b> (<i>overflow</i>) : le résultat exact, 6, ne tient pas sur 2 bits (maximum $11_2 = 3$). Les processeurs signalent ce cas par un drapeau de retenue.</li></ol>` }),
+
+X('Exercice 5', { id: 'l5-5', niv: 3, src: 'Travail perso', q: `<p>Un <b>soustracteur complet</b> calcule $A - B - B_{in}$ sur 1 bit, où $B_{in}$ est l’emprunt entrant. Il produit la différence $D$ et l’emprunt sortant $B_{out}$.</p><ol><li>Construire sa table de vérité (8 lignes).</li><li>Écrire la FDC de $D$ et la reconnaître.</li><li>Écrire la FDC de $B_{out}$, la simplifier, et vérifier la forme $B_{out} = (¬A ∧ B) ∨ (B_{in} ∧ ¬(A ⊕ B))$.</li></ol>`,
+indice: 'Pour chaque ligne, calcule $A - B - B_{in}$ : s’il est négatif, on emprunte 2 au rang supérieur, donc $B_{out} = 1$ et $D$ vaut le résultat augmenté de 2.',
+meth: 'Table → FDC → regroupements, exactement comme pour l’additionneur complet.',
+s: `<ol><li>${tt(['A', 'B', 'Bin', 'D', 'Bout'], [[1, 1, 1, 1, 1], [1, 1, 0, 0, 0], [1, 0, 1, 0, 0], [1, 0, 0, 1, 0], [0, 1, 1, 0, 1], [0, 1, 0, 1, 1], [0, 0, 1, 1, 1], [0, 0, 0, 0, 0]])}<p>Exemple : $A = 0$, $B = 1$, $B_{in} = 0$ donne $-1$ : on emprunte, $B_{out} = 1$ et $D = -1 + 2 = 1$. Et $A = 1$, $B = 1$, $B_{in} = 1$ donne $-1$ aussi : $D = 1$, $B_{out} = 1$.</p></li>
+<li>$D = 1$ pour $(1,1,1)$, $(1,0,0)$, $(0,1,0)$, $(0,0,1)$ : $$D = (A ∧ B ∧ B_{in}) ∨ (A ∧ ¬B ∧ ¬B_{in}) ∨ (¬A ∧ B ∧ ¬B_{in}) ∨ (¬A ∧ ¬B ∧ B_{in})$$ Ce sont les lignes où un nombre impair d’entrées valent 1 : $D = A ⊕ B ⊕ B_{in}$, exactement comme la somme $S$ de l’additionneur.</li>
+<li>$B_{out} = 1$ pour $(1,1,1)$, $(0,1,1)$, $(0,1,0)$, $(0,0,1)$ : $$B_{out} = (A ∧ B ∧ B_{in}) ∨ (¬A ∧ B ∧ B_{in}) ∨ (¬A ∧ B ∧ ¬B_{in}) ∨ (¬A ∧ ¬B ∧ B_{in})$$ Regroupements : les deux premiers mintermes donnent $B ∧ B_{in}$, le deuxième et le troisième donnent $¬A ∧ B$, le deuxième et le quatrième donnent $¬A ∧ B_{in}$. Donc $B_{out} = (B ∧ B_{in}) ∨ (¬A ∧ B) ∨ (¬A ∧ B_{in}) = maj(¬A, B, B_{in})$ : on emprunte dès qu’au moins deux des trois quantités $¬A$, $B$, $B_{in}$ valent 1. <br>Vérification de l’autre forme : $(¬A ∧ B) ∨ (B_{in} ∧ ¬(A ⊕ B))$ vaut 1 sur les lignes $(0,1,0)$, $(0,1,1)$ (premier terme) et $(1,1,1)$, $(0,0,1)$ (deuxième terme, car $A = B$ et $B_{in} = 1$), et 0 ailleurs : c’est bien la même table ✓. Cette forme réutilise le XOR $A ⊕ B$, comme pour l’additionneur.</li></ol>` })
+]
+}
 ]
 };
