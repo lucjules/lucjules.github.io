@@ -13,16 +13,18 @@ var CLES_COURS=['cours-theme','cours-reprendre','algo-lang','maths-manipulateurs
   'intro-systeme-v2','intro-systeme-fiche','sae-103-v1',
   'acsi-r105-v1','sql-1bis-v1','sql-r105-v1',
   'mgmt-r108-intro-v1','mgmt-r108-ch1-v1',
-  'mdb1-v2','outils-fond-v1'];
+  'mdb1-v2','outils-fond-v1','web-r102-v1',
+  'cartes-algo-v1','cartes-systeme-v1','cartes-sql-v1','cartes-management-v1','cartes-web-v1'];
 function estCleCours(k){return CLES_COURS.indexOf(k)>=0||k.indexOf('hub:')===0}
 function clesPresentes(){var r=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(estCleCours(k))r.push(k)}return r}
 
 var MATIERES={
-  algo:{nom:'Algorithmique',cles:['algo-lang','exalgo-cycle1-v1','exalgo-cycle2-v1','exalgo-cycle3-v1','exalgo-cycle4-v1'],prefixes:['hub:algo/']},
-  systeme:{nom:'Système',cles:['intro-systeme-v2','intro-systeme-fiche','sae-103-v1'],prefixes:['hub:systeme/']},
-  sql:{nom:'Bases de données',cles:['acsi-r105-v1','sql-1bis-v1','sql-r105-v1'],prefixes:['hub:sql/']},
-  management:{nom:'Management',cles:['mgmt-r108-intro-v1','mgmt-r108-ch1-v1'],prefixes:['hub:management/']},
-  maths:{nom:'Mathématiques (chapitres 1 et 2)',cles:['mdb1-v2','outils-fond-v1','maths-manipulateurs-v1'],prefixes:['hub:maths/','hub:outils-fondamentaux/']}
+  algo:{nom:'Algorithmique',cles:['cartes-algo-v1','algo-lang','exalgo-cycle1-v1','exalgo-cycle2-v1','exalgo-cycle3-v1','exalgo-cycle4-v1'],prefixes:['hub:algo/']},
+  systeme:{nom:'Système',cles:['cartes-systeme-v1','intro-systeme-v2','intro-systeme-fiche','sae-103-v1'],prefixes:['hub:systeme/']},
+  sql:{nom:'Bases de données',cles:['cartes-sql-v1','acsi-r105-v1','sql-1bis-v1','sql-r105-v1'],prefixes:['hub:sql/']},
+  management:{nom:'Management',cles:['cartes-management-v1','mgmt-r108-intro-v1','mgmt-r108-ch1-v1'],prefixes:['hub:management/']},
+  maths:{nom:'Mathématiques (chapitres 1 et 2)',cles:['mdb1-v2','outils-fond-v1','maths-manipulateurs-v1'],prefixes:['hub:maths/','hub:outils-fondamentaux/']},
+  web:{nom:'Développement web',cles:['web-r102-v1','cartes-web-v1'],prefixes:['hub:web/']}
 };
 
 function message(t,ok){var m=$('bk-msg');m.textContent=t;m.className='bk-msg '+(ok?'ok':'ko')}

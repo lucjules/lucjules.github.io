@@ -7,7 +7,7 @@ global.window = {};
 const donnees = require(path.join(racine, 'assets', 'cartes-donnees.js'));
 let erreurs = 0;
 function ok(cond, msg) { if (!cond) { erreurs++; console.error('ÉCHEC : ' + msg); } }
-for (const mat of ['algo', 'systeme', 'sql', 'management']) {
+for (const mat of ['algo', 'systeme', 'sql', 'management', 'web']) {
   const cartes = donnees[mat] || [];
   ok(cartes.length >= 30, mat + ' : au moins 30 cartes (' + cartes.length + ')');
   const rectos = new Set();
