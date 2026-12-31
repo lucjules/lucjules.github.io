@@ -57,3 +57,5 @@ function qOrder(ch){var idx=ch.map(function(_,i){return i}),n=idx.length;
   window.addEventListener('afterprint',function(){if(!avant)return;var r=document.documentElement;
     if(avant.theme===null)r.removeAttribute('data-theme');else r.setAttribute('data-theme',avant.theme);
     avant.details.forEach(function(d){d.open=false});avant.sols.forEach(function(e){e.hidden=true;e.classList.remove('sol-imprime')});avant=null})})();
+// Couche apprentissage (répétition espacée, journal d'erreurs) : chargée partout, données locales uniquement
+(function(){var s=document.currentScript;if(!s)return;var t=document.createElement('script');t.src=new URL('apprentissage.js',s.src).href;document.head.appendChild(t)})();

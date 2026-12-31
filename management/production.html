@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Production R1.08</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Production (R1.08) : rédiger un diagnostic sourcé, bibliographie normée, soutenance chronométrée, et socle d'économie (marché, externalités, rôle de l'État).">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#8a1f7a">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/management.css">
+<style>.fb{margin-top:10px;padding:10px 14px;border-radius:8px;background:var(--paper2);border:1px solid var(--line)}.fb b.ok{color:var(--ok)}.fb b.ko{color:var(--ko)}.qcm{padding:12px 0;border-top:1px dashed var(--line)}.qcm:first-child{border-top:0}</style>
+<script src="../assets/common.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* util.js */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const Store = {
+  key: 'mgmt', data: { done: {}, lessons: {}, notes: {}, best: 0 },
+  load() { try { const s = localStorage.getItem(this.key); if (s) Object.assign(this.data, JSON.parse(s)); } catch (e) { /* indisponible */ } },
+  save() { try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) { /* indisponible */ } }
+};
+const note = (kind, title, html) => `<aside class="note ${kind}"><div class="note-h">${title}</div><div class="note-b">${html}</div></aside>`;
+const c = s => `<code>${esc(s)}</code>`;
+const tbl = (head, rows, cls) => `<div class="tbl-wrap"><table class="tbl ${cls || ''}"><thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1);[a[i], a[j]] = [a[j], a[i]]; } return a; };
+if (typeof module !== 'undefined') module.exports = { esc, note, c, tbl };
+
+/* content.js */
+/* R1.08 (+ socle économie) — Production : rédiger, sourcer, soutenir */
+const SITE = {
+  key: 'mgmt-r108-prod-v1', title: 'Production R1.08', mark: 'P', brand: 'R1.08 <small>production</small>',
+  kicker: 'R1.08 · Production entraînée',
+  h1: "Rédiger un diagnostic, le sourcer et le soutenir.",
+  lead: "Le diagnostic ne se reconnaît pas, il se produit : problématique, analyse des fonctions, diagnostic interne et externe, conclusion argumentée, bibliographie normée et soutenance chronométrée. Exemples corrigés, grilles d'auto-évaluation, QCM corrigés et trois productions guidées. Une dernière leçon pose le socle d'économie (marché, offre et demande, externalités, rôle de l'État) utile pour comprendre l'environnement d'une organisation.",
+  homeFig: () => `<figure class="anatomy" aria-label="La chaîne de production d'un diagnostic"><p class="kicker">La chaîne de production</p><div class="diag"><div class="box"><strong>Sources</strong>chercher, critiquer, noter la pertinence</div><div class="arrow" aria-hidden="true">↓</div><div class="box"><strong>Analyse</strong>fonctions, interne (forces/faiblesses), externe (PESTEL, Porter)</div><div class="arrow" aria-hidden="true">↓</div><div class="box acc"><strong>Diagnostic</strong>problématique, conclusion, menace et opportunité majeures</div><div class="arrow" aria-hidden="true">↓</div><div class="box"><strong>Soutenance</strong>présenter, illustrer, répondre aux questions</div></div></figure>`
+};
+const GRILLE_DIAG = [['Problématique', 'Une question précise, pas un thème : elle annonce la tension étudiée (ex. croissance et soutenabilité).', '3'], ['Fonctions illustrées', 'Chaque fonction est décrite avec un exemple propre à l\'organisation, pas une définition recopiée.', '4'], ['Diagnostic externe', 'PESTEL complet (6 composantes) et Porter complet (5 forces), notes justifiées et sourcées.', '5'], ['Diagnostic interne', 'Forces et faiblesses étayées par des faits (chiffres, choix, ressources), pas des adjectifs.', '3'], ['Conclusion', 'Bilan, une menace majeure et une opportunité majeure par analyse, ouverture.', '3'], ['Sources', 'Bibliographie normée, chaque affirmation chiffrée est sourcée et datée.', '2']];
+const LESSONS = [
+  { id: 'l1', title: 'Rédiger une analyse, un diagnostic', skill: 'Construire un diagnostic sourcé, de la problématique à la conclusion',
+    lead: "Un diagnostic répond à une problématique, s'appuie sur des sources critiquées et se conclut par un jugement argumenté. Voici la méthode, un exemple corrigé et la grille pour t'auto-évaluer.",
+    ex: ['p1', 'l1-c1'],
+    body: () => `
+<h2>1. La problématique : une question, pas un thème</h2>
+<p>« L'environnement de l'entreprise X » est un thème. Une <strong>problématique</strong> pose une tension et appelle une réponse nuancée :</p>
+${tbl(['Faible', 'Solide'], [['« Nous allons étudier l\'entreprise X et son environnement. »', '« Dans quelle mesure l\'entreprise X peut-elle poursuivre sa croissance sans renoncer à ses engagements de soutenabilité ? »'], ['« Quels sont les avantages et les inconvénients du marché ? »', '« La dépendance de X à ses fournisseurs asiatiques menace-t-elle sa stratégie de montée en gamme ? »']])}
+<p>Test rapide : si ta problématique peut recevoir une réponse en un mot (oui/non, bien/mal), reformule-la avec « dans quelle mesure », « à quelles conditions », « jusqu'à quel point ».</p>
+<h2>2. Le plan détaillé : des titres qui disent quelque chose</h2>
+<p>Un titre spécifique annonce le résultat de l'analyse, pas seulement son objet : « Un marché porteur mais une dépendance forte aux composants importés » vaut mieux que « Le marché ». Chaque partie doit faire avancer la réponse à la problématique ; si une partie peut être supprimée sans rien changer à la conclusion, elle est décorative.</p>
+<h2>3. Analyser les fonctions : illustrer, pas définir</h2>
+<p>Pour chacune des six fonctions (approvisionnement, production, commerciale, ressources humaines, finance, comptabilité), la démarche est la même : <strong>ce que fait l'organisation</strong> (fait sourcé), <strong>ce que cela révèle</strong> (force ou faiblesse), <strong>lien avec la problématique</strong>. Une définition de manuel sans exemple propre à l'organisation ne rapporte rien.</p>
+<h2>4. Le diagnostic interne : forces, faiblesses, SWOT</h2>
+<p>Le chapitre 1 a traité le diagnostic <strong>externe</strong> (opportunités et menaces : PESTEL, méso, Porter). Le modèle LCAG exige aussi le diagnostic <strong>interne</strong> : les <strong>forces</strong> et <strong>faiblesses</strong> de l'organisation (ressources, compétences distinctives, organisation, résultats). La matrice <strong>SWOT</strong> (Strengths, Weaknesses, Opportunities, Threats) croise les deux :</p>
+${tbl(['', 'Interne (l\'organisation)', 'Externe (l\'environnement)'], [['Favorable', '<strong>Forces</strong> : ce qu\'elle fait mieux que ses concurrents', '<strong>Opportunités</strong> : tendances à exploiter (PESTEL, Porter)'], ['Défavorable', '<strong>Faiblesses</strong> : ce qui la handicape', '<strong>Menaces</strong> : tendances qui la mettent en danger']])}
+<p>Piège classique : mettre dans les « forces » un élément externe (« le marché est en croissance » est une opportunité) ou dans les « menaces » un élément interne (« notre site web est daté » est une faiblesse). Autre piège : des forces sans preuve. « Une équipe motivée » n'est pas un fait ; « un turnover deux fois inférieur à la moyenne du secteur (source, année) » en est un.</p>
+<h2>5. Conclure : juger et hiérarchiser</h2>
+<p>La conclusion n'est pas un résumé : c'est un <strong>bilan</strong> qui répond à la problématique, désigne <strong>une menace majeure et une opportunité majeure</strong> pour chaque analyse (macro et micro), et s'ouvre (perspective, question plus large, maxime commentée si elle est demandée). Si tout est « majeur », rien ne l'est : hiérarchiser est le cœur du diagnostic.</p>
+<h2>Exemple corrigé (organisation fictive)</h2>
+<blockquote class="quote">« Atelier Lumière, fabricant de luminaires en bois local, emploie 45 salariés et vend surtout en ligne. Sa fonction commerciale repose sur une image d'artisanat durable (force interne, cohérente avec sa problématique de croissance soutenable), mais sa production dépend d'un seul fournisseur de LED importées (faiblesse interne qui renforce le pouvoir de négociation des fournisseurs au sens de Porter). Côté macro-environnement, la hausse des prix de l'énergie est une opportunité : elle rend l'éclairage basse consommation plus attractif (PESTEL économique). La menace majeure reste donc micro-économique : une rupture d'approvisionnement arrêterait la production, alors que l'opportunité majeure est macro-économique. »</blockquote>
+<p>Pourquoi ce paragraphe fonctionne : chaque affirmation est rattachée à un outil nommé (Porter, PESTEL), l'interne et l'externe ne sont pas confondus, et la conclusion hiérarchise au lieu d'énumérer. Dans un vrai diagnostic, chaque fait serait suivi de sa source datée.</p>
+<h2>Grille d'auto-évaluation du diagnostic (sur 20, à adapter au barème donné)</h2>
+${tbl(['Critère', 'Ce qu\'on attend', 'Points'], GRILLE_DIAG)}
+<p class="note-line">Relis ta production critère par critère et note-toi honnêtement avant de la rendre : un critère à zéro se voit toujours plus en auto-évaluation qu'en correction.</p>
+<h2>QCM corrigés</h2>
+<div class="widget" data-widget="qcms" data-set="diag"></div>`
+  },
+  { id: 'l2', title: 'La soutenance', skill: 'Présenter un diagnostic en un temps limité et répondre aux questions',
+    lead: "Une soutenance n'est pas la lecture du rapport : c'est une démonstration orale, chronométrée, qui doit convaincre un jury qui n'a pas forcément tout lu.",
+    ex: ['p2', 'l2-c1'],
+    body: () => `
+<h2>Structure type et timing générique</h2>
+<p>Adapte les proportions à la durée imposée (l'exemple ci-dessous vaut pour environ 10 minutes ; pour 15 minutes, allonge surtout l'analyse, pas l'introduction) :</p>
+${tbl(['Partie', 'Part du temps', 'Contenu'], [['Introduction', '≈ 10 %', 'Accroche, organisation présentée, équipe et sa crédibilité, problématique, annonce du plan'], ['Fonctions de l\'organisation', '≈ 25 %', 'Les six fonctions illustrées par des exemples, en insistant sur ce qui sert la problématique'], ['Diagnostic externe', '≈ 40 %', 'PESTEL (macro) puis Porter (micro) : pour chaque analyse, opportunités, menaces, conclusion partielle'], ['Conclusion', '≈ 15 %', 'Bilan, menace et opportunité majeures de chaque analyse, ouverture'], ['Marge', '≈ 10 %', 'Transitions, imprévus, respiration : ne jamais planifier à 100 % du temps']])}
+<p>En équipe, répartissez les parties à l'avance et répétez <strong>ensemble, au chronomètre</strong>, au moins deux fois : la première répétition sert à couper, la deuxième à fluidifier. Préparez un plan B technique (fichier sur clé USB et en ligne, version PDF du diaporama).</p>
+<h2>Le diaporama : un appui, pas un prompteur</h2>
+<ul><li>Une idée par diapositive, un titre qui énonce le message (« Une dépendance fournisseur qui menace la production »), pas le thème (« Les fournisseurs »).</li>
+<li>Des visuels qui prouvent : tableau PESTEL, radar Porter, chiffres sourcés avec l'année. Jamais de paragraphes à lire.</li>
+<li>Chaque chiffre affiché porte sa source en bas de diapositive.</li>
+<li>Regarder le jury, pas l'écran ; annoncer les transitions (« Après le macro-environnement, passons aux forces concurrentielles »).</li></ul>
+<h2>Introduction et conclusion rédigées</h2>
+<p>Ce sont les deux moments qu'on peut préparer mot pour mot. L'introduction enchaîne : <strong>accroche</strong> (fait, question, chiffre sourcé), <strong>présentation</strong> de l'organisation et de l'équipe, <strong>problématique</strong>, <strong>plan</strong>. La conclusion répond à la problématique, hiérarchise (menace et opportunité majeures) et ouvre. Si une <strong>maxime</strong> est demandée en ouverture, choisis-en une que tu peux commenter en deux phrases en la reliant à ton diagnostic — une citation décorative non commentée dessert plus qu'elle ne sert.</p>
+<h2>Questions types du jury (et comment y répondre)</h2>
+${tbl(['Question type', 'Ce qu\'elle teste', 'Réponse efficace'], [['« Pourquoi cette note de 7/10 pour cette force ? »', 'La justification des notes Porter', 'Revenir aux critères, aux faits et aux sources ; assumer la part de jugement'], ['« Quelle est votre source pour ce chiffre ? »', 'La rigueur documentaire', 'Nommer la source, sa date, et pourquoi elle est fiable'], ['« Qu\'auriez-vous fait avec plus de temps ? »', 'Le recul critique', 'Nommer une limite réelle et la piste qu\'elle ouvrirait'], ['« En quoi votre analyse aide-t-elle l\'organisation ? »', 'L\'utilité du diagnostic', 'Relier menace/opportunité majeures à une décision possible'], ['« Vous n\'avez pas parlé de… »', 'La maîtrise du périmètre', 'Reconnaître le point, situer son importance, ne pas inventer']])}
+<p>Règle d'or des questions : répondre à la question posée, brièvement, puis s'arrêter. Ne jamais inventer un chiffre ; dire « nous ne l'avons pas vérifié, voici comment nous procéderions » vaut toujours mieux qu'une donnée fausse.</p>
+<h2>Grille d'auto-évaluation de la soutenance</h2>
+${tbl(['Critère', 'Indicateur observable'], [['Respect du temps', 'Terminé dans la durée imposée, sans accélérer la fin'], ['Structure audible', 'Le jury peut redire le plan après l\'exposé'], ['Preuves', 'Chaque affirmation importante est illustrée et sourcée'], ['Diaporama', 'Lisibilité, titres-messages, aucune diapositive lue mot pour mot'], ['Réponses', 'Réponses directes, honnêtes sur les limites, sans invention'], ['Équipe', 'Transitions fluides, temps de parole équilibré, entraide discrète']])}
+<h2>QCM corrigés</h2>
+<div class="widget" data-widget="qcms" data-set="sout"></div>`
+  },
+  { id: 'l3', title: 'Bibliographie et commentaire de sources', skill: 'Citer ses sources selon une norme et critiquer leur pertinence',
+    lead: "Un diagnostic vaut ce que valent ses sources. Savoir chercher, critiquer, commenter et citer est une compétence évaluée en elle-même.",
+    ex: ['p3'],
+    body: () => `
+<h2>Pourquoi citer ?</h2>
+<p>Citer, c'est permettre au lecteur de <strong>vérifier</strong>, montrer d'où vient chaque fait, et distinguer ton analyse des propos des autres. Une affirmation chiffrée sans source datée doit être considérée comme une opinion. À l'inverse, une bibliographie soignée signale un travail sérieux avant même la lecture.</p>
+<h2>Les éléments d'une référence (norme ISO 690, esprit général)</h2>
+<p>Quelle que soit la norme imposée (ISO 690, APA, norme de ton établissement…), une référence contient toujours de quoi retrouver le document :</p>
+${tbl(['Type de source', 'Éléments à donner', 'Exemple (fictif)'], [['Livre', 'Auteur, titre, éditeur, année', 'DUPONT, Marie. <em>Stratégie d\'entreprise</em>. Paris : Éditions Exemple, 2021.'], ['Article de revue', 'Auteur, titre de l\'article, revue, année, pages', 'MARTIN, Paul. « Les cinq forces revisitées ». <em>Revue de gestion</em>, 2022, n° 4, p. 12-25.'], ['Page web', 'Auteur ou organisme, titre de la page, site, date de publication ou de mise à jour, URL, date de consultation', 'INSEE. « Catégorie d\'entreprise ». <em>insee.fr</em>, mis à jour en 2024. Disponible sur : https://www.insee.fr (consulté le 12 janvier).'], ['Rapport / étude', 'Organisme, titre, année, éventuellement numéro', 'BANQUE DE FRANCE. <em>Rapport annuel</em>. 2023.']])}
+<ul><li>Une seule norme pour tout le document, appliquée partout de la même façon (ponctuation, italiques, ordre).</li>
+<li>Classer par ordre alphabétique d'auteur (ou par ordre d'apparition si la norme le prévoit).</li>
+<li>Pour le web : toujours l'URL complète et la date de consultation, car les pages changent.</li>
+<li>Ne mettre en bibliographie que des sources réellement consultées et utilisées.</li></ul>
+<h2>Citer dans le texte</h2>
+<p>Deux usages coexistent selon les normes : l'appel <strong>auteur-date</strong> (« selon l'Insee (2023), … » ou « … (Insee, 2023) ») ou la <strong>note de bas de page</strong>. Dans les deux cas, la référence complète figure en bibliographie. Une citation mot pour mot se met entre guillemets ; une reformulation se cite aussi : paraphraser sans citer reste du plagiat.</p>
+<h2>Le commentaire de sources</h2>
+<p>Commenter une source, ce n'est pas la résumer : c'est dire <strong>ce qu'elle est</strong> (nature : statistique officielle, article scientifique, presse, site d'entreprise…), <strong>ce qu'elle apporte</strong> à ton analyse (valeur ajoutée), <strong>ses limites</strong> (ancienneté, point de vue, périmètre) et sa <strong>pertinence</strong> pour ta problématique, par exemple notée de 1 (faible) à 5 (centrale).</p>
+${tbl(['Source (exemple)', 'Nature et valeur ajoutée', 'Limites', 'Pertinence'], [['Insee, catégories d\'entreprises', 'Statistique officielle : seuils et effectifs fiables pour situer la taille de l\'organisation', 'Données datées, champ limité aux entreprises marchandes', '5/5'], ['Site officiel de l\'entreprise', 'Présentation de l\'activité, des produits, des engagements affichés', 'Communication maîtrisée : à croiser avec des sources indépendantes', '3/5'], ['Article de presse locale', 'Contexte, annonces, réactions des acteurs du territoire', 'Traitement parfois superficiel, chiffres rarement sourcés', '2/5']])}
+<p>Un bon réflexe : pour chaque fait important, chercher <strong>deux sources indépendantes</strong> ; si elles divergent, le signaler plutôt que choisir en silence. Et dater systématiquement : « le marché croît » ne veut rien dire, « le marché a crû de X % entre telle et telle année (source) » est une information.</p>
+<h2>QCM corrigés</h2>
+<div class="widget" data-widget="qcms" data-set="biblio"></div>`
+  },
+  { id: 'l4', title: 'Économie : marché, externalités, État', skill: 'Expliquer offre, demande, externalités et les rôles de l\'État',
+    lead: "Le socle d'économie qui sert le diagnostic : comment un marché fonctionne, quand il échoue, et pourquoi l'État intervient.",
+    ex: ['l4-c1', 'l4-o1'],
+    body: () => `
+${note('convention', 'Où se range cette leçon ?', `<p>Selon les maquettes locales du BUT Informatique, ces notions peuvent relever d'une ressource d'économie distincte (parfois codée R1.09) ou être intégrées à la gestion des organisations (R1.08). Vérifie l'intitulé et le code en vigueur dans ton IUT. Dans les deux cas, ce socle est directement utile au diagnostic : marché, concurrence, externalités et intervention publique sont au cœur du PESTEL et des forces de Porter.</p>`)}
+<h2>Le marché et la rencontre de l'offre et de la demande</h2>
+<p>Un <strong>marché</strong> est le lieu (réel ou virtuel) de rencontre entre des <strong>offreurs</strong> (vendeurs) et des <strong>demandeurs</strong> (acheteurs) d'un bien ou d'un service. En règle générale :</p>
+<ul><li>quand le prix <strong>augmente</strong>, la quantité <strong>demandée diminue</strong> (les acheteurs renoncent ou se reportent sur des substituts) et la quantité <strong>offerte augmente</strong> (produire devient plus rentable) ;</li>
+<li>le <strong>prix d'équilibre</strong> est celui où quantité offerte et quantité demandée s'égalisent ; au-dessus, il reste des invendus qui poussent le prix à la baisse ; au-dessous, la pénurie le pousse à la hausse.</li></ul>
+<p>La sensibilité de la demande au prix s'appelle l'<strong>élasticité-prix</strong> : forte pour un bien facilement remplaçable (une marque de soda), faible pour un bien indispensable sans substitut (l'eau potable, un médicament vital). C'est le même raisonnement que les coûts de changement et les substituts chez Porter.</p>
+<h2>Les structures de marché</h2>
+${tbl(['Structure', 'Offreurs', 'Pouvoir sur le prix', 'Exemple'], [['Concurrence parfaite (modèle théorique)', 'Très nombreux, produit homogène', 'Aucun : le prix s\'impose', 'Marché de matières premières standardisées'], ['Concurrence monopolistique', 'Nombreux, produits différenciés', 'Faible mais réel (différenciation)', 'Restauration, prêt-à-porter'], ['Oligopole', 'Quelques-uns', 'Important, décisions interdépendantes', 'Téléphonie mobile, grande distribution'], ['Monopole', 'Un seul', 'Maximal (sous contrainte de la demande)', 'Distribution d\'eau locale, brevet']])}
+<p>Plus les <strong>barrières à l'entrée</strong> sont élevées (capitaux, brevets, réglementation, image de marque), plus les offreurs en place sont protégés : c'est exactement la force « nouveaux arrivants » de Porter.</p>
+<h2>Les externalités : quand le marché ne dit pas tout</h2>
+<p>Une <strong>externalité</strong> est l'effet de l'activité d'un agent sur un autre, sans compensation par le prix :</p>
+${tbl(['Type', 'Exemple', 'Problème'], [['Externalité négative', 'Pollution d\'une usine, bruit, émissions de CO<sub>2</sub>', 'Le prix ne reflète pas le coût pour la société : on produit « trop » du bien polluant'], ['Externalité positive', 'Vaccination, formation, recherche, abeilles d\'un apiculteur qui pollinisent les vergers voisins', 'Le bénéfice pour les autres n\'est pas payé : on en produit « trop peu »']])}
+<p>S'y ajoutent les <strong>biens publics</strong> (non rivaux et non excluables : éclairage public, défense, connaissance) que le marché finance mal, car chacun peut en profiter sans payer (comportement de « passager clandestin »). Externalités et biens publics sont des <strong>défaillances de marché</strong> : le marché seul n'aboutit pas à une situation satisfaisante pour la collectivité.</p>
+<h2>Le rôle de l'État</h2>
+${tbl(['Fonction', 'Objectif', 'Instruments', 'Lien avec le diagnostic'], [['Allocation', 'Corriger les défaillances de marché', 'Taxes (pollueur-payeur), subventions, normes, production publique', 'PESTEL politique et légal : taxes carbone, aides, réglementations'], ['Redistribution', 'Réduire les inégalités', 'Impôts progressifs, prestations sociales, services publics', 'Pouvoir d\'achat des clients, coût du travail'], ['Stabilisation / régulation', 'Lisser les cycles, garantir la concurrence', 'Budget, politique monétaire (banque centrale), autorité de la concurrence', 'PESTEL économique : conjoncture, taux d\'intérêt, règles du jeu concurrentiel']])}
+<p>Exemple corrigé : une taxe sur les émissions de CO<sub>2</sub> internalise une externalité négative — elle renchérit les produits polluants, ce qui déplace la demande vers les substituts propres. Pour un fabricant de vélos, c'est une opportunité (PESTEL politique/écologique) ; pour un constructeur de voitures thermiques, une menace. Même mesure, effets opposés selon l'organisation : c'est le réflexe de base du diagnostic externe.</p>
+<h2>QCM corrigés</h2>
+<div class="widget" data-widget="qcms" data-set="eco"></div>`
+  }
+];
+const Q = (q, choices, answer, why) => ({ type: 'qcm', q, choices, answer, why });
+const QCMS = {
+  diag: [
+    ['Une bonne problématique, c\'est…', ['Une question précise qui pose une tension', 'Le nom de l\'entreprise étudiée', 'Une liste de thèmes à traiter', 'Une affirmation à démontrer'], 0, 'Elle appelle une réponse nuancée (« dans quelle mesure… »), pas un oui/non.'],
+    ['« Le marché est en croissance » : dans un SWOT, c\'est…', ['Une opportunité (externe)', 'Une force (interne)', 'Une faiblesse (interne)', 'Une menace (externe)'], 0, 'Le marché relève de l\'environnement : opportunité si c\'est favorable.'],
+    ['« Notre site web est daté » : dans un SWOT, c\'est…', ['Une faiblesse (interne)', 'Une menace (externe)', 'Une force (interne)', 'Une opportunité (externe)'], 0, 'C\'est un élément interne défavorable : une faiblesse.'],
+    ['Un titre de partie efficace…', ['Annonce le résultat de l\'analyse', 'Reprend le nom de l\'outil utilisé', 'Est le plus court possible', 'Pose une question sans réponse'], 0, '« Une dépendance forte aux composants importés » dit plus que « Les fournisseurs ».']
+  ],
+  sout: [
+    ['Dans une soutenance d\'environ 10 minutes, la part la plus importante va à…', ['L\'analyse (diagnostic externe)', 'L\'introduction', 'La conclusion', 'La présentation de l\'équipe'], 0, 'Environ 40 % pour le diagnostic externe ; l\'introduction reste courte.'],
+    ['Un bon titre de diapositive…', ['Énonce le message de la diapositive', 'Reprend le titre du plan', 'Contient le plus de mots possible', 'Est identique pour toutes les diapositives'], 0, 'Titre-message : le jury comprend l\'idée avant même l\'explication.'],
+    ['Le jury demande la source d\'un chiffre que tu n\'as pas vérifié. Tu…', ['Le reconnais et expliques comment tu le vérifierais', 'Inventes une source plausible', 'Changes de sujet', 'Accuses un coéquipier'], 0, 'L\'honnêteté méthodologique vaut mieux qu\'une donnée inventée.'],
+    ['Pourquoi répéter la soutenance au chronomètre ?', ['Pour couper et fluidifier avant le jour J', 'Pour apprendre le texte par cœur', 'Pour éviter les questions du jury', 'Ce n\'est pas utile'], 0, 'La première répétition sert à couper, la deuxième à fluidifier.']
+  ],
+  biblio: [
+    ['Pour une page web, la référence doit toujours contenir…', ['L\'URL complète et la date de consultation', 'Uniquement le nom du site', 'Une capture d\'écran', 'Le nombre de visiteurs'], 0, 'Les pages changent : URL et date de consultation permettent de retrouver ce qui a été lu.'],
+    ['Paraphraser un auteur sans le citer, c\'est…', ['Du plagiat', 'Une citation correcte', 'Acceptable si on change quelques mots', 'Obligatoire en bibliographie'], 0, 'Reformuler ne dispense pas de citer la source des idées.'],
+    ['Commenter une source, c\'est…', ['Dire sa nature, son apport, ses limites et sa pertinence', 'La résumer en détail', 'Recopier son introduction', 'La classer par ordre alphabétique'], 0, 'Le commentaire critique la source au service de la problématique.']
+  ],
+  eco: [
+    ['Quand le prix d\'un bien augmente, en règle générale…', ['La quantité demandée diminue et la quantité offerte augmente', 'La quantité demandée augmente', 'L\'offre et la demande disparaissent', 'Le prix d\'équilibre devient nul'], 0, 'C\'est le mécanisme de base de l\'offre et de la demande.'],
+    ['La pollution d\'une usine est…', ['Une externalité négative', 'Une externalité positive', 'Un bien public', 'Un prix d\'équilibre'], 0, 'Effet sur autrui non compensé par le prix : externalité négative.'],
+    ['Une taxe carbone vise à…', ['Internaliser une externalité négative', 'Supprimer la concurrence', 'Fixer le prix d\'équilibre', 'Créer un monopole'], 0, 'Elle intègre le coût pour la société dans le prix.'],
+    ['En oligopole…', ['Quelques offreurs se partagent le marché', 'Un seul offreur fixe le prix', 'Le produit est homogène et les offreurs innombrables', 'L\'État produit tout'], 0, 'Exemples : téléphonie mobile, grande distribution.']
+  ]
+};
+const EX = {
+  'p1': { type: 'open', title: 'Production guidée 1 · Mini-diagnostic', q: 'Choisis une organisation réelle ou fictive. En 15 à 25 lignes : formule une problématique, illustre deux fonctions avec des exemples propres à l\'organisation, donne une force et une faiblesse internes étayées, une opportunité et une menace externes rattachées à PESTEL ou Porter, puis conclus en hiérarchisant (menace majeure, opportunité majeure). Cite au moins deux sources datées.', corr: '<p><strong>Grille d\'auto-évaluation (sur 20) :</strong></p>' + tbl(['Critère', 'Ce qu\'on attend', 'Points'], GRILLE_DIAG) + '<p>Points de vigilance : interne et externe non confondus, outils nommés, conclusion qui juge au lieu de résumer, sources datées.</p>' },
+  'l1-c1': { type: 'classify', q: 'Interne ou externe ? Favorable ou défavorable ?', cats: ['Force', 'Faiblesse', 'Opportunité', 'Menace'], items: [
+    { t: 'Un brevet détenu par l\'entreprise', a: 0, why: 'Ressource interne favorable : force.' }, { t: 'Une trésorerie fragile', a: 1, why: 'Interne défavorable : faiblesse.' },
+    { t: 'Une aide publique nouvelle au secteur', a: 2, why: 'Externe favorable : opportunité.' }, { t: 'L\'arrivée d\'un concurrent étranger puissant', a: 3, why: 'Externe défavorable : menace.' },
+    { t: 'Une équipe reconnue pour son savoir-faire', a: 0, why: 'Compétence interne : force (à étayer par des faits).' }] },
+  'p2': { type: 'open', title: 'Production guidée 2 · Introduction de soutenance', q: 'Rédige l\'introduction orale de ta soutenance (environ 1 minute à voix haute) : accroche, présentation de l\'organisation et de l\'équipe, problématique, annonce du plan. Lis-la au chronomètre et ajuste.', corr: '<ul><li>Accroche : un fait, une question ou un chiffre sourcé, pas « Bonjour, nous allons vous présenter… ».</li><li>Organisation et équipe présentées en deux phrases, avec ce qui rend l\'équipe crédible sur le sujet.</li><li>Problématique énoncée mot pour mot, puis plan annoncé dans l\'ordre réel de l\'exposé.</li><li>Durée tenue : environ 10 % du temps total, sans lire ses notes.</li></ul><p><strong>Grille :</strong> accroche /2 · présentation /2 · problématique /3 · plan /2 · tenue du temps et regard /1 (sur 10).</p>' },
+  'l2-c1': { type: 'classify', q: 'À quel moment de la soutenance appartient chaque élément ?', cats: ['Introduction', 'Analyse', 'Conclusion'], items: [
+    { t: 'L\'accroche et la problématique', a: 0, why: 'Introduction.' }, { t: 'Le tableau PESTEL et ses conclusions partielles', a: 1, why: 'Analyse (diagnostic externe).' },
+    { t: 'La menace majeure et l\'opportunité majeure', a: 2, why: 'Conclusion : hiérarchiser.' }, { t: 'La présentation de l\'équipe', a: 0, why: 'Introduction.' },
+    { t: 'L\'ouverture, éventuellement par une maxime commentée', a: 2, why: 'Conclusion.' }] },
+  'p3': { type: 'open', title: 'Production guidée 3 · Commentaire de sources et bibliographie', q: 'Choisis trois sources de natures différentes sur une même organisation (par exemple statistique officielle, site de l\'organisation, presse). Pour chacune : référence complète selon une norme unique, nature, valeur ajoutée pour ton analyse, limites, pertinence notée de 1 à 5. Termine par la bibliographie classée.', corr: '<ul><li>Trois natures de sources réellement différentes, pas trois pages du même site.</li><li>Références complètes et homogènes : même norme, même ponctuation ; URL et date de consultation pour le web.</li><li>Commentaire critique : apport <em>et</em> limites, pertinence justifiée (pas seulement notée).</li><li>Bibliographie classée, ne contenant que les sources utilisées.</li></ul><p><strong>Grille :</strong> références normées /4 · diversité et choix des sources /2 · commentaires critiques /3 · pertinence justifiée /1 (sur 10).</p>' },
+  'l4-c1': { type: 'classify', q: 'Externalité positive, externalité négative ou bien public ?', cats: ['Externalité positive', 'Externalité négative', 'Bien public'], items: [
+    { t: 'Les émissions de CO2 d\'une usine', a: 1, why: 'Coût pour autrui non payé : externalité négative.' }, { t: 'La vaccination qui protège aussi les non-vaccinés', a: 0, why: 'Bénéfice pour autrui non payé : externalité positive.' },
+    { t: 'L\'éclairage public d\'une rue', a: 2, why: 'Non rival et non excluable : bien public.' }, { t: 'Le bruit d\'un chantier pour les riverains', a: 1, why: 'Externalité négative.' },
+    { t: 'La formation d\'un salarié qui profite ensuite à d\'autres employeurs', a: 0, why: 'Externalité positive.' }] },
+  'l4-o1': { type: 'open', title: 'Économie et diagnostic', q: 'Explique, avec un exemple, comment une mesure publique (taxe, subvention ou norme) peut être une opportunité pour une organisation et une menace pour une autre. Rattache ta réponse à PESTEL.', corr: '<ul><li>Mesure identifiée et mécanisme expliqué (externalité internalisée, prix relatif modifié…).</li><li>Effet opposé selon l\'organisation, expliqué par sa position (substituts, coûts, clientèle).</li><li>Rattachement explicite à PESTEL (politique, écologique ou légal) et conclusion en termes d\'opportunité/menace.</li></ul>' }
+};
+const EX_IDS = Object.keys(EX);
+const GEN = {};
+const WIDGETS = {
+  qcms(h) {
+    const qs = QCMS[h.dataset.set] || [];
+    h.innerHTML = qs.map((x, i) => `<div class="qcm" data-i="${i}"><p class="ex-q"><strong>${i + 1}.</strong> ${x[0]}</p><div class="choices" role="group" aria-label="Réponses">${qOrder(x[1]).map(j => `<button type="button" class="choice" data-q="${i}" data-j="${j}"><span class="mark" aria-hidden="true"></span><span class="ct">${x[1][j]}</span></button>`).join('')}</div><p class="fb" role="status" hidden></p></div>`).join('') + `<p class="note-line qcm-score" aria-live="polite"></p>`;
+    let done = 0, good = 0;
+    h.addEventListener('click', e => {
+      const b = e.target.closest('[data-q]'); if (!b || b.disabled) return;
+      const box = b.closest('.qcm'), x = qs[+b.dataset.q], ok = +b.dataset.j === x[2];
+      $$('.choice', box).forEach((y) => { y.disabled = true; if (+y.dataset.j === x[2]) y.classList.add('ok'); else if (y === b) y.classList.add('ko'); });
+      const fb = $('.fb', box); fb.hidden = false;
+      fb.innerHTML = (ok ? '<b class="ok">Exact.</b> ' : '<b class="ko">Pas tout à fait.</b> ') + x[3];
+      done++; if (ok) good++;
+      $('.qcm-score', h).textContent = done === qs.length ? `Score : ${good} / ${qs.length}.` : `${done} / ${qs.length} questions répondues.`;
+    });
+  }
+};
+function pageMemo() {
+  return `<article class="page"><p class="kicker">Aide-mémoire</p><h1>Mémo</h1><p class="lead">Produire, sourcer, soutenir : l'essentiel sur une page.</p>
+  <h2>Diagnostic</h2><ul><li>Problématique = question précise qui pose une tension.</li><li>Fonctions illustrées par des exemples propres à l'organisation.</li><li>SWOT : forces/faiblesses (interne), opportunités/menaces (externe, PESTEL + Porter).</li><li>Conclusion : bilan, une menace majeure et une opportunité majeure par analyse, ouverture.</li></ul>
+  <h2>Soutenance (proportions génériques)</h2>${tbl(['Partie', 'Part du temps'], [['Introduction (accroche, problématique, plan)', '≈ 10 %'], ['Fonctions illustrées', '≈ 25 %'], ['Diagnostic externe (PESTEL puis Porter)', '≈ 40 %'], ['Conclusion hiérarchisée', '≈ 15 %'], ['Marge', '≈ 10 %']])}
+  <h2>Bibliographie</h2><ul><li>Une seule norme, appliquée partout ; références complètes et retrouvables.</li><li>Web : URL complète + date de consultation.</li><li>Commentaire de source : nature, valeur ajoutée, limites, pertinence (1 à 5).</li><li>Chaque chiffre est sourcé et daté ; paraphraser sans citer = plagiat.</li></ul>
+  <h2>Économie</h2><ul><li>Prix ↑ ⇒ quantité demandée ↓, quantité offerte ↑ ; équilibre quand elles s'égalisent.</li><li>Externalités : effets sur autrui non compensés par le prix (pollution, vaccination…).</li><li>État : allocation (taxes, subventions, normes), redistribution, stabilisation/régulation.</li></ul></article>`;
+}
+
+/* core.js */
+/* Noyau commun : routage, exercices, mini-éval, progression. Le contenu vient de content.js (SITE, LESSONS, EX, WIDGETS, pageMemo) */
+Store.key = SITE.key; Store.load();
+const TOOLS = [{ id: 'eval', label: 'Mini-éval de 5 minutes', n: '⏱' }, { id: 'memo', label: 'Mémo', n: '≡' }];
+const NAV = [{ group: 'Cours', items: LESSONS.map((l, i) => ({ id: l.id, label: l.title, n: i + 1 })) }, { group: 'Outils', items: TOOLS }];
+const ALL_IDS = ['accueil', ...NAV.flatMap(g => g.items.map(i => i.id))];
+const ORDER = LESSONS.map(l => l.id);
+const LESSON_OF = {}; LESSONS.forEach(l => l.ex.forEach(e => { LESSON_OF[e] = l; }));
+const main = () => $('#main');
+
+/* ---------- Exercices ---------- */
+function exercise(id) {
+  const def = EX[id], done = !!Store.data.done[id];
+  const head = k => `<header class="ex-h"><span class="ex-kind">${k}</span><span class="ex-badge" ${done ? '' : 'hidden'}>✓ Réussi</span></header>`;
+  const wrap = (cls, inner) => `<section class="ex ${cls}${done ? ' is-done' : ''}" data-ex="${id}">${inner}</section>`;
+  if (def.type === 'qcm') return wrap('ex-qcm', `${head('Question')}<p class="ex-q">${def.q}</p>
+  <div class="choices" role="group" aria-label="Réponses">${qOrder(def.choices).map(i => [def.choices[i], i]).map(([ch, i]) => `<button type="button" class="choice" data-act="qcm" data-i="${i}"><span class="mark" aria-hidden="true"></span><span class="ct">${ch}</span></button>`).join('')}</div><p class="ex-fb" role="status"></p>`);
+  if (def.type === 'num') return wrap('ex-num', `${head('Calcul')}<p class="ex-q">${def.q}</p>
+  <div class="num-row"><label class="sr-only" for="n-${id}">Ta réponse</label><input class="num-in" id="n-${id}" inputmode="decimal" autocomplete="off" placeholder="?"> ${def.unit ? `<span>${esc(def.unit)}</span>` : ''}<button type="button" class="btn" data-act="num">Vérifier</button><button type="button" class="btn ghost" data-act="num-hint">Indice</button></div>
+  <p class="hint" hidden>${def.hint || ''}</p><p class="ex-fb" role="status"></p>`);
+  if (def.type === 'classify') return wrap('ex-cls', `${head('Classer')}<p class="ex-q">${def.q}</p>
+  ${def.items.map((it, k) => `<div class="cls-row" data-k="${k}"><div class="cls-t">${it.t}</div><div class="cls-btns" role="group" aria-label="Catégorie">${def.cats.map((ct, j) => `<button type="button" class="choice" data-act="cls" data-k="${k}" data-j="${j}">${ct}</button>`).join('')}</div><p class="cls-fb" role="status"></p></div>`).join('')}
+  <p class="ex-fb" role="status"></p>`);
+  if (def.type === 'open') return wrap('ex-open', `${head('Réponse rédigée')}<h4 class="ex-title">${esc(def.title || '')}</h4><p class="ex-q">${def.q}</p>
+  <label class="sr-only" for="t-${id}">Ta réponse</label><textarea class="sql-ta plain" id="t-${id}" rows="4" placeholder="Écris ta réponse avec tes mots…">${esc(Store.data.notes[id] || '')}</textarea>
+  <div class="ex-actions"><button type="button" class="btn" data-act="open-show">Voir les points attendus</button></div>
+  <div class="corr" hidden><p><strong>Points attendus :</strong></p>${def.corr}<div class="ex-actions"><button type="button" class="btn" data-act="open-ok">J'avais l'essentiel ✓</button></div></div>`);
+  if (def.type === 'gen') return wrap('ex-gen', `${head('Entraînement')}<div class="gen-host"></div>`);
+  return '';
+}
+function markDone(id) {
+  if (!Store.data.done[id]) { Store.data.done[id] = 1; Store.save(); }
+  const sec = $(`[data-ex="${id}"]`);
+  if (sec) { sec.classList.add('is-done'); const b = $('.ex-badge', sec); if (b) b.hidden = false; }
+  window.updateProgress();
+}
+function setFb(sec, text, cls) { const fb = $('.ex-fb', sec); if (fb) { fb.textContent = text; fb.className = 'ex-fb ' + (cls || ''); } }
+const parseNum = v => parseFloat(String(v).replace(/\s/g, '').replace(',', '.').replace('%', ''));
+
+function mountGen(host, id) {
+  const def = EX[id]; let streak = 0, cur, answered = false;
+  host.__cur = () => cur;
+  const render = () => {
+    cur = GEN[def.gen](); answered = false;
+    host.innerHTML = `<p class="ex-q">${cur.q}</p><div class="choices" role="group">${cur.choices.map((ch, i) => `<button type="button" class="choice" data-g="${i}"><span class="mark"></span><span class="ct">${ch}</span></button>`).join('')}</div><p class="ex-fb" role="status"></p><p class="streak" aria-live="polite">Série : <strong>${streak}</strong> / ${def.need}</p>`;
+  };
+  host.addEventListener('click', e => {
+    const b = e.target.closest('[data-g]'); if (!b || answered) return; answered = true;
+    const ok = +b.dataset.g === cur.answer; streak = ok ? streak + 1 : 0;
+    $$('.choice', host).forEach((x, i) => { x.disabled = true; if (i === cur.answer) x.classList.add('ok'); else if (x === b) x.classList.add('ko'); });
+    const fb = $('.ex-fb', host); fb.className = 'ex-fb ' + (ok ? 'ok' : 'ko'); fb.textContent = (ok ? 'Juste. ' : 'Pas tout à fait. ') + (cur.why || '');
+    $('.streak', host).innerHTML = `Série : <strong>${streak}</strong> / ${def.need}`;
+    if (streak >= def.need) { fb.textContent = 'Série complète, bravo !'; markDone(id); }
+    const nx = document.createElement('button'); nx.type = 'button'; nx.className = 'btn ghost'; nx.textContent = 'Question suivante'; nx.onclick = render; fb.after(nx); nx.focus();
+  });
+  render();
+}
+function mountWidgets(root) {
+  $$('[data-widget]', root).forEach(w => { const f = WIDGETS[w.dataset.widget]; if (f) f(w); });
+  $$('.ex-gen', root).forEach(sec => mountGen($('.gen-host', sec), sec.dataset.ex));
+  $$('.ex-open textarea', root).forEach(ta => ta.addEventListener('input', () => { Store.data.notes[ta.closest('.ex').dataset.ex] = ta.value; Store.save(); }));
+  $$('.num-in', root).forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') $('[data-act="num"]', i.closest('.ex')).click(); }));
+}
+
+/* ---------- Mini-éval ---------- */
+const EV = { qs: [], i: 0, score: 0, wrong: [], left: 300, t: null, running: false };
+const evalPool = () => EX_IDS.filter(id => EX[id].type === 'qcm' || EX[id].type === 'num');
+function pageEval() {
+  return `<article class="page"><p class="kicker">Outil</p><h1>Mini-éval de 5 minutes</h1>
+  <p class="lead">Chaque TD commence par une évaluation de 5 minutes. Entraîne-toi : 8 questions tirées au hasard dans tout le cours, 5 minutes au chrono.</p>
+  <div id="eval-box"><div class="widget"><p>Meilleur score : <strong>${Store.data.best || 0} / 8</strong></p><button type="button" class="btn" data-app="eval-start">Lancer l'éval</button></div></div></article>`;
+}
+function evalQuestion() {
+  const id = EV.qs[EV.i], d = EX[id];
+  const box = $('#eval-box');
+  const body = d.type === 'qcm'
+    ? `<div class="choices">${qOrder(d.choices).map(i => [d.choices[i], i]).map(([ch, i]) => `<button type="button" class="choice" data-app="ev-ans" data-i="${i}"><span class="mark"></span><span class="ct">${ch}</span></button>`).join('')}</div>`
+    : `<div class="num-row"><input class="num-in" id="ev-num" inputmode="decimal" autocomplete="off" placeholder="?"> ${d.unit ? `<span>${esc(d.unit)}</span>` : ''}<button type="button" class="btn" data-app="ev-num">Valider</button></div>`;
+  box.innerHTML = `<div class="eval-top"><strong>Question ${EV.i + 1} / ${EV.qs.length}</strong><span class="timer" id="timer" role="timer"></span></div><div class="widget"><p class="ex-q">${d.q}</p>${body}</div>`;
+  tick(true);
+  const n = $('#ev-num'); if (n) { n.focus(); n.addEventListener('keydown', e => { if (e.key === 'Enter') $('[data-app="ev-num"]').click(); }); }
+}
+function tick(only) {
+  const t = $('#timer'); if (!t) return;
+  const m = Math.floor(EV.left / 60), s = EV.left % 60; t.textContent = `${m}:${String(s).padStart(2, '0')}`; t.classList.toggle('low', EV.left <= 30);
+  if (only) return;
+}
+function evalStart() {
+  EV.qs = shuffle(evalPool()).slice(0, 8); EV.i = 0; EV.score = 0; EV.wrong = []; EV.left = 300; EV.running = true;
+  clearInterval(EV.t); EV.t = setInterval(() => { EV.left--; tick(); if (EV.left <= 0) evalEnd(); }, 1000);
+  evalQuestion();
+}
+function evalAnswer(ok) {
+  if (!EV.running) return;
+  const id = EV.qs[EV.i]; if (ok) EV.score++; else EV.wrong.push(id);
+  EV.i++; if (EV.i >= EV.qs.length) evalEnd(); else evalQuestion();
+}
+function evalEnd() {
+  clearInterval(EV.t); EV.running = false;
+  for (let k = EV.i; k < EV.qs.length; k++) if (!EV.wrong.includes(EV.qs[k])) EV.wrong.push(EV.qs[k]);
+  const box = $('#eval-box'); if (!box) return;
+  if (EV.score > (Store.data.best || 0)) { Store.data.best = EV.score; Store.save(); }
+  const ans = id => { const d = EX[id]; return d.type === 'qcm' ? d.choices[d.answer] : String(d.answer) + (d.unit ? ' ' + d.unit : ''); };
+  box.innerHTML = `<div class="widget"><p class="score">${EV.score} / ${EV.qs.length}</p><p>${EV.score === EV.qs.length ? 'Sans faute !' : EV.left <= 0 ? 'Temps écoulé.' : 'Voici ce qu\'il faut revoir.'}</p>
+  ${EV.wrong.map(id => `<div class="rev"><p class="ex-q">${EX[id].q}</p><p><strong>Réponse :</strong> ${ans(id)}</p><p>${EX[id].why || ''}</p>${LESSON_OF[id] ? `<a href="#${LESSON_OF[id].id}">Revoir : ${esc(LESSON_OF[id].title)}</a>` : ''}</div>`).join('')}
+  <button type="button" class="btn" data-app="eval-start">Recommencer</button></div>`;
+}
+
+/* ---------- Pages ---------- */
+function progress() {
+  const done = EX_IDS.filter(id => Store.data.done[id]).length;
+  return { done, total: EX_IDS.length, lessons: LESSONS.filter(l => Store.data.lessons[l.id]).length, nl: LESSONS.length };
+}
+function homeSummary() {
+  const p = progress(), nx = LESSONS.find(l => !Store.data.lessons[l.id]);
+  return `<p class="sum-line"><strong>${p.lessons}</strong> leçon${p.lessons > 1 ? 's' : ''} sur ${p.nl} terminée${p.lessons > 1 ? 's' : ''} · <strong>${p.done}</strong> exercice${p.done > 1 ? 's' : ''} réussi${p.done > 1 ? 's' : ''} sur ${p.total}</p>` +
+    (nx ? `<a class="btn" href="#${nx.id}">${p.done || p.lessons ? 'Continuer' : 'Commencer'} : ${esc(nx.title)}</a>` : '<p class="sum-line">Tout est fait. Passe à la mini-éval pour te tester.</p>');
+}
+window.updateProgress = function () {
+  const p = progress(), pct = Math.round(100 * p.done / p.total);
+  const bar = $('#prog-bar'), txt = $('#prog-txt');
+  if (bar) { bar.style.width = pct + '%'; bar.parentElement.setAttribute('aria-valuenow', String(pct)); }
+  if (txt) txt.textContent = `${p.done}/${p.total} exercices`;
+  $$('.nav a').forEach(a => a.classList.toggle('is-done', !!Store.data.lessons[a.dataset.id]));
+  $$('.skill[data-l]').forEach(s => s.classList.toggle('is-done', !!Store.data.lessons[s.dataset.l]));
+  const sum = $('#home-sum'); if (sum) sum.innerHTML = homeSummary();
+};
+const navHTML = () => NAV.map(g => `<div class="nav-g"><div class="nav-h">${g.group}</div>${g.items.map(i => `<a href="#${i.id}" data-id="${i.id}"><span class="nav-n">${i.n}</span><span class="nav-t">${esc(i.label)}</span></a>`).join('')}</div>`).join('');
+function pageAccueil() {
+  return `<div class="home"><section class="hero"><p class="kicker">${SITE.kicker}</p><h1>${SITE.h1}</h1><p class="lead">${SITE.lead}</p><div id="home-sum" class="home-sum">${homeSummary()}</div></section>
+  ${SITE.homeFig ? SITE.homeFig() : ''}
+  <h2>Ce que tu sauras faire</h2><p>Chaque compétence se coche quand tu termines la leçon.</p>
+  <ul class="skills">${LESSONS.map((l, i) => `<li class="skill${Store.data.lessons[l.id] ? ' is-done' : ''}" data-l="${l.id}"><a href="#${l.id}"><span class="sk-n">${i + 1}</span><span class="sk-t">${esc(l.skill)}</span><span class="sk-l">${esc(l.title)}</span></a></li>`).join('')}</ul>
+  <p><a class="btn ghost" href="#eval">Mini-éval de 5 minutes</a> <a class="btn ghost" href="#memo">Voir le mémo</a></p></div>`;
+}
+function pageLesson(l, idx) {
+  const done = !!Store.data.lessons[l.id], prev = ORDER[idx - 1], next = ORDER[idx + 1];
+  const t = id => LESSONS.find(x => x.id === id).title;
+  return `<article class="page"><p class="kicker">Leçon ${idx + 1} sur ${LESSONS.length}</p><h1>${esc(l.title)}</h1><p class="lead">${l.lead}</p>
+  <div class="body">${l.body()}</div>
+  ${l.ex.length ? `<section class="practice"><h2>S'entraîner</h2>${l.ex.map(exercise).join('')}</section>` : ''}
+  <div class="finish"><button type="button" class="btn${done ? ' ghost' : ''}" data-app="finish" data-l="${l.id}" aria-pressed="${done}">${done ? '✓ Leçon terminée' : 'Marquer la leçon comme terminée'}</button></div>
+  <nav class="pager" aria-label="Navigation">${prev ? `<a href="#${prev}"><span>Précédent</span>${esc(t(prev))}</a>` : '<span></span>'}${next ? `<a class="next" href="#${next}"><span>Suivant</span>${esc(t(next))}</a>` : '<a class="next" href="#eval"><span>Pour finir</span>Mini-éval</a>'}</nav></article>`;
+}
+function route() {
+  let id = (location.hash || '').replace('#', '');
+  if (!ALL_IDS.includes(id)) id = 'accueil';
+  if (EV.running && id !== 'eval') { clearInterval(EV.t); EV.running = false; }
+  const li = LESSONS.findIndex(l => l.id === id);
+  const html = id === 'accueil' ? pageAccueil() : li >= 0 ? pageLesson(LESSONS[li], li) : id === 'eval' ? pageEval() : pageMemo();
+  const m = main(); m.innerHTML = html;
+  $$('.nav a').forEach(a => a.setAttribute('aria-current', a.dataset.id === id ? 'page' : 'false'));
+  document.title = (id === 'accueil' ? SITE.title : (li >= 0 ? LESSONS[li].title : id === 'eval' ? 'Mini-éval' : 'Mémo') + ' · ' + SITE.title);
+  mountWidgets(m); window.updateProgress(); closeDrawer(); window.scrollTo(0, 0); m.focus({ preventScroll: true });
+}
+function closeDrawer() { document.body.classList.remove('drawer-open'); const b = $('#menu-btn'); if (b) b.setAttribute('aria-expanded', 'false'); }
+
+function act(b) {
+  const k = b.dataset.act, sec = b.closest('.ex'); const id = sec && sec.dataset.ex, def = id && EX[id];
+  if (k === 'qcm') {
+    if (sec.classList.contains('is-done') && $('.choice.ok', sec)) return;
+    const i = +b.dataset.i;
+    if (i === def.answer) { b.classList.add('ok'); $$('.choice', sec).forEach(x => { x.disabled = true; }); setFb(sec, 'Exact. ' + (def.why || ''), 'ok'); markDone(id); }
+    else { b.classList.add('ko'); b.disabled = true; setFb(sec, "Ce n'est pas celle-là. Relis le cours et essaie une autre réponse.", 'ko'); }
+  } else if (k === 'num') {
+    const v = parseNum($('.num-in', sec).value);
+    if (isNaN(v)) { setFb(sec, 'Entre un nombre.', 'ko'); return; }
+    if (Math.abs(v - def.answer) <= (def.tol || 0.01)) { setFb(sec, 'Exact. ' + (def.why || ''), 'ok'); markDone(id); } else setFb(sec, 'Ce n\'est pas le bon résultat. Vérifie la formule et réessaie.', 'ko');
+  } else if (k === 'num-hint') $('.hint', sec).hidden = false;
+  else if (k === 'cls') {
+    const row = b.closest('.cls-row'), it = def.items[+b.dataset.k], j = +b.dataset.j, fb = $('.cls-fb', row);
+    if (j === it.a) { b.classList.add('ok'); $$('.choice', row).forEach(x => { x.disabled = true; }); fb.textContent = '✓ ' + (it.why || ''); fb.className = 'cls-fb ok'; row.dataset.ok = '1'; }
+    else { b.classList.add('ko'); b.disabled = true; fb.textContent = 'Non, réessaie.'; fb.className = 'cls-fb ko'; }
+    if ($$('.cls-row', sec).every(r => r.dataset.ok)) { setFb(sec, 'Tout est bien classé.', 'ok'); markDone(id); }
+  } else if (k === 'open-show') { $('.corr', sec).hidden = false; b.hidden = true; }
+  else if (k === 'open-ok') { markDone(id); b.disabled = true; b.textContent = '✓ Noté'; }
+}
+function init() {
+  document.getElementById('app').innerHTML = `
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="top">
+  <button type="button" id="menu-btn" class="icon-btn" aria-label="Menu" aria-expanded="false" aria-controls="side">☰</button>
+  <a class="back" href="index.html" title="Retour à la matière" aria-label="Retour à la matière">⌂</a><a class="brand" href="#accueil"><span class="brand-mark">${SITE.mark}</span>${SITE.brand}</a>
+  <div class="meter" role="progressbar" aria-label="Progression" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="prog-bar"></i></div>
+  <span id="prog-txt" class="prog-txt"></span>
+  <div class="tools"><button type="button" id="theme-btn" class="icon-btn" aria-label="Changer le thème" title="Thème clair / sombre">◐</button></div>
+</header>
+<div class="shell"><nav id="side" class="side nav" aria-label="Sommaire">${navHTML()}</nav><div class="scrim" data-app="scrim"></div><main id="main" tabindex="-1"></main></div>`;
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-act]'); if (a) act(a);
+    const b = e.target.closest('[data-app]'); if (!b) return;
+    const k = b.dataset.app;
+    if (k === 'finish') {
+      const id = b.dataset.l; Store.data.lessons[id] = !Store.data.lessons[id]; Store.save();
+      const on = !!Store.data.lessons[id];
+      b.textContent = on ? '✓ Leçon terminée' : 'Marquer la leçon comme terminée'; b.classList.toggle('ghost', on); b.setAttribute('aria-pressed', String(on)); window.updateProgress();
+    } else if (k === 'scrim') closeDrawer();
+    else if (k === 'eval-start') evalStart();
+    else if (k === 'ev-ans') { const d = EX[EV.qs[EV.i]]; evalAnswer(+b.dataset.i === d.answer); }
+    else if (k === 'ev-num') { const d = EX[EV.qs[EV.i]], v = parseNum($('#ev-num').value); evalAnswer(!isNaN(v) && Math.abs(v - d.answer) <= (d.tol || 0.01)); }
+  });
+  $('#menu-btn').addEventListener('click', () => { const o = document.body.classList.toggle('drawer-open'); $('#menu-btn').setAttribute('aria-expanded', String(o)); });
+  $('#theme-btn').addEventListener('click', () => {
+    cycleTheme();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+  window.addEventListener('hashchange', route);
+  route();
+}
+init();
+
+;(function(){var o=window.updateProgress;window.updateProgress=function(){if(o)o.apply(this,arguments);try{var ids=typeof EX_IDS!=='undefined'?EX_IDS:Object.keys(EXERCISES);var d=Store.data.done||{},l=Store.data.lessons||{};localStorage.setItem('hub:management/introduction',JSON.stringify({done:ids.filter(function(k){return d[k]}).length,total:ids.length,lessons:LESSONS.filter(function(x){return l[x.id]}).length,nl:LESSONS.length}))}catch(e){}};window.updateProgress()})();
+
+</script>
+</body>
+</html>

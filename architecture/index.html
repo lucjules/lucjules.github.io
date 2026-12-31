@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Architecture des ordinateurs · Mes cours IUT</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Introduction à l'architecture des ordinateurs (R1.03) : codage de l'information, bases, complément à deux, IEEE 754, bus et adressage, décodeur et Chip Select, processeur, assembleur et mémoire cache, avec manipulateurs pas à pas.">
+<link rel="canonical" href="https://lucjules.github.io/architecture/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Cours et jeux · Lucjules">
+<meta property="og:title" content="Architecture des ordinateurs · Mes cours IUT">
+<meta property="og:description" content="Introduction à l'architecture des ordinateurs (R1.03) : codage de l'information, bases, complément à deux, IEEE 754, bus et adressage, décodeur et Chip Select, processeur, assembleur et mémoire cache, avec manipulateurs pas à pas.">
+<meta property="og:url" content="https://lucjules.github.io/architecture/">
+<meta property="og:image" content="https://lucjules.github.io/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#155e75">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/hub.css">
+<link rel="stylesheet" href="../assets/cartes.css">
+<style>.s-archi{--accent:#155e75;--accent-soft:#e0f2f7;--accent-ink:#fff}@media (prefers-color-scheme:dark){html:not([data-theme="light"]) .s-archi{--accent:#67c6de;--accent-soft:#10303a;--accent-ink:#06161b}}html[data-theme="dark"] .s-archi{--accent:#67c6de;--accent-soft:#10303a;--accent-ink:#06161b}html[data-theme="light"] .s-archi{--accent:#155e75;--accent-soft:#e0f2f7;--accent-ink:#fff}</style>
+<script src="../assets/common.js"></script>
+</head>
+<body class="s-archi">
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="hub-top"><a class="back" href="../cours.html" aria-label="Retour aux cours" title="Retour aux cours">⌂</a><a class="brand" href="../cours.html"><span class="brand-mark">01</span>Architecture</a><span class="sp"></span><button type="button" id="theme-btn" class="icon-btn" aria-label="Changer le thème" title="Thème clair / sombre">◐</button></header>
+<main class="hub" id="contenu">
+<p class="crumb"><a href="../index.html">Accueil</a> › <a href="../cours.html">Tous les cours</a> › Architecture</p>
+<p class="kicker">R1.03 · Introduction à l'architecture des ordinateurs</p>
+<h1>Architecture des ordinateurs</h1>
+<p class="lead">Comment une machine représente l'information et l'exécute : codage en bases 2, 8 et 16, entiers signés en complément à deux, caractères ASCII et UTF-8, flottants IEEE 754, puis les bus, l'adressage et le décodage qui relient processeur, mémoire et périphériques, et enfin le cycle fetch/execute, l'assembleur et la hiérarchie mémoire. Chaque chapitre a ses manipulateurs pas à pas et ses exercices corrigés.</p>
+<a id="resume" class="resume" href="../cours.html" data-base="../" data-dir="architecture/" hidden><span class="resume-k">Reprendre</span><span class="resume-t"></span><span class="resume-go" aria-hidden="true">→</span></a>
+<div class="grid">
+<a class="card" href="codage.html" data-prog="architecture/codage"><span class="mk">1</span><span class="code">R1.03 · Chapitre 1</span><h3>Codage de l'information</h3><p>Bases 2, 8, 10 et 16 et conversions, entiers signés en complément à deux et débordement, ASCII, Unicode et UTF-8, flottants IEEE 754. Trois manipulateurs : conversion de bases, addition signée et décomposition d'un flottant, étape par étape.</p><div class="tags"><span>bases</span><span>complément à deux</span><span>UTF-8</span><span>IEEE 754</span></div><div class="hmeter" aria-hidden="true"><i></i></div><p class="hprog"></p><span class="go">Ouvrir le cours →</span></a>
+<a class="card" href="adressage-bus.html" data-prog="architecture/adressage-bus"><span class="mk">2</span><span class="code">R1.03 · Chapitre 2</span><h3>Adressage et bus</h3><p>Bus d'adresses, de données et de contrôle, signaux RD et WR, décodeur et Chip Select, décodage partiel et mirroring, circuit d'interface PIO 8255A, adresses sur 16 bits et lecture d'un plan mémoire.</p><div class="tags"><span>bus</span><span>Chip Select</span><span>mirroring</span><span>8255A</span></div><div class="hmeter" aria-hidden="true"><i></i></div><p class="hprog"></p><span class="go">Ouvrir le cours →</span></a>
+<a class="card" href="processeur-memoire.html" data-prog="architecture/processeur-memoire"><span class="mk">3</span><span class="code">R1.03 · Chapitre 3</span><h3>Processeur et mémoire</h3><p>CPU à accumulateur (LOAD, STORE, ADD, SUB), cycle fetch/execute et compteur ordinal, UAL, modes d'adressage, assembleur style 8086, pipeline, SRAM, DRAM et cache. Exécution pas à pas d'un programme, et préparation au DS au format type.</p><div class="tags"><span>fetch/execute</span><span>assembleur</span><span>pipeline</span><span>cache</span></div><div class="hmeter" aria-hidden="true"><i></i></div><p class="hprog"></p><span class="go">Ouvrir le cours →</span></a>
+</div>
+<section data-cartes="archi" aria-label="Cartes mémoire"></section>
+<p class="note-line muted">Programme de référence : introduction à l'architecture des ordinateurs du BUT Informatique, premier semestre (R1.03) — codage de l'information, structure d'un système à microprocesseur, adressage et décodage, fonctionnement du processeur et de la mémoire. Références de fond : Patterson et Hennessy, <em>Computer Organization and Design</em> ; Tanenbaum et Austin, <em>Structured Computer Organization</em> ; norme IEEE 754 pour l'arithmétique flottante ; documentation Intel du 8086 et du PIO 8255A. Si ton programme diffère légèrement, tes supports de cours font foi.</p>
+</main>
+<script src="../assets/hub.js"></script>
+<script src="../assets/cartes-donnees.js"></script>
+<script src="../assets/cartes-archi.js"></script>
+<script src="../assets/apprentissage.js"></script>
+<script src="../assets/cartes.js"></script>
+</body>
+</html>

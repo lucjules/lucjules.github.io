@@ -19,6 +19,7 @@
     liste = toutes.filter(function (c) {
       if (filtre === 'todo') return etat[c.f] !== 'known';
       if (filtre === 'again') return etat[c.f] === 'again';
+      if (filtre === 'dues') { var e = window.Apprentissage && Apprentissage.etatCarte(matiere, c.f); return !e || e.echeance <= Date.now(); }
       return true;
     });
     if (melanger) for (var k = liste.length - 1; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)); var t = liste[k]; liste[k] = liste[j]; liste[j] = t; }
@@ -27,7 +28,7 @@
   function rendre() {
     var sues = toutes.filter(function (c) { return etat[c.f] === 'known'; }).length;
     var c = liste[i];
-    var filtres = [['toutes', 'Toutes'], ['todo', 'Pas encore sues'], ['again', 'À revoir']].map(function (f) {
+    var filtres = [['toutes', 'Toutes'], ['dues', 'À revoir aujourd\'hui'], ['todo', 'Pas encore sues'], ['again', 'À revoir']].map(function (f) {
       return '<button type="button" class="chip' + (filtre === f[0] ? ' on' : '') + '" data-filtre="' + f[0] + '" aria-pressed="' + (filtre === f[0]) + '">' + f[1] + '</button>';
     }).join('');
     el.innerHTML =
@@ -35,7 +36,7 @@
       '<p class="lead">Réponds de tête, retourne la carte, puis dis si tu savais. ' + sues + ' carte' + (sues > 1 ? 's' : '') + ' sue' + (sues > 1 ? 's' : '') + ' sur ' + toutes.length + '.</p>' +
       '<div class="chips cartes-filtres">' + filtres + '<button type="button" class="chip" data-melanger>Mélanger</button></div>' +
       (c
-        ? '<p class="cartes-compteur">Carte ' + (i + 1) + ' / ' + liste.length + (etat[c.f] === 'known' ? ' · sue' : etat[c.f] === 'again' ? ' · à revoir' : '') + '</p>' +
+        ? '<p class="cartes-compteur">Carte ' + (i + 1) + ' / ' + liste.length + (function () { var e = window.Apprentissage && Apprentissage.etatCarte(matiere, c.f); return e ? ' · niveau ' + e.niveau + '/5 ' + Apprentissage.NIVEAUX[e.niveau].toLowerCase() : ''; })() + '</p>' +
           '<div class="cartes-wrap"><div role="button" tabindex="0" class="fcard-hub' + (retournee ? ' flip' : '') + '" data-retourner aria-pressed="' + retournee + '" aria-label="' + esc(retournee ? 'Réponse : ' + c.v + '. Toucher pour revoir la question.' : 'Question : ' + c.f + '. Toucher pour retourner la carte.') + '">' +
           '<div class="face front"><span class="lab">Question</span><div class="big">' + esc(c.f) + '</div><span class="cartes-aide">Touche pour retourner</span></div>' +
           '<div class="face back"><span class="lab">Réponse</span><div class="ans">' + esc(c.v) + '</div></div></div></div>' +
@@ -64,8 +65,8 @@
     }
     function avancer() { if (i < liste.length - 1) { i++; retournee = false; rendre(); } else { reconstruire(false); rendre(); } }
     var ka = el.querySelector('[data-again]'), kk = el.querySelector('[data-known]');
-    if (ka) ka.addEventListener('click', function () { etat[c.f] = 'again'; sauver(); avancer(); });
-    if (kk) kk.addEventListener('click', function () { etat[c.f] = 'known'; sauver(); avancer(); });
+    if (ka) ka.addEventListener('click', function () { etat[c.f] = 'again'; sauver(); if (window.Apprentissage) Apprentissage.noterCarte(matiere, c.f, c.v, false); avancer(); });
+    if (kk) kk.addEventListener('click', function () { etat[c.f] = 'known'; sauver(); if (window.Apprentissage) Apprentissage.noterCarte(matiere, c.f, c.v, true); avancer(); });
   }
   document.addEventListener('keydown', function (e) {
     if (!liste.length || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;

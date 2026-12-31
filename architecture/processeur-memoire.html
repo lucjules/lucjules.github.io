@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Processeur et mémoire · Architecture R1.03</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Processeur et mémoire (R1.03) : CPU à accumulateur, cycle fetch/execute, compteur ordinal, UAL, modes d'adressage, assembleur style 8086, pipeline, SRAM, DRAM et cache, exécution pas à pas et préparation au DS au format type.">
+<link rel="canonical" href="https://lucjules.github.io/architecture/processeur-memoire.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Cours et jeux · Lucjules">
+<meta property="og:title" content="Processeur et mémoire · Architecture R1.03">
+<meta property="og:description" content="CPU à accumulateur, fetch/execute, assembleur 8086, pipeline et cache : cours, exécution pas à pas, exercices corrigés et préparation au DS.">
+<meta property="og:url" content="https://lucjules.github.io/architecture/processeur-memoire.html">
+<meta property="og:image" content="https://lucjules.github.io/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#155e75">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/hub.css">
+<style>.s-archi{--accent:#155e75;--accent-soft:#e0f2f7;--accent-ink:#fff}@media (prefers-color-scheme:dark){html:not([data-theme="light"]) .s-archi{--accent:#67c6de;--accent-soft:#10303a;--accent-ink:#06161b}}html[data-theme="dark"] .s-archi{--accent:#67c6de;--accent-soft:#10303a;--accent-ink:#06161b}html[data-theme="light"] .s-archi{--accent:#155e75;--accent-soft:#e0f2f7;--accent-ink:#fff}.fb{font-weight:400}.fb b.ok{color:var(--ok)}.fb b.ko{color:var(--ko)}</style>
+<script src="../assets/common.js"></script>
+</head>
+<body class="s-archi">
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="hub-top"><a class="back" href="index.html" aria-label="Retour à Architecture" title="Retour à Architecture">⌂</a><a class="brand" href="index.html"><span class="brand-mark">01</span>Architecture</a><span class="sp"></span><button type="button" id="theme-btn" class="icon-btn" aria-label="Changer le thème" title="Thème clair / sombre">◐</button></header>
+<main class="hub" id="contenu">
+<article class="page">
+<p class="crumb"><a href="../index.html">Accueil</a> › <a href="../cours.html">Tous les cours</a> › <a href="index.html">Architecture</a> › Processeur et mémoire</p>
+<p class="kicker">R1.03 · Chapitre 3</p>
+<h1>Processeur et mémoire</h1>
+<p class="lead">Le processeur exécute des instructions rangées en mémoire, une par une, selon un cycle immuable. Ce chapitre décrit ce cycle sur le modèle le plus simple — le CPU à accumulateur — puis les modes d'adressage, l'assembleur, le pipeline et la hiérarchie mémoire qui rendent les machines modernes rapides.</p>
+
+<section id="cpu">
+<h2>1. Un processeur à accumulateur</h2>
+<p>Le modèle d'étude le plus simple est le <strong>CPU à accumulateur</strong> : un registre central, l'<strong>accumulateur</strong> (ACC), par lequel passent tous les calculs. Quatre instructions suffisent à illustrer le principe :</p>
+<div class="tbl-wrap"><table class="tbl">
+<thead><tr><th scope="col">Instruction</th><th scope="col">Effet</th><th scope="col">Bus utilisés</th></tr></thead>
+<tbody>
+<tr><td><code>LOAD adr</code></td><td>ACC ← mémoire[adr]</td><td>adresse + RD</td></tr>
+<tr><td><code>STORE adr</code></td><td>mémoire[adr] ← ACC</td><td>adresse + WR</td></tr>
+<tr><td><code>ADD adr</code></td><td>ACC ← ACC + mémoire[adr]</td><td>adresse + RD, puis UAL</td></tr>
+<tr><td><code>SUB adr</code></td><td>ACC ← ACC − mémoire[adr]</td><td>adresse + RD, puis UAL</td></tr>
+</tbody></table></div>
+<p>Autour de l'accumulateur, les registres internes du processeur :</p>
+<ul>
+<li>le <strong>compteur ordinal</strong> (PC, <em>program counter</em>) : adresse de la prochaine instruction ;</li>
+<li>le <strong>registre d'instruction</strong> (IR) : l'instruction en cours d'exécution ;</li>
+<li>l'<strong>UAL</strong> (unité arithmétique et logique) : addition, soustraction, ET/OU logiques, comparaisons ;</li>
+<li>les <strong>drapeaux</strong> (<em>flags</em>) : Z (résultat nul), N (négatif), C (retenue), V (débordement, chapitre 1), mis à jour par l'UAL et testés par les sauts conditionnels.</li>
+</ul>
+<p>C'est un modèle <strong>load/store</strong> : seuls LOAD et STORE touchent la mémoire, les calculs se font dans les registres. Les processeurs modernes généralisent avec de nombreux registres, mais le principe reste.</p>
+
+<div class="ex" data-ex="c1" id="ex-c1"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">ACC vaut 7, mémoire[20] vaut 3. Après <code>ADD 20</code> puis <code>STORE 21</code>, que vaut mémoire[21] ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>3</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>7</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>10</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>4</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>ADD : ACC ← 7 + 3 = 10. STORE recopie ACC en mémoire[21], sans modifier ACC ni mémoire[20].</p></div>
+
+<div class="ex" data-ex="c2" id="ex-c2"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Quel registre contient l'adresse de la prochaine instruction ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>L'accumulateur</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Le registre d'instruction (IR)</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>Le compteur ordinal (PC)</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>L'UAL</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Le PC pointe la prochaine instruction ; l'IR contient celle en cours.</p></div>
+
+<div class="ex" data-ex="c3" id="ex-c3"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">À quoi servent les drapeaux (flags) ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>À stocker les résultats des calculs</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>À mémoriser les propriétés du dernier résultat (nul, négatif…) pour les sauts conditionnels</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>À sélectionner les boîtiers mémoire</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>À régler la fréquence d'horloge</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Z, N, C, V résument le dernier passage dans l'UAL ; un saut conditionnel les teste.</p></div>
+</section>
+
+<section id="cycle">
+<h2>2. Le cycle fetch/execute</h2>
+<p>Le processeur répète indéfiniment le même cycle, cadencé par l'horloge :</p>
+<ol class="flow">
+<li><strong>Fetch</strong> : lire en mémoire l'instruction à l'adresse du PC, la copier dans l'IR, et <strong>avancer le PC</strong> vers l'instruction suivante.</li>
+<li><strong>Décodage</strong> : l'unité de contrôle interprète le code opération (LOAD, ADD…) et l'opérande (l'adresse).</li>
+<li><strong>Execute</strong> : réaliser l'opération — accès mémoire via les bus, passage dans l'UAL, mise à jour des drapeaux. Un <strong>saut</strong> consiste simplement à écrire une autre adresse dans le PC ; un saut conditionnel ne le fait que si le drapeau testé convient.</li>
+</ol>
+<p>Programme et données vivent dans la <strong>même mémoire</strong> (architecture de von Neumann) : une instruction n'est qu'un mot binaire de plus, dont l'interprétation dépend du fait que le PC le désigne. C'est ce qui permet de charger un programme comme une donnée, et ce qui rend possible, en contrepartie, l'exécution accidentelle de données si le PC s'égare.</p>
+<div data-archi="cpu"></div>
+
+<div class="ex" data-ex="f1" id="ex-f1"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Pendant le fetch, que devient le PC ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Il est mis à zéro</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>Il avance vers l'instruction suivante</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Il reçoit le résultat du calcul</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Il ne change jamais</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Après la lecture, le PC désigne déjà l'instruction suivante ; seul un saut le détourne.</p></div>
+
+<div class="ex" data-ex="f2" id="ex-f2"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Un saut conditionnel JZ (« sauter si zéro ») est pris quand…</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>ACC vaut toujours 0 au départ du programme</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Le PC vaut 0</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>Le drapeau Z vaut 1, c'est-à-dire que le dernier résultat était nul</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>La mémoire est vide</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>JZ teste le drapeau Z laissé par la dernière opération de l'UAL (souvent un SUB ou un CMP).</p></div>
+
+<div class="ex" data-ex="f3" id="ex-f3"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Dans l'architecture de von Neumann, instructions et données…</p>
+<div class="choices"><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>Partagent la même mémoire</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Sont dans deux mémoires séparées</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Les instructions sont dans le processeur, les données en mémoire</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Les données sont dans les registres uniquement</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Même mémoire, mêmes bus : c'est le PC qui décide qu'un mot est une instruction.</p></div>
+</section>
+
+<section id="modes">
+<h2>3. Modes d'adressage</h2>
+<p>Le <strong>mode d'adressage</strong> dit comment trouver l'opérande d'une instruction. Les principaux, illustrés en syntaxe style 8086 :</p>
+<div class="tbl-wrap"><table class="tbl">
+<thead><tr><th scope="col">Mode</th><th scope="col">Exemple</th><th scope="col">Où est la donnée ?</th></tr></thead>
+<tbody>
+<tr><td>Immédiat</td><td><code>MOV AX, 5</code></td><td>dans l'instruction elle-même</td></tr>
+<tr><td>Registre</td><td><code>MOV AX, BX</code></td><td>dans un registre</td></tr>
+<tr><td>Direct</td><td><code>MOV AX, [0x1234]</code></td><td>à l'adresse écrite dans l'instruction</td></tr>
+<tr><td>Indirect par registre</td><td><code>MOV AX, [BX]</code></td><td>à l'adresse contenue dans BX</td></tr>
+<tr><td>Indexé / basé</td><td><code>MOV AX, [BX+SI]</code>, <code>[BX+4]</code></td><td>à l'adresse calculée (base + index/déplacement)</td></tr>
+</tbody></table></div>
+<p>Le mode indirect et le mode indexé sont ceux des <strong>tableaux et des pointeurs</strong> : l'adresse de base est dans un registre, on fait varier l'index pour parcourir les éléments. Le mode immédiat sert aux constantes. Confondre <code>MOV AX, 5</code> (la valeur 5) et <code>MOV AX, [5]</code> (le contenu de l'adresse 5) est l'erreur classique.</p>
+
+<div class="ex" data-ex="a1" id="ex-a1"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q"><code>MOV AX, [BX]</code> : AX reçoit…</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>La valeur de BX</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>Le contenu mémoire à l'adresse contenue dans BX</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>La constante BX</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>L'adresse de AX</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Les crochets signifient « contenu mémoire à l'adresse… ». Sans crochets, ce serait la valeur du registre.</p></div>
+
+<div class="ex" data-ex="a2" id="ex-a2"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Quel mode d'adressage sert naturellement à parcourir un tableau ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Immédiat</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Direct</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>Indexé (base + index variable)</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Registre</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Base fixe dans un registre, index qui avance à chaque tour de boucle.</p></div>
+
+<div class="ex" data-ex="a3" id="ex-a3"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q"><code>MOV AX, 5</code> et <code>MOV AX, [5]</code> diffèrent parce que…</p>
+<div class="choices"><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>Le premier met 5 dans AX, le second le contenu de l'adresse 5</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Le premier est plus lent</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Le second met 5 dans AX</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Ils sont identiques</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Immédiat contre direct : la présence des crochets change tout.</p></div>
+</section>
+
+<section id="assembleur">
+<h2>4. Assembleur style 8086</h2>
+<p>Le <strong>8086</strong> (Intel, 1978) est l'ancêtre de la famille x86. Registres généraux de 16 bits : <code>AX, BX, CX, DX</code> (scindables en moitiés de 8 bits, <code>AH/AL</code>…), registres d'index <code>SI, DI</code>, pointeur de pile <code>SP</code>, compteur ordinal <code>IP</code>. L'assembleur est la notation lisible du code machine : une ligne = une instruction, avec un mnémonique et ses opérandes, destination d'abord en syntaxe Intel.</p>
+<div class="cb"><div class="cb-bar"><span class="cb-lang">Assembleur 8086</span></div><pre class="cb-code">        MOV AX, [0x2000]   ; AX ← premier nombre
+        ADD AX, [0x2002]   ; AX ← AX + second nombre
+        MOV [0x2004], AX   ; ranger le résultat
+        CMP AX, 0          ; comparer à zéro (positionne Z)
+        JE  nul            ; sauter si égal (Z = 1)
+        ; … suite si non nul
+nul:    ; … suite si nul</pre></div>
+<p>Instructions à connaître : <code>MOV</code> (copier, jamais mémoire vers mémoire directement), <code>ADD</code>, <code>SUB</code>, <code>CMP</code> (soustraction sans ranger le résultat, pour positionner les drapeaux), <code>INC</code>/<code>DEC</code>, sauts <code>JMP</code> (inconditionnel), <code>JE/JZ</code>, <code>JNE/JNZ</code> et comparaisons signées ou non signées (<code>JG/JL</code> contre <code>JA/JB</code>). Une <strong>étiquette</strong> (<code>nul:</code>) nomme une adresse pour les sauts : l'assembleur la convertit en déplacement.</p>
+<aside class="note retenir"><div class="note-h">Lire un programme assembleur</div><div class="note-b"><p>Suis les registres et les drapeaux ligne par ligne, comme dans le manipulateur du CPU à accumulateur. La question à se poser à chaque saut conditionnel : <em>quelle instruction a positionné les drapeaux, et avec quelles valeurs ?</em></p></div></aside>
+
+<div class="ex" data-ex="s1" id="ex-s1"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Que fait <code>CMP AX, 10</code> suivi de <code>JE egal</code> ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>AX reçoit 10, puis saut</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>Saut à egal si AX vaut 10</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Saut si AX est différent de 10</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>AX ← AX − 10, puis saut toujours</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>CMP calcule AX − 10 sans ranger le résultat ; si c'est zéro, Z = 1 et JE saute. AX n'est pas modifié.</p></div>
+
+<div class="ex" data-ex="s2" id="ex-s2"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">AX vaut 5. Après <code>ADD AX, 3</code> puis <code>SUB AX, 8</code>, le drapeau Z vaut…</p>
+<div class="choices"><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>1, car AX vaut 0</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0, car AX vaut 8</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>1, car il y a eu une retenue</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>On ne peut pas savoir</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>5 + 3 − 8 = 0 : Z = 1. Un JE juste après serait pris.</p></div>
+
+<div class="ex" data-ex="s3" id="ex-s3"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">En syntaxe Intel, <code>MOV BX, AX</code> copie…</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>BX dans AX</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>AX dans BX</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Les deux registres s'échangent</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Rien, c'est une comparaison</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Destination d'abord, source ensuite : BX ← AX. La source n'est pas modifiée.</p></div>
+</section>
+
+<section id="pipeline">
+<h2>5. Le pipeline d'instructions</h2>
+<p>Exécuter une instruction prend plusieurs étapes (fetch, décodage, exécution, accès mémoire, écriture du résultat). Le <strong>pipeline</strong> recouvre ces étapes pour des instructions successives, comme une chaîne de montage : pendant qu'une instruction s'exécute, la suivante est décodée et celle d'après est lue en mémoire.</p>
+<p>Le pipeline n'accélère pas une instruction isolée — sa latence reste la même, voire augmente légèrement — mais il augmente le <strong>débit</strong> : à régime établi, une instruction se termine à chaque cycle d'horloge. Les difficultés viennent des <strong>aléas</strong> : dépendance de données (l'instruction suivante attend un résultat pas encore produit), sauts (on ne sait pas quelle instruction lire ensuite), accès mémoire concurrents. Les processeurs modernes y répondent par la prédiction de branchement et l'exécution dans le désordre, au prix d'une grande complexité.</p>
+
+<div class="ex" data-ex="pp1" id="ex-pp1"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Le pipeline améliore principalement…</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>La latence d'une instruction isolée</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>Le débit : le nombre d'instructions terminées par cycle</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>La taille de la mémoire</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>La précision des calculs</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Comme une chaîne de montage : chaque voiture prend autant de temps, mais il en sort une à intervalle régulier.</p></div>
+
+<div class="ex" data-ex="pp2" id="ex-pp2"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Pourquoi un saut conditionnel gêne-t-il le pipeline ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Il consomme trop de mémoire</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Il modifie l'accumulateur</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>On ne sait pas quelle instruction lire ensuite tant que la condition n'est pas évaluée</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Il désactive l'horloge</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>D'où la prédiction de branchement : parier sur la suite, et vider le pipeline si le pari est perdu.</p></div>
+</section>
+
+<section id="memoire">
+<h2>6. Hiérarchie mémoire : SRAM, DRAM et cache</h2>
+<p>Le processeur est beaucoup plus rapide que la mémoire principale. La solution est une <strong>hiérarchie</strong> : de petites mémoires rapides et chères près du processeur, de grandes mémoires lentes et bon marché plus loin — registres, caches (L1, L2, L3), mémoire principale, stockage.</p>
+<div class="tbl-wrap"><table class="tbl">
+<thead><tr><th scope="col">Technologie</th><th scope="col">Principe</th><th scope="col">Usage</th></tr></thead>
+<tbody>
+<tr><td><strong>SRAM</strong> (statique)</td><td>chaque bit est une bascule qui garde son état tant qu'elle est alimentée</td><td>caches : rapide, mais coûteuse en surface</td></tr>
+<tr><td><strong>DRAM</strong> (dynamique)</td><td>chaque bit est un condensateur qui se décharge : <strong>rafraîchissement</strong> périodique obligatoire</td><td>mémoire principale : dense et bon marché</td></tr>
+<tr><td><strong>ROM / flash</strong></td><td>contenu conservé sans alimentation</td><td>programme de démarrage, stockage</td></tr>
+</tbody></table></div>
+<p>Le cache fonctionne grâce à la <strong>localité</strong> des accès : <em>temporelle</em> (une donnée utilisée le sera bientôt à nouveau — variables de boucle) et <em>spatiale</em> (les adresses voisines seront utilisées — parcours de tableau, d'où le transfert par <strong>lignes de cache</strong> entières). Un accès trouvé dans le cache est un <strong>hit</strong> ; sinon, un <strong>miss</strong> oblige à aller chercher la ligne en mémoire principale, avec une pénalité de dizaines de cycles. Le temps d'accès moyen dépend donc surtout du <strong>taux de hits</strong> : à 95 % de hits, la mémoire « lente » se fait à peine sentir.</p>
+
+<div class="ex" data-ex="me1" id="ex-me1"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Pourquoi la DRAM doit-elle être rafraîchie ?</p>
+<div class="choices"><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>Le bit est stocké comme une charge de condensateur qui fuit</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Pour éviter la surchauffe</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Pour mettre à jour les adresses</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Elle n'a pas besoin de rafraîchissement</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Charge qui fuit = information perdue sans réécriture périodique. La SRAM, à base de bascules, n'a pas ce défaut.</p></div>
+
+<div class="ex" data-ex="me2" id="ex-me2"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Cache : hit en 1 cycle, miss en 100 cycles, taux de hits de 90 %. Temps moyen d'accès ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>1 cycle</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>10 cycles</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>10,9 cycles</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>90 cycles</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>0,9×1 + 0,1×100 = 10,9 cycles. Les 10 % de misses dominent : d'où l'obsession du taux de hits.</p></div>
+
+<div class="ex" data-ex="me3" id="ex-me3"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Parcourir un tableau élément par élément exploite surtout…</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>La localité temporelle</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>La localité spatiale : les éléments voisins arrivent dans la même ligne de cache</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Le pipeline uniquement</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>La DRAM</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Une ligne de cache (souvent 64 octets) contient plusieurs éléments consécutifs : un miss sert les accès suivants.</p></div>
+</section>
+
+<section id="ds">
+<h2>7. Préparation au DS, au format type</h2>
+<p>Le devoir surveillé d'architecture, au format type d'un DS de BUT Informatique, combine en général quatre familles d'exercices, une par grand thème du module. Le barème ci-dessous est un <strong>barème type générique</strong> pour t'entraîner : celui de ton épreuve peut différer, ce sont les types d'exercices qui comptent.</p>
+<div class="tbl-wrap"><table class="tbl">
+<thead><tr><th scope="col">Famille d'exercice</th><th scope="col">Ce qui est demandé</th><th scope="col">Barème type</th></tr></thead>
+<tbody>
+<tr><td>Codage</td><td>conversions de bases, complément à deux, débordement, ASCII/UTF-8, décomposition IEEE 754</td><td>≈ 5 points</td></tr>
+<tr><td>Adressage et bus</td><td>plan mémoire, plages d'adresses, décodage, mirroring, registres d'un PIO</td><td>≈ 5 points</td></tr>
+<tr><td>Processeur</td><td>trace d'exécution (registres, drapeaux, PC), lecture ou écriture d'assembleur, modes d'adressage</td><td>≈ 6 points</td></tr>
+<tr><td>Questions de cours</td><td>définitions et justifications courtes : fetch/execute, pipeline, cache, SRAM/DRAM</td><td>≈ 4 points</td></tr>
+</tbody></table></div>
+<h3>Checklist de révision</h3>
+<ul>
+<li>Convertir entre bases 2, 8, 10, 16 sans hésiter, dans les deux sens, et vérifier par le retour.</li>
+<li>Coder et relire un entier signé sur 8 et 16 bits ; détecter un débordement et le distinguer de la retenue.</li>
+<li>Décomposer un flottant simple précision : signe, exposant biaisé, mantisse, cas spéciaux.</li>
+<li>Calculer une plage d'adresses : capacité → bits internes → [base ; base + capacité − 1] → miroirs.</li>
+<li>Expliquer un cycle de lecture/écriture avec adresse, CS, RD/WR.</li>
+<li>Dérouler un programme à la main : PC, IR, ACC ou registres, drapeaux, mémoire, ligne par ligne.</li>
+<li>Distinguer immédiat, direct, indirect et indexé ; lire un saut conditionnel en cherchant qui a positionné les drapeaux.</li>
+<li>Définir en deux phrases : pipeline, localité, hit/miss, SRAM contre DRAM.</li>
+</ul>
+<p>Entraînement efficace : refaire les exercices des trois chapitres jusqu'à les réussir sans regarder la correction, rejouer les manipulateurs avec tes propres valeurs (notamment les cas limites : −128, 127 + 1, adresse non alignée, boucle qui ne termine pas), puis traiter une trace d'exécution complète au brouillon, chronomètre en main.</p>
+
+<div class="ex" data-ex="ds1" id="ex-ds1"><header class="ex-h"><span class="ex-kind">Question type DS</span></header>
+<p class="ex-q">Sur 8 bits signés, 0111 1111 + 0000 0001 donne, relu en complément à deux…</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>128</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>−128, avec débordement</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>127</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>127 + 1 sort de l'intervalle : code 1000 0000, relu −128. Débordement, mais pas de retenue sortante.</p></div>
+
+<div class="ex" data-ex="ds2" id="ex-ds2"><header class="ex-h"><span class="ex-kind">Question type DS</span></header>
+<p class="ex-q">Une ROM de 16 Kio en décodage complet occupe 0xC000 à…</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0xCFFF</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0xDFFF</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>0xFFFF</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0x10000</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>16 Kio = 0x4000 : 0xC000 + 0x4000 − 1 = 0xFFFF, le haut de l'espace 16 bits.</p></div>
+
+<div class="ex" data-ex="ds3" id="ex-ds3"><header class="ex-h"><span class="ex-kind">Question type DS</span></header>
+<p class="ex-q">AX = 0, CX = 3. Boucle : <code>ADD AX, 2</code> / <code>DEC CX</code> / <code>JNZ boucle</code>. À la sortie, AX vaut…</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>2</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>3</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>6</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>La boucle ne termine pas</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Trois tours (CX : 3, 2, 1, puis 0 → Z = 1, JNZ non pris), AX augmente de 2 à chaque tour : 6.</p></div>
+</section>
+
+<p class="ex-actions"><a class="btn ghost" href="adressage-bus.html">← Chapitre 2 : adressage et bus</a><a class="btn" href="index.html">Hub Architecture et cartes mémoire →</a></p>
+</article>
+</main>
+<script src="../assets/apprentissage.js"></script>
+<script src="../assets/archi-moteur.js"></script>
+<script>
+(function(){'use strict';var CH='processeur-memoire';var exs=[].slice.call(document.querySelectorAll('.ex[data-ex]'));var done={};try{done=JSON.parse(localStorage.getItem('archi-'+CH+'-done')||'{}')||{}}catch(e){}
+function sauver(){try{localStorage.setItem('archi-'+CH+'-done',JSON.stringify(done));localStorage.setItem('hub:architecture/'+CH,JSON.stringify({done:Object.keys(done).length,total:exs.length,unit:'exercices réussis'}))}catch(e){}}
+exs.forEach(function(ex){if(done[ex.dataset.ex])ex.classList.add('is-done');ex.addEventListener('click',function(e){var b=e.target.closest('.choice');if(!b||b.disabled)return;var ok=b.dataset.ok==='1';[].forEach.call(ex.querySelectorAll('.choice'),function(c){c.disabled=true;if(c.dataset.ok==='1')c.classList.add('ok');else if(c===b)c.classList.add('ko')});var fb=ex.querySelector('.fb');var why=ex.querySelector('.why');fb.innerHTML=ok?'<b class="ok">Exact.</b> ':'<b class="ko">Pas encore.</b> ';if(why)fb.innerHTML+=why.innerHTML;if(ok){done[ex.dataset.ex]=1;ex.classList.add('is-done');sauver()}})});
+sauver();})();
+</script>
+</body>
+</html>

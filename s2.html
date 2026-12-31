@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Amorces du semestre suivant · Mes cours IUT</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Amorces honnêtes des grandes nouveautés du deuxième semestre de BUT Informatique : JavaScript, programmation orientée objet, graphes et réseaux, et les prérequis du premier semestre.">
+<link rel="canonical" href="https://lucjules.github.io/s2.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Cours et jeux · Lucjules">
+<meta property="og:title" content="Amorces du semestre suivant · Mes cours IUT">
+<meta property="og:description" content="JavaScript, POO, graphes, réseaux : ce que c'est, ce qu'il faut maîtriser avant, et un mini-exemple pour chacune.">
+<meta property="og:url" content="https://lucjules.github.io/s2.html">
+<meta property="og:image" content="https://lucjules.github.io/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f4fd8">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/hub.css">
+<script src="assets/common.js"></script>
+</head>
+<body class="s-cours">
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="hub-top"><a class="back" href="cours.html" aria-label="Retour aux cours" title="Retour aux cours">⌂</a><a class="brand" href="cours.html"><span class="brand-mark">IUT</span>Semestre suivant</a><span class="sp"></span><button type="button" id="theme-btn" class="icon-btn" aria-label="Changer le thème" title="Thème clair / sombre">◐</button></header>
+<main class="hub" id="contenu">
+<p class="crumb"><a href="index.html">Accueil</a> › <a href="cours.html">Tous les cours</a> › Amorces du semestre suivant</p>
+<p class="kicker">BUT Informatique · Avant-goût</p>
+<h1>Amorces du semestre suivant</h1>
+<p class="lead">Quatre grandes nouveautés arrivent typiquement au deuxième semestre : JavaScript, la programmation orientée objet, les graphes et les réseaux. Cette page dit ce que c'est, ce qu'il faut maîtriser du premier semestre avant, et montre un mini-exemple de chacune.</p>
+<aside class="note"><div class="note-h">Ce que cette page est — et n'est pas</div><div class="note-b"><p>Ce sont des <strong>amorces</strong> : de quoi reconnaître les idées et vérifier ses prérequis, pas des cours complets et pas un programme officiel. L'ordre, les intitulés et le contenu exact varient selon les IUT ; quand le semestre commencera, tes supports feront foi et cette page ne les remplacera pas.</p></div></aside>
+
+<h2>JavaScript : rendre les pages interactives</h2>
+<p><strong>Ce que c'est.</strong> Au premier semestre, une page web est statique : HTML pour le contenu, CSS pour la présentation. JavaScript est le langage de programmation du navigateur : il réagit aux clics et aux saisies, modifie la page sans la recharger, vérifie un formulaire avant envoi, affiche ou masque des éléments. C'est un vrai langage de programmation, avec variables, conditions, boucles et fonctions — mais qui manipule une page au lieu d'afficher du texte dans une console.</p>
+<p><strong>À maîtriser avant :</strong></p>
+<ul>
+<li>HTML sémantique et identifiants : savoir retrouver un élément précis dans une page (<a href="web/index.html">hub Développement web</a>).</li>
+<li>Variables, conditions, boucles et fonctions en programmation procédurale (<a href="algo/index.html">hub Algorithmique</a>).</li>
+<li>CSS de base, pour montrer et cacher proprement plutôt qu'en bricolant.</li>
+</ul>
+<p><strong>Mini-exemple.</strong> Un bouton qui compte les clics :</p>
+<pre><code>&lt;button id="compteur"&gt;Clics : 0&lt;/button&gt;
+&lt;script&gt;
+  let n = 0;
+  document.getElementById("compteur")
+    .addEventListener("click", function () {
+      n = n + 1;
+      this.textContent = "Clics : " + n;
+    });
+&lt;/script&gt;</code></pre>
+<p>On y reconnaît une variable, une fonction, et la nouveauté : <em>réagir à un événement</em> plutôt qu'exécuter une suite d'instructions du début à la fin.</p>
+
+<h2>Programmation orientée objet : organiser le code en objets</h2>
+<p><strong>Ce que c'est.</strong> Au premier semestre, un programme est une suite de fonctions qui manipulent des variables. La programmation orientée objet (POO) regroupe données et comportements dans des <strong>objets</strong> : une <strong>classe</strong> décrit un modèle (par exemple un compte bancaire avec un solde et des opérations déposer/retirer), chaque objet créé à partir d'elle a ses propres données. Idées centrales : encapsulation (protéger les données), héritage et polymorphisme (réutiliser et spécialiser), interfaces.</p>
+<p><strong>À maîtriser avant :</strong></p>
+<ul>
+<li>Fonctions, paramètres, valeurs de retour, et décomposition d'un problème (<a href="algo/index.html">hub Algorithmique</a>).</li>
+<li>Tableaux et parcours, qui deviendront des collections d'objets.</li>
+<li>Tester son code et lire un message d'erreur sans paniquer.</li>
+</ul>
+<p><strong>Mini-exemple</strong> (en Java, l'allure générale) :</p>
+<pre><code>class Compte {
+    private double solde;
+    Compte(double soldeInitial) { solde = soldeInitial; }
+    void deposer(double montant) { solde += montant; }
+    double getSolde() { return solde; }
+}
+// utilisation :
+Compte c = new Compte(100);
+c.deposer(50);        // solde : 150, sans accès direct au champ</code></pre>
+<p>Le solde est <code>private</code> : on ne le modifie qu'en passant par les méthodes prévues. C'est l'encapsulation.</p>
+
+<h2>Graphes : modéliser des relations</h2>
+<p><strong>Ce que c'est.</strong> Un graphe est un ensemble de <strong>sommets</strong> reliés par des <strong>arêtes</strong> : villes et routes, pages web et liens, personnes et relations, tâches et dépendances. On y étudie les parcours (en largeur, en profondeur), les plus courts chemins, les arbres comme cas particuliers. C'est le prolongement naturel des mathématiques discrètes et de l'algorithmique : beaucoup de problèmes réels sont des problèmes de graphe déguisés.</p>
+<p><strong>À maîtriser avant :</strong></p>
+<ul>
+<li>Logique, ensembles et relations (<a href="maths/index.html">hub Mathématiques</a>).</li>
+<li>Tableaux à deux dimensions et parcours, pour représenter un graphe en mémoire.</li>
+<li>Complexité : comparer le coût de deux parcours.</li>
+</ul>
+<p><strong>Mini-exemple.</strong> Le graphe « A—B, A—C, B—D, C—D » : de A à D, deux chemins de longueur 2 (par B ou par C). Un parcours en largeur depuis A visite d'abord B et C, puis D : c'est ainsi qu'on trouve un plus court chemin en nombre d'arêtes.</p>
+
+<h2>Réseaux : faire communiquer les machines</h2>
+<p><strong>Ce que c'est.</strong> Comment des machines échangent des données : adressage IP, rôle des protocoles (TCP, UDP, HTTP), modèle en couches, résolution de noms (DNS), et les services de base. C'est le prolongement du système : après avoir administré une machine, on comprend comment elle parle aux autres — et pourquoi une page web met du temps à arriver.</p>
+<p><strong>À maîtriser avant :</strong></p>
+<ul>
+<li>Terminal Linux, fichiers de configuration, processus et services (<a href="systeme/index.html">hub Système</a>).</li>
+<li>Binaire et hexadécimal, pour lire une adresse IP et un masque.</li>
+<li>Notion de client et de serveur, déjà croisée côté web.</li>
+</ul>
+<p><strong>Mini-exemple.</strong> Quand tu ouvres une page web, ton navigateur demande d'abord au DNS l'adresse IP du nom de domaine, ouvre ensuite une connexion TCP vers le serveur, puis envoie une requête HTTP et reçoit la page en réponse. Trois mécanismes distincts, étudiés séparément, qui coopèrent en une fraction de seconde.</p>
+
+<h2>Le meilleur investissement avant la suite</h2>
+<p>Les quatre amorces reposent sur les mêmes fondations : programmer proprement en procédural, écrire du HTML/CSS sémantique et accessible, être à l'aise dans un terminal, et raisonner en logique. Consolider le premier semestre — exercices refaits sans aide, cartes mémoire, cas limites testés — prépare mieux que survoler le programme suivant. Pour les formats d'épreuves, voir la page <a href="epreuves.html">Épreuves et SAÉ</a> ; pour les définitions, le <a href="glossaire.html">glossaire transversal</a>.</p>
+</main>
+<script src="assets/hub.js"></script>
+</body>
+</html>

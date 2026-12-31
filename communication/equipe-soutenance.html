@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Communication : dynamique d'équipe et soutenance · R1.11</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Travailler en équipe projet et réussir une soutenance : rôles, réunions, retours constructifs, gestion des désaccords, diapositives, questions du jury, QCM et grilles d'auto-évaluation.">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0e7490">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/hub.css">
+<style>
+.s-communication{--accent:#0e7490;--accent-soft:#d9f1f7;--accent-ink:#fff}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]) .s-communication{--accent:#5fd0e8;--accent-soft:#10303a;--accent-ink:#06161b}}
+html[data-theme="dark"] .s-communication{--accent:#5fd0e8;--accent-soft:#10303a;--accent-ink:#06161b}
+html[data-theme="light"] .s-communication{--accent:#0e7490;--accent-soft:#d9f1f7;--accent-ink:#fff}
+.fb.ok{color:var(--ok);font-weight:700}.fb.ko{color:var(--ko);font-weight:700}
+.grille{list-style:none;padding-left:0}.grille li{margin:.45em 0}.grille label{cursor:pointer}
+</style>
+<script src="../assets/common.js"></script>
+</head>
+<body class="s-communication" data-prog-key="communication/equipe-soutenance">
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="hub-top"><a class="back" href="index.html" aria-label="Retour au hub Communication" title="Retour au hub Communication">⌂</a><a class="brand" href="index.html"><span class="brand-mark">Co</span>Communication</a><span class="sp"></span><button type="button" id="theme-btn" class="icon-btn" aria-label="Changer le thème" title="Thème clair / sombre">◐</button></header>
+<main class="hub" id="contenu">
+<p class="crumb"><a href="../index.html">Accueil</a> › <a href="../cours.html">Tous les cours</a> › <a href="index.html">Communication</a> › Chapitre 2</p>
+<p class="kicker">R1.11 · Chapitre 2</p>
+<h1>Dynamique d'équipe et soutenance</h1>
+<p class="lead">Un projet d'équipe échoue rarement sur la technique seule : il échoue sur les rôles flous, les réunions sans décisions et les désaccords tus. Et une soutenance se prépare comme un produit : structure, répétition, réponses aux questions. Sept QCM corrigés, deux grilles d'auto-évaluation.</p>
+<p class="note-line" id="score" role="status"></p>
+
+<h2>1. Rôles et organisation</h2>
+<p>Une équipe efficace sait qui fait quoi. Les rôles utiles dans un projet étudiant :</p>
+<ul>
+<li><strong>Coordination</strong> : suit l'avancement, relance, fait le lien avec l'enseignant ou le client.</li>
+<li><strong>Production</strong> : réalise (code, maquettes, rédaction), chacun sur un périmètre nommé.</li>
+<li><strong>Relecture / qualité</strong> : relit, teste, vérifie la conformité aux consignes — idéalement pas l'auteur du travail relu.</li>
+<li><strong>Gestion du temps et des livrables</strong> : échéances internes, versions, dépôt final.</li>
+</ul>
+<p>Les rôles peuvent tourner d'un projet à l'autre, mais à un instant donné ils doivent être <strong>explicites et écrits</strong> quelque part. « On s'en occupera » sans nom ni date n'est pas une tâche, c'est un vœu.</p>
+
+<section class="ex qcm" data-why="Une tâche sans responsable nommé ni échéance n'existe pas. Nom + livrable + date : c'est le minimum traçable.">
+<p class="ex-q"><strong>Q1.</strong> Quelle formulation de tâche a le plus de chances d'aboutir ?</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">Il faudra faire la page d'accueil.</span></button>
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">Léa réalise la page d'accueil, première version relue par Sam avant jeudi soir.</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">On verra la page d'accueil quand le reste sera fini.</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<h2>2. Des réunions qui aboutissent</h2>
+<p>Une réunion utile a un <strong>ordre du jour</strong> (points à traiter, dans l'ordre, avec un temps prévu), un animateur qui fait respecter le temps, et se termine par des <strong>décisions tracées</strong> : quoi, qui, pour quand, dans un document partagé. Un compte rendu de réunion rapporte les décisions et les tâches, pas la transcription des débats.</p>
+<aside class="note"><div class="note-h">Exemple d'ordre du jour (30 minutes)</div><div class="note-b"><ol>
+<li>Avancement de chacun, blocages (10 min).</li>
+<li>Choix du modèle de données : deux options, critères, décision (10 min).</li>
+<li>Répartition des tâches de la semaine et échéances internes (10 min).</li>
+</ol><p>Si un point déborde, on le reporte explicitement plutôt que de laisser la réunion dériver.</p></div></aside>
+
+<section class="ex qcm" data-why="Le compte rendu sert à tracer décisions et responsabilités. Le reste est du bruit qui empêche de retrouver l'essentiel.">
+<p class="ex-q"><strong>Q2.</strong> Un bon compte rendu de réunion contient surtout :</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">tout ce qui a été dit, dans l'ordre</span></button>
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">les décisions prises, les tâches, leurs responsables et leurs échéances</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">l'avis personnel du rédacteur sur les débats</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<h2>3. Retours constructifs et désaccords</h2>
+<p>Un retour constructif suit une formule simple : <strong>fait observable → effet → demande précise</strong>. Il vise le travail, jamais la personne.</p>
+<ul>
+<li>Attaque : « Ton code est toujours en retard, tu t'en fiches. »</li>
+<li>Retour : « La maquette devait arriver hier soir et je n'ai rien reçu ; je n'ai pas pu commencer l'intégration. Peux-tu me l'envoyer ce soir, ou me prévenir dès que tu vois un retard ? »</li>
+</ul>
+<p>Face à un désaccord technique, la méthode qui marche : écouter, <strong>reformuler</strong> la position de l'autre (« si je comprends bien, tu préfères… parce que… »), revenir aux <strong>critères du projet</strong> (consignes, délais, qualité), décider, tracer la décision. Un désaccord tranché et noté vaut mieux qu'un consensus mou que chacun interprète à sa façon.</p>
+
+<section class="ex qcm" data-why="Fait observable, effet concret, demande précise et réalisable — sans jugement sur la personne.">
+<p class="ex-q"><strong>Q3.</strong> Quel retour est constructif ?</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">Tu es toujours en retard, c'est pénible pour tout le monde.</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">Ce n'est pas grave, je ferai tout moi-même.</span></button>
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">Le rapport devait être relu hier ; sans cette relecture je ne peux pas le finaliser. Tu peux le relire ce soir ?</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<section class="ex qcm" data-why="Reformuler vérifie qu'on a compris et désamorce ; ensuite on arbitre sur des critères, pas sur des ego.">
+<p class="ex-q"><strong>Q4.</strong> Deux membres défendent des solutions techniques opposées. Premier réflexe utile :</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">reformuler chaque position, puis comparer les options sur les critères du projet</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">voter immédiatement pour en finir</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">laisser chacun développer sa solution dans son coin</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<h2>4. Préparer une soutenance</h2>
+<p>Structure type, adaptable aux consignes : <strong>contexte et besoin → démarche et choix → résultats et démonstration → bilan, limites et suites</strong>. Le jury évalue autant la clarté du récit que le produit : il doit comprendre ce qui a été demandé, ce que vous avez fait, pourquoi ces choix, et ce que ça donne.</p>
+<ul>
+<li><strong>Diapositives</strong> : un titre-message par diapositive, peu de texte, un visuel qui apporte quelque chose (schéma, capture, chiffre). Si tu lis ta diapositive, elle contient trop de texte.</li>
+<li><strong>Répartition</strong> : chacun présente une partie qu'il maîtrise et peut défendre en questions ; transitions annoncées (« je laisse la parole à… pour la démonstration »).</li>
+<li><strong>Répétition</strong> : au moins une fois à voix haute, chronométrée, en conditions réelles, en gardant une marge. Prévoir un plan B technique pour la démonstration (captures, vidéo, données locales).</li>
+<li><strong>Questions du jury</strong> : écouter jusqu'au bout, reformuler si besoin, répondre précisément. Ne pas savoir n'est pas éliminatoire : dire ce qu'on sait, ce qu'on ignore et comment on vérifierait vaut mieux qu'inventer.</li>
+</ul>
+
+<section class="ex qcm" data-why="Titre-message, peu de texte, visuel utile : le détail appartient au discours. Une diapositive lisible mot pour mot rend l'orateur inutile.">
+<p class="ex-q"><strong>Q5.</strong> Une bonne diapositive de soutenance…</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">contient tout le texte que l'orateur va dire, pour ne rien oublier</span></button>
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">a un titre-message, peu de texte et un visuel utile</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">multiplie les animations pour capter l'attention</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<section class="ex qcm" data-why="Honnêteté + méthode : ce qu'on sait, ce qu'on ignore, comment on vérifierait. Inventer une réponse se voit et coûte cher.">
+<p class="ex-q"><strong>Q6.</strong> Le jury pose une question à laquelle tu ne sais pas répondre. La meilleure réaction :</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">inventer une réponse plausible avec assurance</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">répondre à une autre question, proche mais maîtrisée</span></button>
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">dire ce que tu sais, reconnaître la limite, et proposer comment tu vérifierais</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<section class="ex qcm" data-why="Répéter à voix haute et chronométré révèle les passages trop longs et les transitions manquantes ; relire en silence ne le fait pas.">
+<p class="ex-q"><strong>Q7.</strong> La préparation la plus efficace avant une soutenance :</p>
+<div class="choices" role="group" aria-label="Réponses">
+<button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span class="ct">répéter à voix haute, chronométré, en conditions réelles</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">relire ses diapositives en silence jusqu'à les connaître par cœur</span></button>
+<button type="button" class="choice" data-ok="0"><span class="mark" aria-hidden="true"></span><span class="ct">ajouter des diapositives pour couvrir toutes les questions possibles</span></button>
+</div><p class="fb ex-fb" role="status"></p></section>
+
+<h2>5. Grilles d'auto-évaluation</h2>
+<p><strong>Équipe</strong> — coche ce qui est vrai aujourd'hui :</p>
+<ul class="grille" data-grille>
+<li><label><input type="checkbox"> Les rôles sont explicites et écrits dans un document partagé.</label></li>
+<li><label><input type="checkbox"> Chaque tâche a un responsable et une échéance interne.</label></li>
+<li><label><input type="checkbox"> Les réunions ont un ordre du jour et des décisions tracées.</label></li>
+<li><label><input type="checkbox"> Les blocages sont signalés tôt, pas découverts au dernier moment.</label></li>
+<li><label><input type="checkbox"> Le travail de chacun est relu ou testé par un autre membre.</label></li>
+</ul>
+<p class="note-line" data-grille-score role="status"></p>
+<p><strong>Soutenance</strong> — coche ce qui est prêt :</p>
+<ul class="grille" data-grille>
+<li><label><input type="checkbox"> Le plan suit contexte → démarche → résultats → bilan, dans le temps imparti.</label></li>
+<li><label><input type="checkbox"> Chaque diapositive a un titre-message et peu de texte.</label></li>
+<li><label><input type="checkbox"> Chacun présente une partie qu'il maîtrise et peut défendre.</label></li>
+<li><label><input type="checkbox"> Répétition à voix haute et chronométrée faite, avec marge de temps.</label></li>
+<li><label><input type="checkbox"> Plan B prêt si la démonstration échoue (captures, données locales).</label></li>
+<li><label><input type="checkbox"> Réponses préparées aux questions prévisibles (choix, difficultés, limites, suites).</label></li>
+</ul>
+<p class="note-line" data-grille-score role="status"></p>
+
+<p class="note-line"><a href="redaction-recherche.html">← Chapitre 1</a> · <a href="index.html">Retour au hub Communication</a> (cartes mémoire incluses) · Voir aussi la <a href="../epreuves.html">page Épreuves et SAÉ</a>.</p>
+</main>
+<script src="../assets/hub.js"></script>
+<script>
+(function () {
+  var sections = Array.prototype.slice.call(document.querySelectorAll('.qcm'));
+  var solved = {};
+  var score = document.getElementById('score');
+  function maj() {
+    var n = Object.keys(solved).length;
+    if (score) score.textContent = n + ' / ' + sections.length + ' exercices réussis sur cette page.';
+    try {
+      localStorage.setItem('hub:' + document.body.getAttribute('data-prog-key'),
+        JSON.stringify({ done: n, total: sections.length, unit: 'exercices réussis' }));
+    } catch (e) { /* stockage indisponible */ }
+  }
+  sections.forEach(function (sec, idx) {
+    sec.addEventListener('click', function (ev) {
+      var b = ev.target.closest('.choice');
+      if (!b || b.disabled) return;
+      var fb = sec.querySelector('.fb');
+      if (b.getAttribute('data-ok') === '1') {
+        b.classList.add('ok');
+        sec.querySelectorAll('.choice').forEach(function (x) { x.disabled = true; });
+        fb.className = 'fb ex-fb ok';
+        fb.textContent = 'Juste. ' + (sec.getAttribute('data-why') || '');
+        solved[idx] = true;
+        maj();
+      } else {
+        b.classList.add('ko');
+        b.disabled = true;
+        fb.className = 'fb ex-fb ko';
+        fb.textContent = 'Pas tout à fait — réessaie.';
+      }
+    });
+  });
+  maj();
+  document.querySelectorAll('[data-grille]').forEach(function (grille) {
+    var cases = grille.querySelectorAll('input[type="checkbox"]');
+    var sortie = grille.nextElementSibling;
+    function majGrille() {
+      var n = 0;
+      cases.forEach(function (c) { if (c.checked) n++; });
+      if (sortie && sortie.hasAttribute('data-grille-score')) {
+        sortie.textContent = n + ' / ' + cases.length + ' critères cochés.' +
+          (n === cases.length ? ' Tout est en place.' : ' Il reste ' + (cases.length - n) + ' point(s) à traiter.');
+      }
+    }
+    cases.forEach(function (c) { c.addEventListener('change', majGrille); });
+    majGrille();
+  });
+})();
+</script>
+</body>
+</html>

@@ -58,7 +58,7 @@ ok(hub.includes('href="ds-machine.html"') && hub.includes('data-prog="algo/ds-ma
 const cours = fs.readFileSync(path.join(racine, 'cours.html'), 'utf8');
 ok(cours.includes('algo/ds-machine') && cours.includes('5 chapitres'), 'cours : algo 5 chapitres, progression branchée');
 const index = fs.readFileSync(path.join(racine, 'index.html'), 'utf8');
-ok(index.includes('6 matières') && index.includes('20 chapitres'), 'index : compteurs 6 matières, 20 chapitres');
+ok(index.includes('9 matières') && index.includes('28 chapitres'), 'index : compteurs 9 matières, 28 chapitres');
 const sauv = fs.readFileSync(path.join(racine, 'assets', 'sauvegarde.js'), 'utf8');
 ok((sauv.match(/exalgo-ds-v1/g) || []).length >= 2, 'sauvegarde : clé exalgo-ds-v1 en liste blanche et par matière');
 ok(html.includes("hub:algo/ds-machine") && html.includes('exalgo-moteur.js'), 'page : progression hub et moteur partagé');

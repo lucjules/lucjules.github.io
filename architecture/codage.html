@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Codage de l'information · Architecture R1.03</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Codage de l'information (R1.03) : bases 2, 8, 10 et 16, conversions pas à pas, complément à deux et débordement, ASCII, Unicode, UTF-8 et flottants IEEE 754, avec manipulateurs et exercices corrigés.">
+<link rel="canonical" href="https://lucjules.github.io/architecture/codage.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Cours et jeux · Lucjules">
+<meta property="og:title" content="Codage de l'information · Architecture R1.03">
+<meta property="og:description" content="Bases 2, 8, 10 et 16, complément à deux, ASCII, UTF-8 et IEEE 754 : cours, manipulateurs pas à pas et exercices corrigés.">
+<meta property="og:url" content="https://lucjules.github.io/architecture/codage.html">
+<meta property="og:image" content="https://lucjules.github.io/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#155e75">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/hub.css">
+<style>.s-archi{--accent:#155e75;--accent-soft:#e0f2f7;--accent-ink:#fff}@media (prefers-color-scheme:dark){html:not([data-theme="light"]) .s-archi{--accent:#67c6de;--accent-soft:#10303a;--accent-ink:#06161b}}html[data-theme="dark"] .s-archi{--accent:#67c6de;--accent-soft:#10303a;--accent-ink:#06161b}html[data-theme="light"] .s-archi{--accent:#155e75;--accent-soft:#e0f2f7;--accent-ink:#fff}.fb{font-weight:400}.fb b.ok{color:var(--ok)}.fb b.ko{color:var(--ko)}</style>
+<script src="../assets/common.js"></script>
+</head>
+<body class="s-archi">
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="hub-top"><a class="back" href="index.html" aria-label="Retour à Architecture" title="Retour à Architecture">⌂</a><a class="brand" href="index.html"><span class="brand-mark">01</span>Architecture</a><span class="sp"></span><button type="button" id="theme-btn" class="icon-btn" aria-label="Changer le thème" title="Thème clair / sombre">◐</button></header>
+<main class="hub" id="contenu">
+<article class="page">
+<p class="crumb"><a href="../index.html">Accueil</a> › <a href="../cours.html">Tous les cours</a> › <a href="index.html">Architecture</a> › Codage de l'information</p>
+<p class="kicker">R1.03 · Chapitre 1</p>
+<h1>Codage de l'information</h1>
+<p class="lead">Un ordinateur ne manipule que des bits. Tout le reste — nombres, caractères, réels — est une convention d'écriture de ces bits. Ce chapitre pose les conventions qui reviennent partout en architecture : bases de numération, entiers signés, texte et flottants.</p>
+
+<section id="bases">
+<h2>1. Bits, octets et bases de numération</h2>
+<p>Un <strong>bit</strong> vaut 0 ou 1. Un <strong>octet</strong> (<em>byte</em>) regroupe 8 bits, un <strong>mot</strong> en regroupe un nombre qui dépend de la machine (16, 32, 64 bits…). Avec <em>n</em> bits, on distingue <strong>2<sup>n</sup> valeurs</strong> : 256 pour un octet, 65 536 pour 16 bits. C'est ce comptage qui fixe les tailles de mémoire, les plages d'adresses et les intervalles des entiers.</p>
+<p>Écrire un nombre en <strong>base <em>b</em></strong>, c'est le décomposer en puissances de <em>b</em> : chaque chiffre est multiplié par <em>b</em> élevé à sa position. Quatre bases comptent en informatique :</p>
+<div class="tbl-wrap"><table class="tbl">
+<thead><tr><th scope="col">Base</th><th scope="col">Nom</th><th scope="col">Chiffres</th><th scope="col">Usage</th></tr></thead>
+<tbody>
+<tr><td>2</td><td>binaire</td><td>0, 1</td><td>le langage de la machine</td></tr>
+<tr><td>8</td><td>octal</td><td>0 à 7</td><td>historique, droits Unix (rwx)</td></tr>
+<tr><td>10</td><td>décimal</td><td>0 à 9</td><td>le langage des humains</td></tr>
+<tr><td>16</td><td>hexadécimal</td><td>0 à 9, A à F</td><td>adresses, contenus mémoire, couleurs</td></tr>
+</tbody></table></div>
+<p>L'hexadécimal domine parce qu'un chiffre hexadécimal code <strong>exactement 4 bits</strong> (un quartet) : un octet s'écrit toujours avec 2 chiffres hexadécimaux, de <code>0x00</code> à <code>0xFF</code>, et la conversion avec le binaire se fait quartet par quartet, sans calcul. De même, un chiffre octal code exactement 3 bits. On note souvent l'hexadécimal avec le préfixe <code>0x</code> (C, Java) ou le suffixe <code>h</code> en assembleur (<code>0FFh</code>).</p>
+<aside class="note retenir"><div class="note-h">À retenir</div><div class="note-b"><p>Puissances de 2 à connaître par cœur : 2<sup>8</sup> = 256, 2<sup>10</sup> = 1 024 (1 Kio), 2<sup>16</sup> = 65 536 (64 Kio), 2<sup>20</sup> ≈ 1 Mio, 2<sup>32</sup> = 4 Gio. En architecture, « kilo » vaut presque toujours 1 024, pas 1 000.</p></div></aside>
+
+<div class="ex" data-ex="b1" id="ex-b1"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Combien de valeurs différentes peut prendre un mot de 12 bits ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>1 200</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>2 048</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>4 096</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>12 000</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>2<sup>12</sup> = 4 096 valeurs, de 0 à 4 095 en non signé.</p></div>
+
+<div class="ex" data-ex="b2" id="ex-b2"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">L'octet <code>1010 0011</code> s'écrit en hexadécimal…</p>
+<div class="choices"><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>0xA3</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0x3A</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0xB3</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0xA6</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Quartet par quartet : 1010 = 10 = A, 0011 = 3, donc 0xA3 (= 163 en décimal).</p></div>
+
+<div class="ex" data-ex="b3" id="ex-b3"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Que vaut 0xFF en décimal ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>15</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>240</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>256</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>255</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>15×16 + 15 = 255 : c'est le plus grand octet, 1111 1111.</p></div>
+</section>
+
+<section id="conversions">
+<h2>2. Convertir d'une base à l'autre</h2>
+<p>Deux méthodes suffisent. <strong>Vers le décimal</strong> : on additionne chaque chiffre multiplié par la puissance de la base correspondant à sa position. Par exemple <code>101101</code><sub>2</sub> = 32 + 8 + 4 + 1 = 45, et <code>2F</code><sub>16</sub> = 2×16 + 15 = 47.</p>
+<p><strong>Depuis le décimal</strong> : on divise successivement par la base d'arrivée et on lit les restes de bas en haut. Pour 45 en binaire : 45 = 22×2+1, 22 = 11×2+0, 11 = 5×2+1, 5 = 2×2+1, 2 = 1×2+0, 1 = 0×2+1, d'où <code>101101</code>.</p>
+<p>Entre binaire, octal et hexadécimal, aucun calcul : on <strong>regroupe les bits</strong> par 3 (octal) ou par 4 (hexadécimal) en partant de la droite. Ainsi <code>101101</code> donne, par quartets, <code>0010 1101</code> = 0x2D, et par triplets <code>101 101</code> = 55 en octal.</p>
+<div data-archi="conversion"></div>
+
+<div class="ex" data-ex="c1" id="ex-c1"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Que vaut <code>1101</code><sub>2</sub> en décimal ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>11</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>13</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>14</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>15</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>8 + 4 + 0 + 1 = 13.</p></div>
+
+<div class="ex" data-ex="c2" id="ex-c2"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Comment s'écrit 100 en hexadécimal ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0x100</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0xA0</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>0x64</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0x6A</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>100 = 6×16 + 4, donc 0x64. Piège classique : 0x100 vaut 256.</p></div>
+
+<div class="ex" data-ex="c3" id="ex-c3"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Le nombre octal 17 vaut, en décimal…</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>17</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>15</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>23</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>9</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>1×8 + 7 = 15, soit 1111 en binaire et 0xF en hexadécimal.</p></div>
+</section>
+
+<section id="complement">
+<h2>3. Entiers signés : le complément à deux</h2>
+<p>Sur <em>n</em> bits non signés, on code de 0 à 2<sup>n</sup> − 1. Pour les entiers signés, la convention universelle est le <strong>complément à deux</strong> : le bit de poids fort est le <strong>bit de signe</strong> (0 positif, 1 négatif), et l'intervalle devient <strong>[−2<sup>n−1</sup> ; 2<sup>n−1</sup> − 1]</strong>, soit [−128 ; +127] sur 8 bits. Note l'asymétrie : il y a un négatif de plus que de positifs, car le zéro compte comme « positif ».</p>
+<p>Pour coder un nombre négatif : écrire sa valeur absolue en binaire, <strong>inverser tous les bits</strong> (complément à un), puis <strong>ajouter 1</strong>. Exemple sur 8 bits : −5 → 0000 0101 → 1111 1010 → <code>1111 1011</code>. Pour relire un code négatif, on refait la même opération : inverser, +1, et on obtient la valeur absolue.</p>
+<p>Pourquoi cette convention plutôt qu'un simple bit de signe ? Parce que <strong>l'addition fonctionne sans cas particulier</strong> : additionner les codes comme des nombres non signés, jeter la retenue sortante, et le résultat est correct — y compris pour soustraire, puisque <code>a − b = a + (−b)</code>. Un seul additionneur suffit, et le zéro n'a qu'une représentation.</p>
+<h3>Le débordement (overflow)</h3>
+<p>Le <strong>débordement</strong> survient quand le résultat mathématique sort de l'intervalle : 100 + 50 = 150 &gt; 127 sur 8 bits, le code obtenu se relit −106. Critère : <strong>les deux opérandes ont le même signe et le résultat a le signe opposé</strong>. Ne confonds pas avec la <strong>retenue sortante</strong> (<em>carry</em>), qui concerne l'arithmétique non signée : (−1) + 1 produit une retenue sortante mais aucun débordement. Les processeurs exposent les deux dans des drapeaux distincts (C pour carry, V ou O pour overflow).</p>
+<div data-archi="complement"></div>
+
+<div class="ex" data-ex="s1" id="ex-s1"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Sur 8 bits en complément à deux, comment code-t-on −1 ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>1000 0001</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0111 1111</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>1000 0000</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>1111 1111</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>1 = 0000 0001 → inverser : 1111 1110 → +1 : 1111 1111. Vérification : 1111 1111 + 1 = 0 (retenue jetée).</p></div>
+
+<div class="ex" data-ex="s2" id="ex-s2"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Sur 8 bits signés, que donne 120 + 20, lu en complément à deux ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>140</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>−116, avec débordement</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>127, saturé</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Une erreur, le calcul est refusé</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>140 dépasse 127 : le code 1000 1100 se relit 140 − 256 = −116. Même signe pour les opérandes, signe opposé pour le résultat : débordement.</p></div>
+
+<div class="ex" data-ex="s3" id="ex-s3"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Quel est l'intervalle des entiers signés sur 16 bits ?</p>
+<div class="choices"><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>[−32 768 ; +32 767]</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>[−32 767 ; +32 767]</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>[0 ; 65 535]</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>[−65 536 ; +65 535]</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>[−2<sup>15</sup> ; 2<sup>15</sup> − 1]. [0 ; 65 535] est l'intervalle non signé.</p></div>
+</section>
+
+<section id="texte">
+<h2>4. Caractères : ASCII, Unicode, UTF-8</h2>
+<p><strong>ASCII</strong> code 128 caractères sur 7 bits : lettres sans accent, chiffres, ponctuation et caractères de contrôle. Repères utiles : <code>'0'</code> = 48, <code>'A'</code> = 65, <code>'a'</code> = 97 — majuscules et minuscules diffèrent d'exactement 32, c'est-à-dire d'un seul bit. ASCII ne connaît ni é, ni €, ni les alphabets non latins : d'où les pages de codes régionales, incompatibles entre elles.</p>
+<p><strong>Unicode</strong> attribue à chaque caractère un numéro unique, le <strong>point de code</strong>, noté U+XXXX : U+0041 pour A, U+00E9 pour é, U+20AC pour €. Unicode dit <em>quel</em> caractère, pas comment l'écrire en octets : c'est le rôle des encodages, dont <strong>UTF-8</strong>, le plus répandu.</p>
+<div class="tbl-wrap"><table class="tbl">
+<thead><tr><th scope="col">Points de code</th><th scope="col">Octets UTF-8</th><th scope="col">Forme</th><th scope="col">Exemples</th></tr></thead>
+<tbody>
+<tr><td>U+0000 à U+007F</td><td>1</td><td><code>0xxxxxxx</code></td><td>ASCII, à l'identique</td></tr>
+<tr><td>U+0080 à U+07FF</td><td>2</td><td><code>110xxxxx 10xxxxxx</code></td><td>é, è, à, ñ</td></tr>
+<tr><td>U+0800 à U+FFFF</td><td>3</td><td><code>1110xxxx 10xxxxxx 10xxxxxx</code></td><td>€, caractères chinois courants</td></tr>
+<tr><td>U+10000 et au-delà</td><td>4</td><td><code>11110xxx 10xxxxxx …</code></td><td>émojis, caractères rares</td></tr>
+</tbody></table></div>
+<p>Les bits de tête indiquent la longueur : un octet qui commence par <code>10</code> est un octet de continuation, jamais un début de caractère. Conséquences pratiques : un texte ASCII est déjà de l'UTF-8 valide ; la longueur en octets d'une chaîne n'est pas son nombre de caractères ; et tronquer un texte au milieu d'une séquence produit des caractères illisibles (le fameux �).</p>
+
+<div class="ex" data-ex="t1" id="ex-t1"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Quelle est la différence entre Unicode et UTF-8 ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Unicode est l'encodage, UTF-8 la liste des caractères</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>Unicode numérote les caractères, UTF-8 écrit ces numéros en octets</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Ce sont deux noms du même encodage</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>UTF-8 ne code que l'anglais</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Point de code d'un côté (U+00E9), encodage en 1 à 4 octets de l'autre.</p></div>
+
+<div class="ex" data-ex="t2" id="ex-t2"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Combien d'octets occupe « café » en UTF-8 ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>4</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>5</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>6</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>8</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>c, a, f : 1 octet chacun ; é : 2 octets. Total 5 octets pour 4 caractères.</p></div>
+
+<div class="ex" data-ex="t3" id="ex-t3"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">En ASCII, 'A' vaut 65. Que vaut 'D' ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>66</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>67</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>68</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>100</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Les lettres se suivent : A=65, B=66, C=67, D=68. (100 serait 'd'.)</p></div>
+</section>
+
+<section id="ieee">
+<h2>5. Réels : la norme IEEE 754</h2>
+<p>Un réel est codé en <strong>virgule flottante</strong>, l'équivalent binaire de la notation scientifique : signe × significande × 2<sup>exposant</sup>. La norme <strong>IEEE 754</strong> fixe les formats ; en <strong>simple précision</strong> (le <code>float</code> de Java et C), 32 bits se répartissent en <strong>1 bit de signe, 8 bits d'exposant, 23 bits de mantisse</strong>. La double précision (<code>double</code>) utilise 1 + 11 + 52 = 64 bits.</p>
+<ul>
+<li><strong>Exposant biaisé</strong> : on stocke exposant + 127, pour n'avoir que des valeurs positives à comparer. Un exposant stocké de 130 signifie 2<sup>3</sup>.</li>
+<li><strong>Mantisse</strong> : la partie fractionnaire de la significande normalisée 1,xxxx… Le 1 de tête est toujours là (sauf cas spéciaux), donc <strong>implicite</strong> : on gagne un bit de précision gratuit.</li>
+<li><strong>Cas spéciaux</strong> : exposant tout à 0 → zéro (ou dénormalisé, très proche de zéro) ; exposant tout à 1 → infini si la mantisse est nulle, <strong>NaN</strong> (<em>not a number</em>) sinon, par exemple pour 0/0.</li>
+</ul>
+<p>Exemple : −12,5 = −1100,1<sub>2</sub> = −1,1001<sub>2</sub> × 2<sup>3</sup>. Signe 1, exposant 3 + 127 = 130 = <code>10000010</code>, mantisse <code>1001</code> suivie de zéros. Mot complet : <code>1 10000010 1001000…</code>, soit 0xC1480000.</p>
+<aside class="note attention"><div class="note-h">Piège</div><div class="note-b"><p>La plupart des décimaux, comme 0,1, n'ont pas d'écriture binaire finie : ils sont <strong>approchés</strong>. D'où 0,1 + 0,2 ≠ 0,3 en flottant, et la règle : ne jamais tester l'égalité de deux flottants calculés, comparer à une tolérance près. Précision utile : environ 7 chiffres décimaux en simple, 15-16 en double.</p></div></aside>
+<div data-archi="ieee"></div>
+
+<div class="ex" data-ex="f1" id="ex-f1"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">En IEEE 754 simple précision, l'exposant stocké vaut 127. L'exposant réel est…</p>
+<div class="choices"><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>0</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>127</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>−127</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>1</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>On retire le biais : 127 − 127 = 0, donc un facteur 2<sup>0</sup> = 1.</p></div>
+
+<div class="ex" data-ex="f2" id="ex-f2"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Pourquoi le 1 de tête de la significande n'est-il pas stocké ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Il est stocké dans le bit de signe</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Parce qu'il vaut toujours 0</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>Parce qu'en forme normalisée il vaut toujours 1 : il est implicite</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Pour laisser la place à l'exposant</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Normaliser, c'est décaler la virgule jusqu'à obtenir 1,xxxx : ce 1 est connu d'avance, inutile de le stocker.</p></div>
+
+<div class="ex" data-ex="f3" id="ex-f3"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Exposant tout à 1 et mantisse non nulle : le nombre est…</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>L'infini</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Zéro</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Le plus grand flottant fini</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>NaN</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Exposant tout à 1 : infini si la mantisse est nulle, NaN sinon.</p></div>
+</section>
+
+<section id="synthese">
+<h2>6. Synthèse : le même mot, plusieurs lectures</h2>
+<p>Le point commun de tout le chapitre : <strong>les bits ne portent pas leur interprétation</strong>. L'octet <code>1111 1011</code> vaut 251 en non signé, −5 en complément à deux, et ce n'est qu'une convention — déclarée par le type de la variable ou l'instruction utilisée — qui tranche. C'est aussi pour cela qu'une adresse, une instruction et une donnée peuvent cohabiter dans la même mémoire (chapitre 3).</p>
+<div class="tbl-wrap"><table class="tbl">
+<thead><tr><th scope="col">Codage</th><th scope="col">Taille typique</th><th scope="col">Intervalle / contenu</th></tr></thead>
+<tbody>
+<tr><td>Entier non signé</td><td>8, 16, 32, 64 bits</td><td>0 à 2<sup>n</sup> − 1</td></tr>
+<tr><td>Entier signé (complément à deux)</td><td>8, 16, 32, 64 bits</td><td>−2<sup>n−1</sup> à 2<sup>n−1</sup> − 1</td></tr>
+<tr><td>ASCII</td><td>7 bits (dans un octet)</td><td>128 caractères</td></tr>
+<tr><td>UTF-8</td><td>1 à 4 octets</td><td>tout Unicode, compatible ASCII</td></tr>
+<tr><td>IEEE 754 simple / double</td><td>32 / 64 bits</td><td>≈ 7 / 15 chiffres significatifs, ±infini, NaN</td></tr>
+</tbody></table></div>
+
+<div class="ex" data-ex="y1" id="ex-y1"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">L'octet <code>1000 0000</code> lu en complément à deux vaut…</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>128</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>−0</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>−128</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>−127</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>C'est le plus petit entier signé sur 8 bits : −2<sup>7</sup>. Il n'a pas d'opposé représentable sur 8 bits.</p></div>
+
+<div class="ex" data-ex="y2" id="ex-y2"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Une mémoire de 64 Kio contient combien d'octets ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>64 000</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>65 536</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>6 400</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>1 048 576</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>64 × 1 024 = 65 536 = 2<sup>16</sup> : exactement ce qu'un bus d'adresses de 16 bits peut désigner (chapitre 2).</p></div>
+
+<div class="ex" data-ex="y3" id="ex-y3"><header class="ex-h"><span class="ex-kind">Question</span></header>
+<p class="ex-q">Pourquoi 0,1 + 0,2 ne donne-t-il pas exactement 0,3 en flottant ?</p>
+<div class="choices"><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Le processeur additionne mal</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>0,3 dépasse la capacité du format</span></button><button type="button" class="choice" data-ok="1"><span class="mark" aria-hidden="true"></span><span>0,1 et 0,2 sont approchés en binaire, l'erreur réapparaît</span></button><button type="button" class="choice"><span class="mark" aria-hidden="true"></span><span>Il faut utiliser des entiers signés</span></button></div>
+<p class="fb ex-fb" role="status"></p><p class="why" hidden>Comme 1/3 en décimal, 0,1 a une écriture binaire infinie : le format stocke l'approché le plus proche.</p></div>
+</section>
+
+<p class="ex-actions"><a class="btn ghost" href="index.html">← Hub Architecture</a><a class="btn" href="adressage-bus.html">Chapitre 2 : adressage et bus →</a></p>
+</article>
+</main>
+<script src="../assets/apprentissage.js"></script>
+<script src="../assets/archi-moteur.js"></script>
+<script>
+(function(){'use strict';var CH='codage';var exs=[].slice.call(document.querySelectorAll('.ex[data-ex]'));var done={};try{done=JSON.parse(localStorage.getItem('archi-'+CH+'-done')||'{}')||{}}catch(e){}
+function sauver(){try{localStorage.setItem('archi-'+CH+'-done',JSON.stringify(done));localStorage.setItem('hub:architecture/'+CH,JSON.stringify({done:Object.keys(done).length,total:exs.length,unit:'exercices réussis'}))}catch(e){}}
+exs.forEach(function(ex){if(done[ex.dataset.ex])ex.classList.add('is-done');ex.addEventListener('click',function(e){var b=e.target.closest('.choice');if(!b||b.disabled)return;var ok=b.dataset.ok==='1';[].forEach.call(ex.querySelectorAll('.choice'),function(c){c.disabled=true;if(c.dataset.ok==='1')c.classList.add('ok');else if(c===b)c.classList.add('ko')});var fb=ex.querySelector('.fb');var why=ex.querySelector('.why');fb.innerHTML=ok?'<b class="ok">Exact.</b> ':'<b class="ko">Pas encore.</b> ';if(why)fb.innerHTML+=why.innerHTML;if(ok){done[ex.dataset.ex]=1;ex.classList.add('is-done');sauver()}})});
+sauver();})();
+</script>
+</body>
+</html>
