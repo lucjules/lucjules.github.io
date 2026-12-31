@@ -24,8 +24,9 @@ function reprendre(){var el=document.getElementById('resume');if(!el)return;var 
 // Jeux : partie en cours ou record, lus dans la sauvegarde de chaque jeu (même adresse, donc même stockage du navigateur).
 // Chaque fonction rend [texte, avancement de 0 à 1 ou null] ; la barre .hmeter juste avant le texte est remplie si elle existe.
 function lire(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
-// grands nombres à la française : « 1,2 million »
-function nb(x){x=Math.max(0,+x||0);if(x<1e6)return Math.floor(x).toLocaleString('fr-FR');var u=['million','milliard','billion','billiard','trillion','trilliard','quadrillion','quadrilliard','quintillion','quintilliard','sextillion','sextilliard','septillion','septilliard','octillion','octilliard','nonillion','nonilliard','décillion','décilliard'],p=Math.floor(Math.log10(x)/3)-2;if(p>=u.length)return x.toExponential(2).replace('.',',').replace('e+',' × 10^');var v=Math.floor(x/Math.pow(10,6+3*p)*10)/10;return v.toLocaleString('fr-FR')+' '+u[p]+(v>=2?'s':'')}
+// nombres à la française : petits nombres avec décimale (« 0,1 par seconde », pas « 0 »),
+// séparateurs de milliers, puis « 1,2 million » pour les grands
+function nb(x){x=Math.max(0,+x||0);if(x<10){var d=x<1?100:10;return (Math.floor(x*d+1e-9)/d).toLocaleString('fr-FR')}if(x<1e6)return Math.floor(x).toLocaleString('fr-FR');var u=['million','milliard','billion','billiard','trillion','trilliard','quadrillion','quadrilliard','quintillion','quintilliard','sextillion','sextilliard','septillion','septilliard','octillion','octilliard','nonillion','nonilliard','décillion','décilliard'],p=Math.floor(Math.log10(x)/3)-2;if(p>=u.length)return x.toExponential(2).replace('.',',').replace('e+',' × 10^');var v=Math.floor(x/Math.pow(10,6+3*p)*10)/10;return v.toLocaleString('fr-FR')+' '+u[p]+(v>=2?'s':'')}
 var JEUX={
  aerelia:function(){var n=null;try{n=localStorage.getItem('aerelia_slot')}catch(e){}var g=lire(!n||n==='1'?'aerelia':'aerelia_'+n);
   if(!g||!Array.isArray(g.party)||!g.party.length)return['Aérélia : pas encore commencé',0];

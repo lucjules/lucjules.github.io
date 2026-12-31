@@ -3,7 +3,7 @@ const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const Store = {
   key: 'intro-systeme-v2',
-  data: { done: {}, lessons: {} },
+  data: { done: {}, lessons: {}, hints: {} },   // hints : niveau d'aide utilisé par exercice (1 = indice, 2 = commande vue)
   load() { try { const s = localStorage.getItem(this.key); if (s) Object.assign(this.data, JSON.parse(s)); } catch (e) { /* indisponible */ } },
   save() { try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) { /* indisponible */ } }
 };
@@ -143,16 +143,17 @@ function exercise(id) {
   }
   if (def.type === 'shell') {
     const sol = def.solution.map(s => (/^\^[CZ]$/.test(s) ? '(touche Ctrl+' + s[1] + ')' : '$ ' + s)).join('\n');
+    /* Aide graduée : 1er clic = indice de notion, 2e clic = la commande ; le niveau atteint est gardé par exercice. */
+    const lvl = (Store.data.hints && Store.data.hints[id]) || 0;
     return `<section class="ex ex-shell${done ? ' is-done' : ''}" data-ex="${id}">${exHead('À toi de taper', done)}
   <h4 class="ex-title">${esc(def.title)}</h4>
   <p class="ex-q">${esc(def.prompt)}</p>
   <div class="task-term"></div>
   <div class="ex-actions"><button type="button" class="btn" data-act="sh-check">Vérifier</button>
-  <button type="button" class="btn ghost" data-act="hint">Indice</button>
-  <button type="button" class="btn ghost" data-act="sol">Solution</button>
+  <button type="button" class="btn ghost" data-act="hint" aria-expanded="${lvl > 0}" aria-controls="hint-${id} sol-${id}"${lvl >= 2 ? ' disabled' : ''}>${lvl >= 2 ? 'Commande affichée' : lvl === 1 ? 'Voir la commande' : 'Indice'}</button>
   <button type="button" class="btn ghost" data-act="sh-reset">Recommencer</button></div>
-  <p class="hint" hidden>${esc(def.hint)}</p>
-  <div class="sol" hidden><p>Une solution possible :</p>${sh(sol)}</div>
+  <p class="hint" id="hint-${id}"${lvl >= 1 ? '' : ' hidden'}>${esc(def.hint)}</p>
+  <div class="sol" id="sol-${id}"${lvl >= 2 ? '' : ' hidden'}><p>Une solution possible :</p>${sh(sol)}</div>
   <p class="ex-fb" role="status"></p></section>`;
   }
   if (def.type === 'cmd') {
@@ -413,7 +414,7 @@ function pageAccueil() {
   <p class="lead">Tout le programme des TD 1 à 4 et de l'aide-mémoire : fichiers, jokers, archives, travail à distance, redirections et filtres, codage des caractères, utilisateurs, droits, ACL, chiffrement, compilation et processus. Chaque exemple s'exécute dans un vrai terminal simulé, et chaque exercice est corrigé automatiquement.</p>
   <div id="home-sum" class="home-sum">${homeSummary()}</div></section>
   <h2>Comment travailler</h2>
-  <ol class="numbered"><li>Lis la leçon et clique sur <strong>▶ Essayer ici</strong> sous les exemples : un terminal s'ouvre, tu peux modifier les commandes.</li><li>Fais les exercices <strong>S'entraîner</strong> : questions, commandes à taper dans un terminal (avec Vérifier, Indice, Solution) et séries sans fin.</li><li>Marque la leçon comme terminée : sa compétence se coche ci-dessous.</li><li>Avant l'évaluation : l'<a href="#revision">interro blanche</a> et l'<a href="#memo">aide-mémoire</a>.</li></ol>
+  <ol class="numbered"><li>Lis la leçon et clique sur <strong>▶ Essayer ici</strong> sous les exemples : un terminal s'ouvre, tu peux modifier les commandes.</li><li>Fais les exercices <strong>S'entraîner</strong> : questions, commandes à taper dans un terminal (avec Vérifier et un indice en deux temps : d’abord la notion, puis la commande) et séries sans fin.</li><li>Marque la leçon comme terminée : sa compétence se coche ci-dessous.</li><li>Avant l'évaluation : l'<a href="#revision">interro blanche</a> et l'<a href="#memo">aide-mémoire</a>.</li></ol>
   ${PARTS.map(p => `<h2>${esc(p.td)} · ${esc(p.title)}</h2><ul class="skills">${LESSONS.filter(l => l.part === p.id).map(l => `<li class="skill${Store.data.lessons[l.id] ? ' is-done' : ''}" data-l="${l.id}"><a href="#${l.id}"><span class="sk-n">${ORDER.indexOf(l.id) + 1}</span><span class="sk-t">${esc(l.skill)}</span><span class="sk-l">${esc(l.title)}</span></a></li>`).join('')}</ul>`).join('')}
   <p><a class="btn ghost" href="#terminal">Ouvrir le terminal</a> <a class="btn ghost" href="#memo">Aide-mémoire</a> <a class="btn ghost" href="#revision">Interro blanche</a> <a class="btn ghost" href="#fiche">Fiche recto verso pour le contrôle</a></p>
   <p class="note-line muted">Sources : supports de TD M1101 (R. Giot, IUT de Bordeaux) et aide-mémoire des commandes Unix R1.04.</p></div>`;
@@ -523,7 +524,17 @@ function act(b) {
     const [ok, msg] = def.check(t.shell);
     setFb(sec, ok ? 'Réussi. ' + msg : msg, ok ? 'ok' : 'ko');
     if (ok) markDone(id);
-  } else if (k === 'hint') { $('.hint', sec).hidden = false; }
+  } else if (k === 'hint') {
+    /* Aide en deux temps : indice de notion, puis commande complète ; on note le niveau utilisé. */
+    if (!Store.data.hints) Store.data.hints = {};
+    const id = sec.dataset.ex, lvl = Math.min(2, (Store.data.hints[id] || 0) + 1);
+    Store.data.hints[id] = lvl; Store.save();
+    $('.hint', sec).hidden = false;
+    if (lvl >= 2) $('.sol', sec).hidden = false;
+    b.setAttribute('aria-expanded', 'true');
+    b.textContent = lvl >= 2 ? 'Commande affichée' : 'Voir la commande';
+    if (lvl >= 2) b.disabled = true;
+  }
   else if (k === 'sol') { $('.sol', sec).hidden = false; }
   else if (k === 'sh-reset') { startTask(sec); setFb(sec, '', ''); }
 }
