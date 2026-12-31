@@ -1,7 +1,33 @@
 /* Code commun à toutes les pages, chargé dans <head> :
    thème enregistré, ordre des réponses de QCM, mode hors ligne (service worker),
    dernière leçon ouverte (bouton « Reprendre ») et préparation à l'impression. */
-try{var __t=localStorage.getItem('cours-theme');if(__t)document.documentElement.dataset.theme=__t}catch(e){}
+/* Thème unique pour tout le site : une seule clé « cours-theme », trois états partout
+   (automatique = absent, clair, sombre). Migration douce : si la clé partagée est absente,
+   on reprend l'ancien réglage propre aux maths/outils (store.theme) sans l'écraser ensuite. */
+(function(){var r=document.documentElement;
+  function lire(){try{var t=localStorage.getItem('cours-theme');return t==='light'||t==='dark'?t:null}catch(e){return null}}
+  function migrer(){var t=lire();if(t)return t;
+    try{localStorage.removeItem('cours-theme')}catch(e){}
+    var cles=['mdb1-v2','outils-fond-v1'];
+    for(var i=0;i<cles.length;i++){try{var o=JSON.parse(localStorage.getItem(cles[i]));
+      if(o&&(o.theme==='light'||o.theme==='dark')){localStorage.setItem('cours-theme',o.theme);return o.theme}}catch(e){}}
+    return null}
+  function systemeSombre(){return !!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)}
+  function libelle(t){return t==='dark'?'sombre':t==='light'?'clair':'automatique'}
+  function majBoutons(){var t=lire(),lab='Thème : '+libelle(t)+(t?'':' ('+(systemeSombre()?'sombre':'clair')+' selon le système)');
+    document.querySelectorAll('#theme-btn,#themeBtn,#themeBtn2').forEach(function(b){
+      b.title=lab+' — cliquer pour changer';b.setAttribute('aria-label',lab+', changer de thème');})}
+  function appliquer(t){if(t==='light'||t==='dark')r.dataset.theme=t;else delete r.dataset.theme;majBoutons()}
+  window.etatTheme=lire;
+  window.appliquerTheme=function(t){try{if(t==='light'||t==='dark')localStorage.setItem('cours-theme',t);else localStorage.removeItem('cours-theme')}catch(e){}appliquer(t)};
+  /* Cycle : automatique -> opposé du système (changement visible dès le 1er clic) -> autre -> automatique */
+  window.cycleTheme=function(){var t=lire(),opp=systemeSombre()?'light':'dark';
+    window.appliquerTheme(t===null?opp:t===opp?(opp==='dark'?'light':'dark'):null)};
+  appliquer(migrer());
+  document.addEventListener('DOMContentLoaded',majBoutons);
+  window.addEventListener('storage',function(e){if(e.key==='cours-theme')appliquer(lire())});
+  if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',majBoutons);
+})();
 function qOrder(ch){var idx=ch.map(function(_,i){return i}),n=idx.length;
   if(ch.every(function(x){return /^(vrai|faux|oui|non)$/i.test(String(x))}))return idx;
   for(var i=n-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=idx[i];idx[i]=idx[j];idx[j]=t}

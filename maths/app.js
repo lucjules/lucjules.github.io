@@ -50,9 +50,16 @@ const VIEWS = ['accueil', 'cours', 'qcm', 'cartes', 'exos', 'outils', 'memo', 'n
 if (!TOOLS_ON.length) VIEWS.splice(VIEWS.indexOf('outils'), 1);
 
 /* ---------- sauvegarde ---------- */
-let store = { qcm: {}, cards: {}, theme: null, notes: [], plan: {}, read: {}, quiz: {}, done: {}, last: null, fiche: null };
-try { const ct = localStorage.getItem('cours-theme'); if (ct) store.theme = ct; } catch (e) {}
+let store = { qcm: {}, cards: {}, notes: [], plan: {}, read: {}, quiz: {}, done: {}, last: null, fiche: null };
 try { const s = localStorage.getItem(CFG.key); if (s) { const o = JSON.parse(s); if (o && typeof o === 'object') store = Object.assign(store, o); } } catch (e) {}
+/* Accent de la matière (cyan des Outils fondamentaux) : mêmes valeurs que la carte du hub */
+if (CFG.accent) { const sombre = () => document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+  const poserAccent = () => { const a = CFG.accent[sombre() ? 'sombre' : 'clair'], r = document.documentElement.style;
+    r.setProperty('--brand', a[0]); r.setProperty('--brand-soft', a[1]); r.setProperty('--brand-ink', a[2]);
+    r.setProperty('--info', a[0]); r.setProperty('--info-bg', a[1]); };
+  poserAccent(); new MutationObserver(poserAccent).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', poserAccent); }
+delete store.theme; // thème géré par common.js (clé partagée cours-theme)
 ['qcm', 'cards', 'read', 'quiz', 'done'].forEach(k => { if (!store[k] || typeof store[k] !== 'object') store[k] = {}; });
 function save() { try { localStorage.setItem(CFG.key, JSON.stringify(store)); } catch (e) {} hubSave(); }
 function chSteps(c) {
@@ -72,7 +79,6 @@ const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
 const lienChap = c => OWN.indexOf(c) >= 0 ? { data: ' data-go="' + c.id + '"', href: '#' + c.id } : { data: '', href: c.part.page + '#' + c.id };
 
 /* ---------- squelette de la page ---------- */
-const THEME_LAB = { dark: 'sombre', light: 'clair' };
 function squelette() {
   const nav = [];
   const lien = (v, ic, t, cls) => '<a href="#' + v + '" data-view="' + v + '"' + (cls ? ' class="' + cls + '"' : '') + '><span class="ic">' + ic + '</span><span class="nav-t">' + t + '</span></a>';
@@ -88,23 +94,13 @@ function squelette() {
     '<div class="readbar" id="readbar"></div><div class="app"><aside class="side">' +
     '<div class="toprow"><a class="homebtn" href="index.html" aria-label="Retour au hub ' + esc(CFG.hubNom) + '" title="Retour au hub ' + esc(CFG.hubNom) + '">⌂</a>' +
     '<a class="brand" href="#accueil" data-view="accueil"><span class="brand-mark">' + CFG.mark + '</span><span><b>' + CFG.court + ' · ' + esc(PAGE.nom) + '</b><small>BUT1 Informatique · IUT de Bordeaux</small></span></a>' +
-    '<button class="ghost mob-theme" id="themeBtn2" type="button" aria-label="Changer de thème">◐</button></div>' +
+    '<button class="icon-btn mob-theme" id="themeBtn" type="button" aria-label="Changer de thème" title="Thème">◐</button></div>' +
     '<nav class="nav" id="nav" aria-label="Sections">' + nav.join('') + '</nav>' +
     '<div class="side-foot"><div class="chlinks"><b>' + esc(CFG.pagesTitre) + '</b>' + pages.map(p => '<a href="' + p[0] + '"' + (p[0] === cur ? ' aria-current="page"' : '') + '>' + p[1] + '</a>').join('') + '</div>' +
-    '<button class="ghost" id="themeBtn" type="button">Thème : automatique</button><span>Ta progression est gardée dans ce navigateur.</span></div></aside>' +
+    '<span>Ta progression est gardée dans ce navigateur.</span></div></aside>' +
     '<main class="main" id="main">' + VIEWS.map(v => '<section class="view" id="v-' + v + '" hidden></section>').join('') + '</main></div>';
 }
 
-function applyTheme() {
-  const r = document.documentElement;
-  if (store.theme === 'dark' || store.theme === 'light') r.setAttribute('data-theme', store.theme); else r.removeAttribute('data-theme');
-  const b = $('#themeBtn'); if (b) b.textContent = 'Thème : ' + (THEME_LAB[store.theme] || 'automatique');
-}
-function cycleTheme() {
-  store.theme = store.theme === null ? 'dark' : store.theme === 'dark' ? 'light' : null; save();
-  try { if (store.theme) localStorage.setItem('cours-theme', store.theme); else localStorage.removeItem('cours-theme'); } catch (e) {}
-  applyTheme();
-}
 
 /* ---------- navigation ---------- */
 let current = 'accueil';
@@ -516,9 +512,8 @@ function renderNotes() {
 
 /* ---------- démarrage ---------- */
 squelette();
-$('#themeBtn').addEventListener('click', cycleTheme);
-$('#themeBtn2').addEventListener('click', cycleTheme);
-applyTheme();
+$('#themeBtn').addEventListener('click', () => cycleTheme());
+if (window.appliquerTheme) appliquerTheme(etatTheme());
 cfg.scope = 'all'; cs.scope = 'all';
 let h = ''; try { h = (location.hash || '').replace('#', ''); } catch (e) {}
 show(VIEWS.indexOf(h) >= 0 || OWN.some(c => c.id === h) || MAJ[h] ? h : 'accueil', 'replace');

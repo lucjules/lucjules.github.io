@@ -1,4 +1,4 @@
-:root{
+:root{color-scheme:light;
   --paper:#fbfcfe; --paper2:#f1f5fb; --grid:#d9e4f4; --margin:#c9353b;
   --ink:#16213a; --ink2:#46526c; --line:#cfd9ea;
   --accent:#1f4fd8; --accent-ink:#fff; --accent-soft:#e3ebff;
@@ -8,12 +8,12 @@
   --f-head:'Bricolage Grotesque',system-ui,sans-serif; --f-body:'Atkinson Hyperlegible',system-ui,sans-serif; --f-mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
   --r:10px; --side:270px;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
   --paper:#0d1424; --paper2:#131c31; --grid:#1b2845; --margin:#ff6b70; --ink:#e7edfb; --ink2:#a4b1cf; --line:#26344f;
   --accent:#7aa2ff; --accent-ink:#0b1226; --accent-soft:#17264d;
   --ok:#5fd6a0; --ok-soft:#10301f; --ko:#ff8f85; --ko-soft:#3a1714; --warn:#f2c36b; --warn-soft:#33270b;
   --slate:#070b15; --slate2:#0c1324;}}
-:root[data-theme="dark"]{
+:root[data-theme="dark"]{color-scheme:dark;
   --paper:#0d1424; --paper2:#131c31; --grid:#1b2845; --margin:#ff6b70; --ink:#e7edfb; --ink2:#a4b1cf; --line:#26344f;
   --accent:#7aa2ff; --accent-ink:#0b1226; --accent-soft:#17264d;
   --ok:#5fd6a0; --ok-soft:#10301f; --ko:#ff8f85; --ko-soft:#3a1714; --warn:#f2c36b; --warn-soft:#33270b;
@@ -245,7 +245,7 @@ table{border-collapse:collapse;background:var(--paper);min-width:260px}
 .w-title{font:700 .8rem var(--f-body);text-transform:uppercase;letter-spacing:.1em;color:var(--accent);margin-bottom:8px}
 .ev-form{display:flex;gap:8px;flex-wrap:wrap}.ev-input{flex:1;min-width:140px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
-.chip{border:1.5px solid var(--ink2);background:var(--paper);border-radius:99px;padding:.15em .3em;cursor:pointer}
+.chip{border:2px solid var(--ink);background:var(--paper);border-radius:99px;padding:.3em .8em;cursor:pointer;font-weight:700;font-size:.85rem}
 .chip code{background:none}
 .ev-out{margin:.5em 0 0}.ev-out.ok strong{color:var(--ok)}.ev-out.ko{color:var(--ko);font-weight:700}
 .ty{color:var(--ink2);font-size:.85em}
