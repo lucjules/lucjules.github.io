@@ -7,6 +7,7 @@ Mon site, en deux espaces choisis depuis l'accueil (`index.html`) :
   - [Aérélia](https://lucjules.github.io/LunaPoke/), aventure rétro de capture de créatures, dans son propre dépôt (`LunaPoke`) ;
   - [Voie libre](https://lucjules.github.io/jeux/voie-libre/) 1.0, course en 3D (WebGL) à travers les quartiers d'une ville sur trois voies (course libre, Tour de la ville en 15 niveaux, Défi du jour, événements saisonniers), dans ce dépôt (`jeux/voie-libre/`) ; il s'installe aussi comme une appli à part (son propre manifeste et ses icônes dans `jeux/voie-libre/icones/`) ;
   - [Mine Clic](https://lucjules.github.io/jeux/mine-clic/), jeu de clic dans un monde de blocs : miner (combos, blocs brillants), acheter des machines (×1, ×10, ×100 ou Max) et des centaines d'améliorations, capacités à recharge, missions, coffres et creepers, événement de Noël, un boss par dimension, des familiers, collection de blocs à maîtriser, cycle jour et nuit, voyager de la surface jusqu'aux confins du monde, des progrès (dont des secrets), renaissances avec étoiles du Nether dont les paliers ne s'arrêtent jamais, boutique céleste sans fond, musique d'ambiance ; une partie complète se compte en centaines d'heures (voir `outils/simuler-mine-clic.js`). Dans ce dépôt (`jeux/mine-clic/`), installable lui aussi comme une appli à part.
+  - [Trackigami](https://lucjules.github.io/Trackigami/), course contre-la-montre avec éditeur de circuits, médailles et classements, dans son propre dépôt (`Trackigami`) ;
   - [Filon Infini](https://lucjules.github.io/jeux/filon-infini/), jeu incrémental : un clicker, puis un arbre de compétences immense (un seul chemin, quelques voies annexes) à chacun des cinq paliers (Pièces, Renaissance, Ascension, Transcendance, Divinité), avec automatisations, nœuds « garder » et Apothéose finale, dans ce dépôt (`jeux/filon-infini/`, un seul fichier) ;
 
 **En ligne :** https://lucjules.github.io/
@@ -27,7 +28,9 @@ Mon site, en deux espaces choisis depuis l'accueil (`index.html`) :
 - Site 100 % statique : HTML, CSS et JavaScript, sans dépendance ni étape de compilation. Il est publié tel quel par GitHub Pages.
 - **Installable et hors ligne** : sur téléphone ou ordinateur, le site peut s'installer comme une application (bouton « Installer l'app », ou sur iPhone : Partager → « Sur l'écran d'accueil »). Après la première visite, tous les cours restent disponibles sans connexion (`sw.js`).
 - **Recherche** : l'accueil des cours cherche une notion dans tous les cours (sans tenir compte des accents) et mène directement à la bonne leçon.
-- **Progression** : enregistrée dans le navigateur (`localStorage`), sur chaque appareil. Le panneau « Sauvegarder ou transférer ma progression » de l'accueil des cours permet de l'exporter (fichier ou code à copier) et de l'importer sur un autre appareil.
+- **Progression** : enregistrée dans le navigateur (`localStorage`), sur chaque appareil. Le panneau « Sauvegarder ou transférer ma progression » de l'accueil des cours permet de l'exporter (fichier ou code à copier), de l'importer sur un autre appareil et de la réinitialiser (par matière ou en entier), sans toucher aux parties de jeux.
+- **Cartes mémoire** : chaque matière a les siennes (recto/verso, « Je savais / À revoir »), sur sa page d'accueil et, pour les maths, dans l'application des chapitres.
+- **Thème** : clair, sombre ou automatique, un seul réglage pour tout le site, conservé d'une matière à l'autre.
 - **Reprendre** : l'accueil, l'accueil des cours et chaque page de matière propose de revenir directement à la dernière leçon ouverte.
 - **Impression** : imprimer une leçon ou l'enregistrer en PDF donne une version propre, sur fond blanc, sans menus ni boutons, avec les corrigés et les fiches dépliés.
 - Ouvrir `index.html` directement depuis le dossier fonctionne aussi (polices incluses dans `assets/fonts/`, jeu Mine Clic compris), sauf l'installation en application et le jeu Voie libre, dont les modules JavaScript demandent un serveur : en local, `python3 -m http.server` dans le dossier du site puis `http://localhost:8000/`.
@@ -90,7 +93,7 @@ outils/simuler-mine-clic.js   simulateur d'économie de Mine Clic : mesure la du
 1. Déposer le fichier `.html` du chapitre dans le dossier de la matière.
 2. Ajouter sa carte dans le `index.html` de la matière.
 3. Dans `cours.html`, ajouter le chapitre à l'attribut `data-prog` de la carte de la matière et mettre à jour le nombre de chapitres.
-4. C'est tout : à chaque modification de `main`, une GitHub Action (`.github/workflows/construire.yml`) régénère l'index de recherche et la liste hors ligne, puis enregistre le résultat. Elle lance aussi les tests des jeux Voie libre et Mine Clic (`outils/tester-voie-libre.js`, `outils/tester-mine-clic.js`), la vérification du cours de maths (`outils/tester-maths.js`) et celle du cours Intro système (`outils/tester-systeme.js`), sur `main` comme sur chaque demande de fusion. L'onglet **Actions** du dépôt montre son déroulement.
+4. C'est tout : à chaque modification de `main`, une GitHub Action (`.github/workflows/construire.yml`) régénère l'index de recherche et la liste hors ligne, puis enregistre le résultat. Elle lance aussi une partie des tests (voir « Tests » ci-dessous), sur `main` comme sur chaque demande de fusion. L'onglet **Actions** du dépôt montre son déroulement.
 
 ## Ajouter ou modifier un chapitre de maths
 
@@ -136,13 +139,49 @@ Deux possibilités :
 
 Dans les deux cas, ajouter sa carte dans `jeux.html` et son nom dans les étiquettes de la carte « Mes jeux » de `index.html`. Pour afficher sa progression sur ces cartes (`<p class="hprog" data-jeu="<nom>">`), ajouter une fonction dans `JEUX` (`assets/hub.js`) qui lit sa sauvegarde.
 
+## Tests
+
+Node 24 (voir `.nvmrc`). La première fois :
+
+```
+cd outils && npm ci && npx playwright install chromium
+```
+
+Ensuite, depuis `outils/` : `npm run tester` lance toutes les suites
+(`tester-*.js` : cours, jeux, thème, sauvegarde, recherche, performance,
+cartes, dépôt) ; `npm run tester:rapide` lance celles qui n'ont pas besoin
+d'un navigateur. Un testeur individuel se lance par
+`node outils/tester-<nom>.js` depuis la racine.
+
+Note : la GitHub Action (`.github/workflows/construire.yml`) ne lance
+actuellement qu'une partie des suites (Voie libre, Mine Clic, exercices SQL,
+maths, algèbre, système). Les autres testeurs tournent en local via
+`npm run tester` ; les ajouter à l'Action demande de modifier le workflow
+à la main (une étape `node outils/tester-<nom>.js` par suite).
+
 ## Régénérer à la main
 
 Pour régénérer l'index et la liste hors ligne à la main (Node.js nécessaire) :
 
 ```
-cd outils && npm install && npx playwright install chromium   # la première fois
+cd outils && npm ci && npx playwright install chromium   # la première fois
 cd .. && node outils/construire.js
 ```
 
-Les polices sont sous licence SIL Open Font License 1.1 (voir `assets/fonts/OFL.txt`).
+## Conventions
+
+- Les pages chapitre algo, SQL et management sont des applications complètes
+  dans un seul fichier HTML : elles s'éditent directement, les marqueurs de
+  modules en commentaire (`/* exalgo.js */`…) sont historiques. Un correctif
+  du moteur commun doit être reporté dans chaque copie concernée.
+- Le style est le même partout (même bouton de thème, mêmes en-têtes et
+  cartes) : seul le contenu change d'une matière à l'autre.
+- Les clés `localStorage` de progression (`mdb1-v2`, `outils-fond-v1`, …)
+  ne se renomment jamais : ce serait effacer la progression des visiteurs.
+
+## Licence
+
+Code sous licence MIT, contenu des cours sous Creative Commons BY 4.0 :
+voir `LICENSE`. Les polices sont sous licence SIL Open Font License 1.1
+(voir `assets/fonts/OFL.txt`), Three.js sous licence MIT
+(voir `jeux/voie-libre/lib/three-LICENCE.txt`).

@@ -50,7 +50,7 @@ button{font:inherit;color:inherit}
 .prog-txt{font-size:.8rem;color:var(--ink2);white-space:nowrap}
 .tools{display:flex;gap:8px;align-items:center}
 .seg{display:flex;border:2px solid var(--ink);border-radius:8px;overflow:hidden}
-.seg button{border:0;background:transparent;padding:.3em .8em;cursor:pointer;font-weight:700;font-size:.85rem}
+.seg button{border:0;background:transparent;min-height:40px;padding:.3em .8em;cursor:pointer;font-weight:700;font-size:.85rem}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .icon-btn{border:2px solid var(--ink);background:transparent;border-radius:8px;width:38px;height:36px;cursor:pointer;font-size:1.3rem;line-height:1}
 #menu-btn{display:none}
@@ -95,7 +95,7 @@ main::before{content:"";position:absolute;left:30px;top:0;bottom:0;width:2px;bac
 .btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
 .btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 .btn.ghost{background:var(--paper);color:var(--ink)}
-.btn.mini{padding:.28em .65em;font-size:.82rem;box-shadow:2px 2px 0 var(--ink)}
+.btn.mini{min-height:40px;padding:.28em .65em;font-size:.82rem;box-shadow:2px 2px 0 var(--ink)}
 .btn:disabled{opacity:.45;cursor:default;transform:none}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 

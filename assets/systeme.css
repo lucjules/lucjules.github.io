@@ -50,7 +50,7 @@ kbd{font:600 .8em var(--f-mono);padding:.1em .45em;border:1.5px solid var(--ink2
 .t-hint{font-style:italic}
 .cb-cap{padding:8px 12px;font-size:.88rem;color:var(--ink2);border-top:1px solid var(--line)}
 .keybar{display:flex;flex-wrap:wrap;gap:6px;padding:6px 10px;border-top:1px solid #ffffff1c}
-.keybar button{font:600 .76rem var(--f-mono);padding:.35em .65em;min-height:32px;border:1px solid var(--slate-mute);border-radius:6px;background:transparent;color:var(--slate-ink);cursor:pointer}
+.keybar button{font:600 .76rem var(--f-mono);padding:.35em .65em;min-height:40px;border:1px solid var(--slate-mute);border-radius:6px;background:transparent;color:var(--slate-ink);cursor:pointer}
 .keybar button:hover,.keybar button:focus-visible{border-color:var(--t);color:#fff}
 .try-box{margin-top:-6px}
 .obj ul{margin:.2em 0}

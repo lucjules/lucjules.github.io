@@ -12,6 +12,7 @@ jeux/voie-libre/index.html      jeu Voie libre 1.0 (course en 3D dans la ville) 
                                 (ou un petit serveur local, voir les notes), pas en double-cliquant le fichier
 jeux/filon-infini/index.html    jeu Filon Infini (jeu incrémental à arbre de compétences) : s'ouvre aussi en double-cliquant
 jeux/mine-clic/index.html       jeu Mine Clic (jeu de clic dans un monde de blocs) : s'ouvre aussi en double-cliquant
+jeux en ligne seulement :       Aérélia (dépôt LunaPoke) et Trackigami, liés depuis jeux.html
 algo/index.html                 Algorithmique : cycle1.html, cycle2.html, cycle3.html, cycle4.html
 algo/ressources-cycle3/         projets NetBeans du cycle 3 (Cycle3.zip, analyseTableaux.zip)
 algo/ressources-cycle4/         projet NetBeans du cycle 4 (Statuettes.zip)
@@ -25,7 +26,7 @@ assets/                         styles (un style de base + un style par matière
 assets/fonts/                   polices (hébergées dans le dossier, aucune connexion nécessaire)
 sw.js, manifest.webmanifest     application installable et disponible hors ligne (site en ligne)
 404.html                        page « introuvable »
-outils/                         régénère l'index de la recherche (lancé automatiquement sur GitHub)
+outils/                         régénère l'index de la recherche et contient les tests du site (voir README.md)
 
 Notes
 - Garde le dossier complet ensemble : les pages utilisent le dossier "assets".
@@ -34,7 +35,7 @@ Notes
   en local, lance "python3 -m http.server" dans le dossier du site et ouvre http://localhost:8000/.
   Une fois ouvert depuis le site en ligne, il fonctionne aussi hors connexion.
 - La progression est enregistrée dans le navigateur (par appareil).
-- Pour la passer d'un appareil à l'autre : panneau « Sauvegarder ou transférer ma progression » en bas de l'accueil des cours.
+- Pour la passer d'un appareil à l'autre : panneau « Sauvegarder ou transférer ma progression » en bas de l'accueil des cours (export, import et réinitialisation, sans toucher aux parties de jeux).
 - Pour ajouter un chapitre plus tard : dépose son fichier .html dans le dossier de la matière
   et ajoute une carte dans la page index.html de cette matière (et le chapitre dans cours.html).
   Sur GitHub, la recherche et le mode hors ligne se mettent à jour tout seuls (voir README.md).
