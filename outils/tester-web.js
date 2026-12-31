@@ -100,7 +100,7 @@ ok(hub.includes('data-cartes="web"'), 'hub web : cartes mémoire');
 const cours = fs.readFileSync(path.join(racine, 'cours.html'), 'utf8');
 ok(cours.includes('web/index.html') && cours.includes('s-web') && cours.includes('value="web"'), 'cours.html : carte et réinitialisation web');
 const index = fs.readFileSync(path.join(racine, 'index.html'), 'utf8');
-ok(index.includes('6 matières') && index.includes('19 chapitres'), 'index : compteurs 6 matières, 19 chapitres');
+ok(index.includes('6 matières') && index.includes('20 chapitres'), 'index : compteurs 6 matières, 20 chapitres');
 const sauv = fs.readFileSync(path.join(racine, 'assets', 'sauvegarde.js'), 'utf8');
 ok(sauv.includes("'web-r102-v1'") && sauv.includes("'cartes-web-v1'") && sauv.includes("hub:web/"), 'sauvegarde : clés web');
 ok(sauv.includes("'cartes-algo-v1'") && sauv.includes("'cartes-management-v1'"), 'sauvegarde : cartes des autres matières aussi');

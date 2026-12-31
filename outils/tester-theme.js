@@ -70,7 +70,7 @@ const mathsCss = fs.readFileSync(path.join(racine, 'assets/maths.css'), 'utf8');
 ok(/\.icon-btn\{border:2px solid var\(--ink\);[^}]*border-radius:8px;width:38px;height:36px/.test(mathsCss), 'maths.css : .icon-btn identique à base.css');
 ok(!/\.ghost\{[^}]*border-radius:999px/.test(mathsCss), 'maths.css : .ghost n\'est plus une pilule');
 const index = fs.readFileSync(path.join(racine, 'index.html'), 'utf8');
-ok(index.includes('19 chapitres'), 'index : compteur de chapitres à jour');
+ok(index.includes('20 chapitres'), 'index : compteur de chapitres à jour');
 
 if (echecs) { console.error(echecs + ' échec(s) thème'); process.exit(1); }
 console.log('Thème unifié OK (' + pages.length + ' pages vérifiées)');

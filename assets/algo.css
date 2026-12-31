@@ -106,3 +106,12 @@
 .fn-name{min-width:0;overflow-wrap:anywhere}
 .jf-tabs{flex-wrap:wrap}
 li code,td code{overflow-wrap:anywhere}
+
+/* DS machine : éditeur ExAlgo, résultats de tests, traces à remplir */
+.ds-ta{width:100%;box-sizing:border-box;font:.92rem/1.55 var(--f-mono);padding:10px 12px;border:2px solid var(--ink);border-radius:var(--r);background:var(--paper);color:var(--ink);resize:vertical;tab-size:4}
+.ds-ta:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.trace-tbl td,.trace-tbl th{text-align:center}
+.trace-in{width:6.5em;max-width:100%;font:.9rem var(--f-mono);padding:4px 6px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);text-align:center}
+.trace-in.ok{border-color:var(--ok);background:var(--ok-soft)}
+.trace-in.ko{border-color:var(--ko);background:var(--ko-soft)}
+.tests-res .vf-list{margin-top:.8em}

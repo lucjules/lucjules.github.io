@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>DS machine, agrégations et lecture de code · Algorithmique R1.01</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="R1.01 : lire une base de code et ses tests, état statique et méthodes static, agrégations temporelles, histogrammes 2D, String, complexité en notation O, traces et DS blanc avec barème.">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#1f4fd8">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/algo.css">
+<script src="../assets/common.js"></script>
+<script src="../assets/exalgo-moteur.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* util.js */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const Store = {
+  key: 'exalgo-ds-v1',
+  data: { done: {}, lessons: {}, atelier: '', notes: {}, dsBest: null },
+  load() { try { const s = localStorage.getItem(this.key); if (s) Object.assign(this.data, JSON.parse(s)); } catch (e) { /* indisponible */ } },
+  save() { try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) { /* indisponible */ } }
+};
+const note = (kind, title, html) => `<aside class="note ${kind}"><div class="note-h">${title}</div><div class="note-b">${html}</div></aside>`;
+const c = s => `<code>${esc(s)}</code>`;
+const tbl = (head, rows) => `<div class="tbl-wrap"><table class="tbl"><thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const cb = (code, lang) => `<figure class="cb"><pre class="cb-code"><code>${esc(code)}</code></pre><div class="cb-bar"><span class="cb-lang">${esc(lang || 'ExAlgo')}</span></div></figure>`;
+/* mélange déterministe des choix, différent selon la question : la bonne réponse n'est pas toujours au même endroit */
+function qOrder(id, n, answer) {
+  let h = 2166136260; for (const ch of id) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  let pos = h ^ (h >>> 16); pos = Math.imul(pos, 2246822519); pos ^= pos >>> 13;
+  const autres = [...Array(n).keys()].filter(i => i !== answer);
+  for (let i = autres.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 13; const j = (h >>> 0) % (i + 1); [autres[i], autres[j]] = [autres[j], autres[i]]; }
+  autres.splice((pos >>> 0) % n, 0, answer);
+  return autres;
+}
+const Q = (q, choices, answer, why) => ({ type: 'qcm', q, choices, answer, why });
+/* exercice de code : env = base de code fournie (constantes, fonctions déjà écrites),
+   tests = appels vérifiés automatiquement, comme des tests JUnit rendus verts ou rouges */
+const CODE = (title, prompt, starter, solution, hint, tests, env) => ({ type: 'code', title, prompt, starter, solution, hint, tests, env: env || '' });
+const TRACE = (title, prompt, program, vars) => ({ type: 'trace', title, prompt, program, vars });
+
+/* data.js — exercices */
+const EX = {
+  /* Leçon 1 : lire une base de code */
+  'l1-q1': Q("Tu reçois un projet de 2 000 lignes et 38 tests, dont 12 rouges. Par quoi commencer ?",
+    ["Lire les tests rouges : ils disent exactement ce qui est attendu et ce qui manque",
+     "Tout réécrire depuis zéro, c'est plus propre",
+     "Lire le code ligne par ligne depuis le début, sans regarder les tests",
+     "Supprimer les tests rouges pour passer au vert"], 0,
+    "Les tests sont la spécification exécutable : un test rouge nomme la fonction, les entrées et le résultat attendu. C'est la carte du travail restant."),
+  'l1-q2': Q("Un test JUnit affiche : expected: <3.5> but was: <7.0> pour moyenne([2, 5]). Quelle est l'hypothèse la plus probable ?",
+    ["La fonction retourne la somme au lieu de la moyenne : il manque la division par le nombre d'éléments",
+     "Le test est faux, 7 est la bonne moyenne",
+     "Java arrondit 3.5 en 7",
+     "Le tableau est trop petit"], 0,
+    "2 + 5 = 7 : la somme est juste, la division par 2 manque. Lire l'écart attendu/obtenu donne souvent directement le défaut."),
+  'l1-q3': Q("Dans un projet collaboratif, tu dois étendre une fonction écrite par quelqu'un d'autre. Quel est le réflexe sûr ?",
+    ["Lancer les tests existants avant et après ta modification, pour vérifier que tu n'as rien cassé",
+     "Renommer toutes les variables pour y voir clair",
+     "Ne lancer que ton nouveau test",
+     "Commenter les anciens tests le temps de travailler"], 0,
+    "Les tests existants sont le filet de sécurité : verts avant, verts après, plus ton nouveau cas. C'est la non-régression."),
+  'l1-c1': CODE("Compléter la base de code : jours de gel",
+    "La base de code fournie contient déjà la constante SEUIL_GEL et la fonction estGel. Écris la fonction nbJoursGel qui compte, dans un tableau de températures journalières, le nombre de jours sous le seuil. Utilise la fonction déjà écrite plutôt que de recopier la comparaison. Les tests ci-dessous doivent passer au vert.",
+    "Fonction nbJoursGel(E temperatures : tableau de réels) : entier\nDébut\n    // à compléter\nFin",
+    "Fonction nbJoursGel(E temperatures : tableau de réels) : entier\nDébut\n    Var nb, i : entier\n    nb ← 0\n    Pour i de 0 à temperatures.taille - 1 Faire\n        Si estGel(temperatures[i]) Alors\n            nb++\n    Retourner nb\nFin",
+    "Parcours le tableau, et pour chaque case appelle estGel(temperatures[i]) : si c'est vrai, incrémente le compteur.",
+    [
+      { label: 'aucun jour de gel', call: 'nbJoursGel', args: ['[3.0, 5.5, 1.0]'], expect: '0' },
+      { label: 'deux jours de gel', call: 'nbJoursGel', args: ['[-2.0, 3.0, -0.5, 4.0]'], expect: '2' },
+      { label: 'zéro degré pile : pas de gel', call: 'nbJoursGel', args: ['[0.0, -1.0]'], expect: '1' },
+      { label: 'tableau vide', call: 'nbJoursGel', args: ['[]'], expect: '0' }
+    ],
+    "Const SEUIL_GEL ← 0.0 : réel\nFonction estGel(E t : réel) : booléen\nDébut\n    Retourner t < SEUIL_GEL\nFin"),
+  'l1-c2': CODE("Corriger sans casser : la moyenne",
+    "Cette fonction moyenne passe le test moyenne([4]) mais échoue sur moyenne([2, 5]) : attendu 3.5, obtenu 7. Corrige-la pour que tous les tests passent, y compris le tableau vide qui doit retourner 0.",
+    "Fonction moyenne(E t : tableau de réels) : réel\nDébut\n    Var s : réel\n    Var i : entier\n    s ← 0.0\n    Pour i de 0 à t.taille - 1 Faire\n        s ← s + t[i]\n    Retourner s\nFin",
+    "Fonction moyenne(E t : tableau de réels) : réel\nDébut\n    Var s : réel\n    Var i : entier\n    Si t.taille == 0 Alors\n        Retourner 0.0\n    s ← 0.0\n    Pour i de 0 à t.taille - 1 Faire\n        s ← s + t[i]\n    Retourner s / t.taille\nFin",
+    "Deux défauts : la division par t.taille manque, et le tableau vide diviserait par zéro.",
+    [
+      { label: 'moyenne de [2, 5]', call: 'moyenne', args: ['[2.0, 5.0]'], expect: '3.5' },
+      { label: 'un seul élément', call: 'moyenne', args: ['[4.0]'], expect: '4.0' },
+      { label: 'tableau vide', call: 'moyenne', args: ['[]'], expect: '0.0' },
+      { label: 'valeurs négatives', call: 'moyenne', args: ['[-2.0, 2.0, 3.0]'], expect: '1.0' }
+    ]),
+
+  /* Leçon 2 : état statique */
+  'l2-q1': Q("En Java, que signifie static sur un attribut, par exemple private static int nbMesures; ?",
+    ["L'attribut appartient à la classe : il existe en un seul exemplaire, partagé par tout le programme",
+     "L'attribut ne peut jamais changer de valeur",
+     "L'attribut est créé à chaque appel de méthode",
+     "L'attribut est invisible pour les autres classes"], 0,
+    "static = un seul exemplaire pour la classe entière. C'est l'état global du programme : toutes les méthodes static lisent et écrivent la même variable. Ne pas confondre avec final, qui interdit de changer la valeur."),
+  'l2-q2': Q("Pourquoi passer par un getter et un setter plutôt que de rendre l'attribut public ?",
+    ["Le setter peut contrôler la valeur (refuser une température impossible) et le getter peut calculer ou protéger l'état interne",
+     "C'est plus rapide à l'exécution",
+     "Java interdit les attributs publics",
+     "Cela rend le code plus court"], 0,
+    "L'encapsulation : l'état reste cohérent parce que chaque modification passe par un point de contrôle. Un setter peut refuser ou corriger une valeur incohérente."),
+  'l2-q3': Q("Un programme de météo stocke min, moyenne et max du jour. Quelle relation doit toujours être vraie ?",
+    ["min ≤ moyenne ≤ max", "min = moyenne = max", "moyenne ≤ min ≤ max", "max ≤ moyenne ≤ min"], 0,
+    "La moyenne de valeurs comprises entre min et max est elle-même entre min et max. Si un test affiche min=2, moyenne=9, max=5, l'état est incohérent : un des trois calculs est faux."),
+  'l2-c1': CODE("Vérifier la cohérence d'un état",
+    "Écris estCoherent(min, moyenne, max) qui retourne vrai si et seulement si min ≤ moyenne ≤ max. C'est le genre de contrôle qu'un setter ou un test de cohérence fait sur l'état statique d'un programme.",
+    "Fonction estCoherent(E mini : réel, E moyenne : réel, E maxi : réel) : booléen\nDébut\n    // à compléter\nFin",
+    "Fonction estCoherent(E mini : réel, E moyenne : réel, E maxi : réel) : booléen\nDébut\n    Retourner mini <= moyenne et moyenne <= maxi\nFin",
+    "Deux comparaisons reliées par « et ». Attention : mini <= moyenne <= maxi en chaîne n'existe pas.",
+    [
+      { label: 'état cohérent', call: 'estCoherent', args: ['2.0', '5.0', '9.0'], expect: 'vrai' },
+      { label: 'moyenne au-dessus du max', call: 'estCoherent', args: ['2.0', '9.0', '5.0'], expect: 'faux' },
+      { label: 'tout égal', call: 'estCoherent', args: ['4.0', '4.0', '4.0'], expect: 'vrai' },
+      { label: 'min au-dessus de la moyenne', call: 'estCoherent', args: ['6.0', '5.0', '9.0'], expect: 'faux' }
+    ]),
+  'l2-c2': CODE("Amplitude thermique",
+    "Écris amplitude(t) qui retourne max − min d'un tableau de températures, et 0 pour un tableau vide. Un seul parcours suffit : mets à jour le min et le max en même temps.",
+    "Fonction amplitude(E t : tableau de réels) : réel\nDébut\n    // à compléter\nFin",
+    "Fonction amplitude(E t : tableau de réels) : réel\nDébut\n    Var mini, maxi : réel\n    Var i : entier\n    Si t.taille == 0 Alors\n        Retourner 0.0\n    mini ← t[0]\n    maxi ← t[0]\n    Pour i de 1 à t.taille - 1 Faire\n        Si t[i] < mini Alors\n            mini ← t[i]\n        Si t[i] > maxi Alors\n            maxi ← t[i]\n    Retourner maxi - mini\nFin",
+    "Initialise mini et maxi avec t[0], pas avec 0 : avec des températures toutes négatives, un max initialisé à 0 serait faux.",
+    [
+      { label: 'cas général', call: 'amplitude', args: ['[3.0, 9.0, 5.0]'], expect: '6.0' },
+      { label: 'tout négatif', call: 'amplitude', args: ['[-8.0, -2.0, -5.0]'], expect: '6.0' },
+      { label: 'un élément', call: 'amplitude', args: ['[7.0]'], expect: '0.0' },
+      { label: 'tableau vide', call: 'amplitude', args: ['[]'], expect: '0.0' }
+    ]),
+  'l2-t1': TRACE("Trace : mise à jour du min et du max",
+    "Trace ce parcours avec tab = [5, 2, 8]. Une ligne par instruction exécutée, valeurs de i, mini et maxi après la ligne. Écris / pour une variable sans valeur.",
+    "Var tab : tableau de 3 entiers\nVar i, mini, maxi : entier\ntab ← [5, 2, 8]\nmini ← tab[0]\nmaxi ← tab[0]\nPour i de 1 à tab.taille - 1 Faire\n    Si tab[i] < mini Alors\n        mini ← tab[i]\n    Si tab[i] > maxi Alors\n        maxi ← tab[i]",
+    ['i', 'mini', 'maxi']),
+
+  /* Leçon 3 : agrégations temporelles */
+  'l3-q1': Q("Une station mesure la température chaque minute. Combien de mesures pour un jour complet, et combien de moyennes horaires en déduit-on ?",
+    ["1 440 mesures, 24 moyennes horaires", "24 mesures, 60 moyennes", "365 mesures, 12 moyennes", "60 mesures, 24 moyennes"], 0,
+    "24 × 60 = 1 440 minutes par jour. Regrouper par paquets de 60 donne 24 moyennes horaires : c'est l'agrégation minute → heure, puis heure → jour."),
+  'l3-q2': Q("Pour calculer la moyenne de l'heure h à partir du tableau des minutes, quels indices faut-il lire ?",
+    ["De h × 60 à h × 60 + 59", "De h à h + 60", "De 60 à h", "De h × 24 à h × 24 + 23"], 0,
+    "L'heure h commence à la minute h × 60 et couvre 60 cases : indices h×60 … h×60+59. L'extraction par indices est le cœur de l'agrégation."),
+  'l3-q3': Q("Une fenêtre glissante de taille 3 sur [10, 20, 30, 40] donne quelles moyennes ?",
+    ["20 puis 30", "25 seulement", "10, 20, 30, 40", "20, 25, 30"], 0,
+    "Fenêtre [10,20,30] → 20, puis on glisse d'une case : [20,30,40] → 30. n − taille + 1 fenêtres pour n valeurs."),
+  'l3-c1': CODE("Agréger : moyenne d'une heure",
+    "Écris moyenneHeure(minutes, h) : la moyenne des 60 mesures de l'heure h dans le tableau des minutes d'un jour. Suppose que l'heure demandée est complète.",
+    "Fonction moyenneHeure(E minutes : tableau de réels, E h : entier) : réel\nDébut\n    // à compléter\nFin",
+    "Fonction moyenneHeure(E minutes : tableau de réels, E h : entier) : réel\nDébut\n    Var s : réel\n    Var i : entier\n    s ← 0.0\n    Pour i de h * 60 à h * 60 + 59 Faire\n        s ← s + minutes[i]\n    Retourner s / 60\nFin",
+    "La boucle va de h * 60 à h * 60 + 59 inclus : exactement 60 cases.",
+    [
+      { label: 'heure 0, valeurs constantes', call: 'moyenneHeure', args: ['[' + Array(60).fill('10.0').join(', ') + ']', '0'], expect: '10.0' },
+      { label: 'heure 1 après une heure à 0', call: 'moyenneHeure', args: ['[' + Array(60).fill('0.0').concat(Array(60).fill('20.0')).join(', ') + ']', '1'], expect: '20.0' }
+    ]),
+  'l3-c2': CODE("Fenêtre glissante : somme d'un tronçon",
+    "Écris sommeFenetre(t, dep, taille) : la somme des taille cases de t à partir de l'indice dep. C'est la brique de base des moyennes glissantes : on peut ensuite faire glisser dep d'une case à la fois.",
+    "Fonction sommeFenetre(E t : tableau de réels, E dep : entier, E taille : entier) : réel\nDébut\n    // à compléter\nFin",
+    "Fonction sommeFenetre(E t : tableau de réels, E dep : entier, E taille : entier) : réel\nDébut\n    Var s : réel\n    Var i : entier\n    s ← 0.0\n    Pour i de dep à dep + taille - 1 Faire\n        s ← s + t[i]\n    Retourner s\nFin",
+    "De dep à dep + taille - 1 inclus : taille cases exactement. Le −1 est le piège classique.",
+    [
+      { label: 'fenêtre au début', call: 'sommeFenetre', args: ['[10.0, 20.0, 30.0, 40.0]', '0', '3'], expect: '60.0' },
+      { label: 'fenêtre glissée', call: 'sommeFenetre', args: ['[10.0, 20.0, 30.0, 40.0]', '1', '3'], expect: '90.0' },
+      { label: 'une seule case', call: 'sommeFenetre', args: ['[10.0, 20.0, 30.0, 40.0]', '2', '1'], expect: '30.0' }
+    ]),
+  'l3-t1': TRACE("Trace : agrégation par paquets",
+    "Trace cette somme par paquets de 2 sur tab = [4, 6, 10, 20] : paquet vaut la somme du paquet courant. Une ligne par instruction, valeurs de i et paquet après la ligne, / si sans valeur.",
+    "Var tab : tableau de 4 entiers\nVar i, paquet : entier\ntab ← [4, 6, 10, 20]\nPour i de 0 à 1 Faire\n    paquet ← tab[i * 2] + tab[i * 2 + 1]",
+    ['i', 'paquet']),
+
+  /* Leçon 4 : histogrammes 2D */
+  'l4-q1': Q("Un histogramme météo est un tableau boolean[8][24] : 8 lignes de températures, 24 colonnes d'heures. Que vaut histo[2][13] ?",
+    ["Vrai si la température de l'heure 13 tombe dans la tranche de la ligne 2", "La température exacte à 13 h", "Le nombre d'heures à 2 degrés", "Vrai si l'heure 2 est la plus chaude"], 0,
+    "Chaque colonne est une heure, chaque ligne une tranche de valeurs : une seule case par colonne est vraie, celle de la tranche où tombe la mesure. C'est un graphique en tableau."),
+  'l4-q2': Q("Valeurs entre −10 et 30, histogramme de 8 lignes. La ligne 0 est en haut (valeurs hautes). Quelle ligne pour la valeur 30, et pour −10 ?",
+    ["30 → ligne 0, −10 → ligne 7", "30 → ligne 7, −10 → ligne 0", "30 → ligne 8, −10 → ligne 0", "30 → ligne 4, −10 → ligne 4"], 0,
+    "L'échelle valeur → ligne est inversée par rapport à l'affichage : le maximum en haut (ligne 0), le minimum en bas (ligne 7). Oublier l'inversion retourne le graphique."),
+  'l4-c1': CODE("Échelle valeur → ligne",
+    "Écris lignePour(valeur, mini, maxi, nbLignes) : la ligne d'histogramme d'une valeur, 0 en haut pour maxi, nbLignes − 1 en bas pour mini. Formule : partie entière de (maxi − valeur) / (maxi − mini) × nbLignes, bornée à nbLignes − 1. En ExAlgo, la division de deux réels donne un réel ; convertis avec (entier)(...).",
+    "Fonction lignePour(E valeur : réel, E mini : réel, E maxi : réel, E nbLignes : entier) : entier\nDébut\n    // à compléter\nFin",
+    "Fonction lignePour(E valeur : réel, E mini : réel, E maxi : réel, E nbLignes : entier) : entier\nDébut\n    Var ligne : entier\n    ligne ← (entier)((maxi - valeur) / (maxi - mini) * nbLignes)\n    Si ligne >= nbLignes Alors\n        ligne ← nbLignes - 1\n    Si ligne < 0 Alors\n        ligne ← 0\n    Retourner ligne\nFin",
+    "La conversion (entier)(...) tronque la partie décimale : c'est la partie entière cherchée pour les valeurs positives. Borne ensuite le résultat.",
+    [
+      { label: 'valeur max en haut', call: 'lignePour', args: ['30.0', '-10.0', '30.0', '8'], expect: '0' },
+      { label: 'valeur min en bas', call: 'lignePour', args: ['-10.0', '-10.0', '30.0', '8'], expect: '7' },
+      { label: 'valeur médiane', call: 'lignePour', args: ['10.0', '-10.0', '30.0', '8'], expect: '4' },
+      { label: 'valeur au-dessus du max, bornée', call: 'lignePour', args: ['35.0', '-10.0', '30.0', '8'], expect: '0' }
+    ]),
+  'l4-c2': CODE("Compter les cases d'un histogramme",
+    "Écris nbCasesVraies(h) : le nombre de cases vraies dans un tableau de booléens à 2 dimensions. Double boucle : lignes puis colonnes, avec h.taille et h[0].taille.",
+    "Fonction nbCasesVraies(E h : tableau de booléens à 2 dimensions) : entier\nDébut\n    // à compléter\nFin",
+    "Fonction nbCasesVraies(E h : tableau de booléens à 2 dimensions) : entier\nDébut\n    Var nb, i, j : entier\n    nb ← 0\n    Pour i de 0 à h.taille - 1 Faire\n        Pour j de 0 à h[i].taille - 1 Faire\n            Si h[i][j] Alors\n                nb++\n    Retourner nb\nFin",
+    "h.taille donne le nombre de lignes, h[i].taille le nombre de colonnes de la ligne i.",
+    [
+      { label: 'une case par colonne', call: 'nbCasesVraies', args: ['[[vrai, faux], [faux, vrai]]'], expect: '2' },
+      { label: 'tout faux', call: 'nbCasesVraies', args: ['[[faux, faux], [faux, faux]]'], expect: '0' },
+      { label: 'trois cases', call: 'nbCasesVraies', args: ['[[vrai, vrai, faux], [faux, faux, vrai]]'], expect: '3' }
+    ]),
+  'l4-t1': TRACE("Trace : double boucle sur une grille",
+    "Trace ce comptage sur la grille 2 × 2 [[vrai, faux], [faux, vrai]]. Une ligne par instruction exécutée, valeurs de i, j et nb après la ligne, / si sans valeur.",
+    "Var h : tableau de 2 x 2 booléens\nVar i, j, nb : entier\nh ← [[vrai, faux], [faux, vrai]]\nnb ← 0\nPour i de 0 à h.taille - 1 Faire\n    Pour j de 0 à h[i].taille - 1 Faire\n        Si h[i][j] Alors\n            nb++",
+    ['i', 'j', 'nb']),
+
+  /* Leçon 5 : String */
+  'l5-q1': Q("En Java, String a = \"gel\"; String b = new String(\"gel\"); Que valent a == b et a.equals(b) ?",
+    ["a == b est faux (deux objets différents), a.equals(b) est vrai (même contenu)", "Les deux sont vrais", "Les deux sont faux", "a == b est vrai, a.equals(b) est faux"], 0,
+    "== compare les références (est-ce le même objet ?), equals compare le contenu. Pour des chaînes, on veut presque toujours equals. Le piège : avec des littéraux identiques, == peut être vrai par hasard (pool de chaînes), ce qui rend le bug intermittent."),
+  'l5-q2': Q("Que vaut \"météo\".substring(1, 3) en Java ?",
+    ["\"ét\"", "\"mét\"", "\"té\"", "\"é\""], 0,
+    "substring(debut, fin) : indices debut inclus, fin exclu. Indices 1 et 2 : é puis t. La longueur du résultat vaut fin − debut = 2."),
+  'l5-q3': Q("String s = \"  Gel  \"; Que vaut s.trim().toLowerCase().equals(\"gel\") ?",
+    ["vrai", "faux, à cause des espaces", "faux, à cause de la majuscule", "Erreur de compilation"], 0,
+    "trim retire les espaces de bord, toLowerCase passe en minuscules : on obtient \"gel\". Normaliser avant de comparer est le réflexe pour les saisies utilisateur."),
+  'l5-q4': Q("Que vaut \"a,b,c\".split(\",\").length en Java ?",
+    ["3", "1", "5", "2"], 0,
+    "split découpe selon le séparateur et retourne un tableau de chaînes : [\"a\", \"b\", \"c\"], longueur 3. Attention : le séparateur est une expression régulière, \".\" ou \"|\" doivent être échappés."),
+  'l5-c1': CODE("Compter un caractère",
+    "Écris nbOccurrences(t, c) : le nombre de fois où le caractère c apparaît dans le tableau de caractères t. En Java, ce serait le même parcours sur s.toCharArray() ou avec s.charAt(i).",
+    "Fonction nbOccurrences(E t : tableau de caractères, E c : caractère) : entier\nDébut\n    // à compléter\nFin",
+    "Fonction nbOccurrences(E t : tableau de caractères, E c : caractère) : entier\nDébut\n    Var nb, i : entier\n    nb ← 0\n    Pour i de 0 à t.taille - 1 Faire\n        Si t[i] == c Alors\n            nb++\n    Retourner nb\nFin",
+    "Parcours classique avec compteur, comparaison de caractères avec ==.",
+    [
+      { label: 'deux occurrences', call: 'nbOccurrences', args: ["['g', 'e', 'l', 'e']", "'e'"], expect: '2' },
+      { label: 'aucune occurrence', call: 'nbOccurrences', args: ["['g', 'e', 'l']", "'x'"], expect: '0' },
+      { label: 'tableau vide', call: 'nbOccurrences', args: ['[]', "'a'"], expect: '0' }
+    ]),
+  'l5-t1': TRACE("Trace : recherche d'un caractère",
+    "Trace cette recherche du caractère 'l' dans t = ['g', 'e', 'l', 'e'], avec arrêt dès qu'on le trouve. Une ligne par instruction, valeurs de i et trouve après la ligne, / si sans valeur, Vrai ou Faux pour le booléen.",
+    "Var t : tableau de 4 caractères\nVar i : entier\nVar trouve : booléen\nt ← ['g', 'e', 'l', 'e']\ni ← 0\ntrouve ← faux\nTant Que non trouve et i < t.taille Faire\n    Si t[i] == 'l' Alors\n        trouve ← vrai\n    Sinon\n        i++",
+    ['i', 'trouve']),
+
+  /* Leçon 6 : complexité */
+  'l6-q1': Q("Un algorithme coûte environ 3n² + 5n + 10 opérations. Sa complexité en notation O est…",
+    ["O(n²)", "O(3n²)", "O(n)", "O(10)"], 0,
+    "On garde le terme dominant et on laisse tomber constantes et termes négligeables : 3n² domine, donc O(n²). La notation O décrit la croissance quand n devient grand."),
+  'l6-q2': Q("Classe ces complexités de la plus rapide à la plus lente quand n grandit : O(n²), O(1), O(n log n), O(log n), O(n).",
+    ["O(1), O(log n), O(n), O(n log n), O(n²)", "O(log n), O(1), O(n), O(n²), O(n log n)", "O(1), O(n), O(log n), O(n log n), O(n²)", "O(n²), O(n log n), O(n), O(log n), O(1)"], 0,
+    "Constant, logarithmique (dichotomie), linéaire (parcours), n log n (tris efficaces), quadratique (double boucle, tris simples)."),
+  'l6-q3': Q("Une double boucle parcourt toutes les paires (i, j) d'un tableau de n cases. Complexité ?",
+    ["O(n²)", "O(n)", "O(2n)", "O(log n)"], 0,
+    "n tours de boucle externe × n tours de boucle interne = n². C'est le schéma à reconnaître au premier coup d'œil dans un DS."),
+  'l6-q4': Q("Un tri est dit stable quand…",
+    ["Deux éléments égaux gardent leur ordre relatif d'origine après le tri", "Il ne plante jamais", "Il trie toujours en O(n log n)", "Il ne modifie pas le tableau d'origine"], 0,
+    "La stabilité compte quand on trie des enregistrements sur plusieurs critères : trier par nom puis par ville, stable, garde l'ordre des noms dans chaque ville. Le tri fusion est stable, le tri par sélection ne l'est pas en général."),
+  'l6-q5': Q("La dichotomie sur 1 000 000 de cases triées fait au plus combien de comparaisons, environ ?",
+    ["20", "1 000", "500 000", "10"], 0,
+    "Chaque comparaison divise l'intervalle par 2 : log2(1 000 000) ≈ 20. C'est la force de O(log n) : multiplier la taille par 1 000 n'ajoute qu'environ 10 comparaisons."),
+  'l6-t1': TRACE("Trace : compter les comparaisons d'une dichotomie",
+    "Trace la dichotomie qui cherche 21 dans tab = [3, 8, 12, 15, 21, 27]. Une ligne par instruction, valeurs de g, d, c et nb après la ligne, / si sans valeur.",
+    "Var tab : tableau de 6 entiers\nVar g, d, c, nb : entier\nVar trouve : booléen\ntab ← [3, 8, 12, 15, 21, 27]\ng ← 0\nd ← tab.taille - 1\ntrouve ← faux\nnb ← 0\nTant Que non trouve et g <= d Faire\n    c ← (g + d) / 2\n    nb++\n    Si tab[c] == 21 Alors\n        trouve ← vrai\n    Sinon Si tab[c] > 21 Alors\n        d ← c - 1\n    Sinon\n        g ← c + 1",
+    ['g', 'd', 'c', 'nb']),
+
+  /* Leçon 7 : traces */
+  'l7-q1': Q("Dans une trace, pourquoi écrire aussi les lignes Var et les affectations « évidentes » ?",
+    ["Parce qu'une trace est l'exécution complète : sauter une ligne fausse toutes les valeurs suivantes et cache l'endroit du bug", "Pour remplir la page", "Parce que le correcteur compte les lignes", "Ce n'est pas nécessaire, on peut résumer"], 0,
+    "La trace est un outil de débogage : la première ligne où ta trace et la réalité divergent est exactement l'endroit du défaut. Résumer, c'est perdre cet endroit."),
+  'l7-t1': TRACE("Trace : boucle et accumulateur",
+    "Trace ce calcul. Une ligne par instruction exécutée, valeurs de i et s après la ligne, / si sans valeur.",
+    "Var i, s : entier\ns ← 0\nPour i de 1 à 4 Faire\n    s ← s + i * i",
+    ['i', 's']),
+  'l7-t2': TRACE("Trace : Tant Que et division entière",
+    "Trace ce compte à rebours par divisions. Une ligne par instruction, valeurs de n et nb après la ligne, / si sans valeur.",
+    "Var n, nb : entier\nn ← 27\nnb ← 0\nTant Que n > 1 Faire\n    n ← n / 2\n    nb++",
+    ['n', 'nb']),
+
+  /* DS blanc : exercices propres, avec barème */
+  'ds-c1': CODE("DS · Fonction à écrire : première heure de gel",
+    "Écris premiereHeureGel(t) : l'indice de la première température strictement négative du tableau horaire t, ou −1 s'il n'y en a aucune. Parcours avec arrêt anticipé.",
+    "Fonction premiereHeureGel(E t : tableau de réels) : entier\nDébut\n    // à compléter\nFin",
+    "Fonction premiereHeureGel(E t : tableau de réels) : entier\nDébut\n    Var i : entier\n    Pour i de 0 à t.taille - 1 Faire\n        Si t[i] < 0 Alors\n            Retourner i\n    Retourner -1\nFin",
+    "Retourner dès qu'on trouve ; le −1 final couvre le cas absent, y compris le tableau vide.",
+    [
+      { label: 'gel à l’indice 2', call: 'premiereHeureGel', args: ['[3.0, 1.0, -2.0, -5.0]'], expect: '2' },
+      { label: 'aucun gel', call: 'premiereHeureGel', args: ['[3.0, 1.0, 0.0]'], expect: '-1' },
+      { label: 'gel dès le début', call: 'premiereHeureGel', args: ['[-1.0, 5.0]'], expect: '0' },
+      { label: 'tableau vide', call: 'premiereHeureGel', args: ['[]'], expect: '-1' }
+    ]),
+  'ds-c2': CODE("DS · Agrégation : moyenne journalière depuis les heures",
+    "Écris moyenneJour(heures) : la moyenne des moyennes horaires du tableau heures (24 valeurs pour un jour complet, mais la fonction doit marcher pour toute taille non vide, et retourner 0 si le tableau est vide).",
+    "Fonction moyenneJour(E heures : tableau de réels) : réel\nDébut\n    // à compléter\nFin",
+    "Fonction moyenneJour(E heures : tableau de réels) : réel\nDébut\n    Var s : réel\n    Var i : entier\n    Si heures.taille == 0 Alors\n        Retourner 0.0\n    s ← 0.0\n    Pour i de 0 à heures.taille - 1 Faire\n        s ← s + heures[i]\n    Retourner s / heures.taille\nFin",
+    "Même schéma que la moyenne, appliqué au niveau d'agrégation supérieur : minutes → heures → jour.",
+    [
+      { label: 'quatre heures', call: 'moyenneJour', args: ['[10.0, 14.0, 18.0, 6.0]'], expect: '12.0' },
+      { label: 'tableau vide', call: 'moyenneJour', args: ['[]'], expect: '0.0' },
+      { label: 'une heure', call: 'moyenneJour', args: ['[-3.0]'], expect: '-3.0' }
+    ]),
+  'ds-q1': Q("DS · Un test affiche expected: <true> but was: <false> pour estGel(0.0), alors que la spécification dit « gel si température strictement négative ». Qui a tort ?",
+    ["Le test : 0 n'est pas strictement négatif, estGel(0.0) doit retourner faux", "La fonction : elle devrait retourner vrai à 0", "Java, qui compare mal les réels", "Personne, les deux réponses sont acceptables"], 0,
+    "Savoir trancher entre code et test fait partie du DS machine : on relit la spécification. Ici le cas limite 0 est du côté « pas de gel »."),
+  'ds-q2': Q("DS · Complexité d'un algorithme qui, pour chaque case d'un tableau de n cases, recherche cette valeur par dichotomie dans un tableau trié de n cases ?",
+    ["O(n log n)", "O(n²)", "O(log n)", "O(n + log n)"], 0,
+    "n recherches × O(log n) chacune = O(n log n). Les complexités se multiplient quand les boucles s'imbriquent."),
+  'ds-t1': TRACE("DS · Trace d'un parcours avec compteur",
+    "Trace ce comptage sur tab = [2, -1, 4, -3]. Une ligne par instruction, valeurs de i et nb après la ligne, / si sans valeur.",
+    "Var tab : tableau de 4 entiers\nVar i, nb : entier\ntab ← [2, -1, 4, -3]\nnb ← 0\nPour i de 0 à tab.taille - 1 Faire\n    Si tab[i] < 0 Alors\n        nb++",
+    ['i', 'nb'])
+};
+const EX_IDS = Object.keys(EX);
+/* DS blanc : barème explicite, total 20 points */
+const DS = [
+  { id: 'ds-c1', pts: 6, titre: 'Fonction à écrire : première heure de gel (tests automatiques)' },
+  { id: 'ds-c2', pts: 5, titre: 'Agrégation : moyenne journalière (tests automatiques)' },
+  { id: 'ds-t1', pts: 4, titre: 'Trace d’exécution complète' },
+  { id: 'ds-q1', pts: 2.5, titre: 'Lecture de test : code ou test, qui a tort ?' },
+  { id: 'ds-q2', pts: 2.5, titre: 'Complexité en notation O' }
+];
+
+/* content.js — leçons */
+const LESSONS = [
+  {
+    id: 'l1', title: 'Lire une base de code et ses tests', skill: 'Entrer dans un projet existant : cartographier, lire les tests rouges, corriger sans casser',
+    lead: "Le DS machine ne te donne pas une page blanche : il te donne un projet, parfois des milliers de lignes, des fonctions déjà écrites, d'autres à compléter, et une batterie de tests. Savoir lire ce code vaut autant que savoir écrire le tien.",
+    ex: ['l1-q1', 'l1-q2', 'l1-q3', 'l1-c1', 'l1-c2'],
+    body: () => `
+<h2>Les tests sont la spécification</h2>
+<p>Dans un projet fourni avec des tests (JUnit en Java), chaque test dit trois choses : la fonction appelée, les entrées, le résultat attendu. Un test rouge n'est pas un échec honteux, c'est une consigne précise. Avant de lire le code, lis les tests : ils dessinent la carte de ce qui doit marcher.</p>
+${cb(`@Test
+void moyenneDeuxValeurs() {
+    assertEquals(3.5, Meteo.moyenne(new double[]{2, 5}));
+}`, 'Java · JUnit')}
+<p>Ce test seul t'apprend le nom de la fonction, son type de retour, et un cas de référence. Trente tests comme celui-là décrivent le programme entier, cas limites compris : tableau vide, valeur au seuil, absent, doublons.</p>
+<h2>Lire un échec de test</h2>
+<p>Un échec JUnit affiche l'attendu et l'obtenu. L'écart entre les deux est souvent le défaut lui-même :</p>
+${tbl(['Attendu', 'Obtenu', 'Hypothèse'], [
+  [c('3.5'), c('7.0'), 'Somme au lieu de moyenne : division manquante'],
+  [c('2'), c('1'), 'Un cas limite oublié : seuil strict ou large, première ou dernière case'],
+  [c('-1'), c('0'), 'Cas absent mal géré : convention -1 non respectée'],
+  [c('vrai'), c('faux'), 'Condition inversée ou borne décalée d’un cran']
+])}
+<p>Réflexe : calculer à la main ce que ton code produit sur l'entrée du test, puis comparer. Si l'obtenu est « presque » l'attendu, le défaut est local. S'il n'a rien à voir, tu appelles peut-être la mauvaise fonction ou tu lis le mauvais tableau.</p>
+<h2>Cartographier avant de toucher</h2>
+<ul>
+<li><strong>Lister les fonctions</strong> et leur rôle, en une phrase chacune, d'après leur nom, leur signature et leurs tests.</li>
+<li><strong>Repérer l'état</strong> : quelles variables vivent entre les appels (attributs static), qui les lit, qui les écrit.</li>
+<li><strong>Suivre un appel complet</strong> depuis le programme principal jusqu'aux fonctions feuilles, plutôt que de lire dans l'ordre du fichier.</li>
+<li><strong>Noter les conventions</strong> : -1 pour absent, 0 pour vide, seuil strict ou large. Elles sont dans les tests.</li>
+</ul>
+${note('attention', 'Piège du DS machine', '<p>Réécrire une fonction qui marchait déjà, ou « simplifier » du code fourni, casse des tests verts. La règle : tests verts avant, tests verts après, et on ne touche qu’à ce que les tests rouges désignent.</p>')}
+<h2>Comprendre, corriger, étendre</h2>
+<p>Trois gestes reviennent dans tout projet collaboratif, et dans tout DS machine. <strong>Comprendre</strong> : prédire ce que fait une fonction avant de la lancer, puis vérifier avec un test. <strong>Corriger</strong> : partir d'un test rouge, formuler une hypothèse, changer le minimum, relancer. <strong>Étendre</strong> : ajouter une fonction en réutilisant celles qui existent (une constante, un prédicat comme <code>estGel</code>) plutôt qu'en recopiant leur logique, pour que le jour où le seuil change, tout suive.</p>
+<p>Stratégie d'épreuve : d'abord faire passer les tests un par un, du plus simple au plus dur, en relançant souvent. Un programme qui compile et passe la moitié des tests vaut mieux qu'un programme ambitieux qui ne compile pas.</p>`
+  },
+  {
+    id: 'l2', title: 'État statique, méthodes static, getters et setters', skill: 'Comprendre l’état partagé d’un programme et le garder cohérent',
+    lead: "Un programme météo ne recalcule pas tout à chaque question : il garde un état, températures du jour, min, moyenne, max, dans des attributs static que des méthodes static lisent et mettent à jour.",
+    ex: ['l2-q1', 'l2-q2', 'l2-q3', 'l2-c1', 'l2-c2', 'l2-t1'],
+    body: () => `
+<h2>static : un seul exemplaire, partagé</h2>
+${cb(`public class Meteo {
+    private static double[] temperatures; // l'état du programme
+    private static int nbMesures;
+
+    public static void ajouterMesure(double t) {
+        temperatures[nbMesures] = t;
+        nbMesures++;
+    }
+    public static int getNbMesures() {
+        return nbMesures;
+    }
+}`, 'Java')}
+<p>Un attribut <code>static</code> appartient à la classe, pas à un objet : il existe en <strong>un seul exemplaire</strong>, et toutes les méthodes static partagent la même variable. C'est ainsi qu'un programme procédural en Java garde sa mémoire entre deux appels : <code>ajouterMesure</code> écrit, <code>getNbMesures</code> relit, et les deux voient le même compteur.</p>
+${tbl(['Mot-clé', 'Signification', 'Exemple'], [
+  [c('static'), 'Un seul exemplaire pour la classe, partagé', c('private static int nbMesures;')],
+  [c('final'), 'Valeur fixée une fois, jamais modifiée ensuite', c('static final double SEUIL_GEL = 0.0;')],
+  [c('private'), 'Visible seulement dans la classe', c('private static double[] temperatures;')],
+  [c('public'), 'Accessible depuis l’extérieur', c('public static int getNbMesures()')]
+])}
+<h2>Getters et setters : contrôler l'état</h2>
+<p>Si l'attribut était public, n'importe quel code pourrait y écrire n'importe quoi : un compteur négatif, une température de 9 999 degrés. En le gardant <code>private</code> et en passant par des méthodes, chaque modification traverse un point de contrôle :</p>
+${cb(`public static void setTemperature(int heure, double t) {
+    if (heure < 0 || heure > 23) return;      // heure invalide : on refuse
+    if (t < -60 || t > 60) return;            // mesure impossible : on refuse
+    temperatures[heure] = t;
+}`, 'Java')}
+<p>Le getter, lui, peut calculer à la volée (une moyenne), retourner une copie défensive d'un tableau, ou simplement lire. L'idée à retenir : <strong>l'état ne change que par des chemins connus et vérifiés</strong>.</p>
+<h2>La cohérence de l'état</h2>
+<p>Quand plusieurs valeurs décrivent la même réalité, elles doivent rester compatibles : pour des températures, <code>min ≤ moyenne ≤ max</code>, le compteur de mesures ne dépasse pas la taille du tableau, un histogramme a exactement une case vraie par colonne. Un test qui affiche un état incohérent désigne le calcul fautif : si la moyenne sort de l'intervalle [min, max], l'un des trois est faux, et ce n'est pas forcément la moyenne.</p>
+${note('retenir', 'À retenir', '<p>Devant un bug d’état, demande-toi : qui écrit cette variable, qui la lit, et quelle relation doit toujours tenir ? La plupart des défauts de DS machine sont des états devenus incohérents, pas des algorithmes faux.</p>')}
+<h2>Le seuil de gel, un cas limite à trancher</h2>
+<p>« Jour de gel » : température strictement négative, ou inférieure ou égale à zéro ? La réponse est dans la spécification et dans les tests, pas dans ton intuition. Le cas limite (exactement 0) est presque toujours testé : c'est lui qui départage <code>&lt;</code> et <code>&lt;=</code>.</p>`
+  },
+  {
+    id: 'l3', title: 'Agrégations temporelles et fenêtres glissantes', skill: 'Passer des minutes aux heures puis aux jours, extraire par indices, faire glisser une fenêtre',
+    lead: "Une station mesure chaque minute : 1 440 valeurs par jour. On les résume par paquets, moyennes horaires puis moyenne journalière, et on lisse les courbes avec des fenêtres glissantes.",
+    ex: ['l3-q1', 'l3-q2', 'l3-q3', 'l3-c1', 'l3-c2', 'l3-t1'],
+    body: () => `
+<h2>Trois niveaux d'agrégation</h2>
+${tbl(['Niveau', 'Nombre de valeurs', 'Obtenu par'], [
+  ['Minutes', '1 440 par jour', 'Mesure directe'],
+  ['Heures', '24 par jour', 'Moyenne de 60 minutes'],
+  ['Jours', '365 par an', 'Moyenne de 24 heures']
+])}
+<p>Chaque niveau est un tableau plus petit, calculé depuis le niveau précédent par paquets de taille fixe. Le même schéma de code sert aux trois niveaux : seuls la taille du paquet et le tableau d'entrée changent.</p>
+<h2>L'extraction par indices</h2>
+<p>Le cœur du calcul : l'heure <code>h</code> occupe les indices <code>h × 60</code> à <code>h × 60 + 59</code> du tableau des minutes. En général, le paquet numéro <code>p</code> de taille <code>k</code> occupe <code>p × k</code> à <code>p × k + k − 1</code>. Deux erreurs classiques : oublier le <code>−1</code> (on lit une case de trop, celle du paquet suivant), et diviser par la taille du tableau entier au lieu de la taille du paquet.</p>
+${cb(`Fonction moyenneHeure(E minutes : tableau de réels, E h : entier) : réel
+Début
+    Var s : réel
+    Var i : entier
+    s ← 0.0
+    Pour i de h * 60 à h * 60 + 59 Faire
+        s ← s + minutes[i]
+    Retourner s / 60
+Fin`, 'ExAlgo')}
+<h2>Fenêtres glissantes</h2>
+<p>Au lieu de paquets disjoints, une fenêtre glissante avance d'une case à la fois : moyennes de 3 heures consécutives, par exemple, pour lisser une courbe. Sur <code>n</code> valeurs et une fenêtre de taille <code>k</code>, il y a <code>n − k + 1</code> fenêtres. La version simple recalcule chaque somme ; la version efficace remarque que passer d'une fenêtre à la suivante, c'est retirer la case qui sort et ajouter celle qui entre :</p>
+${cb(`// somme de la fenêtre suivante, en O(1) au lieu de O(k)
+somme ← somme - t[debut] + t[debut + k]`, 'ExAlgo')}
+${note('attention', 'Piège', '<p>La moyenne des moyennes n’est la moyenne générale que si les paquets ont la même taille. 24 moyennes horaires de 60 minutes chacune : oui. Des paquets de tailles différentes : il faut pondérer, ou revenir aux données brutes.</p>')}`
+  },
+  {
+    id: 'l4', title: 'Histogrammes 2D et échelles', skill: 'Dessiner un graphique dans un tableau de booléens, convertir une valeur en ligne',
+    lead: "Un histogramme météo tient dans un boolean[8][24] : 24 colonnes pour les heures, 8 lignes pour les tranches de température, une case vraie par colonne. Tout l'enjeu est l'échelle qui convertit une valeur en numéro de ligne.",
+    ex: ['l4-q1', 'l4-q2', 'l4-c1', 'l4-c2', 'l4-t1'],
+    body: () => `
+<h2>Le graphique dans un tableau</h2>
+<p>Chaque colonne est une heure, chaque ligne une tranche de valeurs. Pour l'heure <code>h</code> de température <code>t</code>, on calcule la ligne de <code>t</code>, on met cette case à vrai, les autres de la colonne restent fausses. Afficher l'histogramme, c'est parcourir les lignes de haut en bas et dessiner un caractère là où la case est vraie.</p>
+${cb(`boolean[][] histo = new boolean[8][24];
+// pour chaque heure h : histo[lignePour(temperatures[h])][h] = true;`, 'Java')}
+<h2>L'échelle valeur → ligne</h2>
+<p>Les valeurs vivent entre <code>mini</code> et <code>maxi</code>, les lignes entre 0 (en haut) et <code>nbLignes − 1</code> (en bas). La conversion est une règle de trois, <strong>inversée</strong> parce que l'écran compte vers le bas :</p>
+${cb(`ligne = partie entière de (maxi − valeur) / (maxi − mini) × nbLignes`, 'Formule')}
+<ul>
+<li><code>valeur = maxi</code> donne 0 : en haut.</li>
+<li><code>valeur = mini</code> donne <code>nbLignes</code> : une ligne trop bas, d'où le bornage à <code>nbLignes − 1</code>.</li>
+<li>Une valeur hors intervalle (mesure extrême) doit être bornée aussi, sinon l'indice sort du tableau.</li>
+</ul>
+${note('attention', 'Piège', '<p>Oublier l’inversion donne un graphique tête-bêche qui « a l’air » de marcher : les pics deviennent des creux. Vérifie toujours les deux extrémités, maxi en haut, mini en bas, avant le milieu.</p>')}
+<h2>Parcourir une grille</h2>
+<p>Double boucle, lignes puis colonnes : <code>h.taille</code> lignes, <code>h[i].taille</code> colonnes. Le même schéma compte les cases vraies, cherche une case, ou affiche la grille. Attention à ne pas inverser les indices : <code>h[ligne][colonne]</code>, donc <code>h[ligne][heure]</code> pour l'histogramme météo.</p>`
+  },
+  {
+    id: 'l5', title: 'Les chaînes de caractères en Java', skill: 'Comparer avec equals, découper avec substring et split, normaliser avant de comparer',
+    lead: "String est un objet, pas un type primitif : on ne le compare pas avec ==, on le découpe par indices, et on le normalise avant de le comparer à une saisie.",
+    ex: ['l5-q1', 'l5-q2', 'l5-q3', 'l5-q4', 'l5-c1', 'l5-t1'],
+    body: () => `
+<h2>equals, pas ==</h2>
+<p><code>==</code> compare les références : est-ce le même objet en mémoire ? <code>equals</code> compare le contenu, caractère par caractère. Deux chaînes de même contenu créées séparément sont <code>equals</code> mais pas <code>==</code>. Le piège vicieux : les littéraux identiques partagent parfois le même objet (pool de chaînes), donc <code>==</code> peut sembler marcher en test et casser en production sur une saisie utilisateur.</p>
+${cb(`String saisie = lireLigne();
+if (saisie.equals("gel")) { ... }        // correct
+if (saisie == "gel") { ... }             // bug intermittent`, 'Java')}
+<h2>Les méthodes à connaître</h2>
+${tbl(['Méthode', 'Résultat', 'Exemple'], [
+  [c('s.length()'), 'Nombre de caractères', c('"gel".length() → 3')],
+  [c('s.charAt(i)'), 'Caractère à l’indice i', c('"gel".charAt(0) → \'g\'')],
+  [c('s.substring(a, b)'), 'De a inclus à b exclu', c('"météo".substring(1, 3) → "ét"')],
+  [c('s.indexOf(x)'), 'Premier indice de x, ou -1', c('"gel".indexOf("e") → 1')],
+  [c('s.contains(x)'), 'Vrai si x est dedans', c('"gel".contains("e") → vrai')],
+  [c('s.trim()'), 'Sans espaces de bord', c('" gel ".trim() → "gel"')],
+  [c('s.toLowerCase()'), 'En minuscules', c('"GEL".toLowerCase() → "gel"')],
+  [c('s.split(sep)'), 'Tableau découpé selon sep', c('"a,b".split(",") → ["a", "b"]')]
+])}
+<p>Trois conventions à ne pas mélanger : <code>length()</code> avec parenthèses pour une chaîne, <code>length</code> sans pour un tableau ; <code>substring</code> borne de fin exclue, comme les boucles ; <code>indexOf</code> retourne -1 quand il ne trouve pas, comme les recherches dans un tableau.</p>
+<h2>Normaliser avant de comparer</h2>
+<p>Une saisie «&nbsp; Gel &nbsp;» doit valoir « gel » : <code>s.trim().toLowerCase().equals("gel")</code>. Les chaînes sont immuables : chaque méthode retourne une <strong>nouvelle</strong> chaîne, l'originale ne change pas. Écrire <code>s.trim();</code> sans récupérer le résultat ne fait rien, bug classique.</p>
+${note('retenir', 'À retenir', '<p>Comparer des chaînes : equals. Découper : substring, fin exclue. Saisie utilisateur : trim puis toLowerCase avant de comparer. Et chaque méthode retourne une nouvelle chaîne.</p>')}`
+  },
+  {
+    id: 'l6', title: 'Complexité en notation O', skill: 'Lire un coût en O(1), O(log n), O(n), O(n log n), O(n²), et savoir ce qu’est un tri stable',
+    lead: "Compter les comparaisons, c'était le cycle 4. La notation O résume ce comptage en une classe de croissance : comment le coût explose quand la taille des données grandit.",
+    ex: ['l6-q1', 'l6-q2', 'l6-q3', 'l6-q4', 'l6-q5', 'l6-t1'],
+    body: () => `
+<h2>Garder le terme dominant</h2>
+<p>Un coût exact comme <code>3n² + 5n + 10</code> devient <code>O(n²)</code> : quand n grandit, le terme en n² écrase les autres, et les constantes (3, 5, 10) ne changent pas la forme de la croissance. La notation O répond à une seule question : si je double la taille, que devient le coût ?</p>
+${tbl(['Notation', 'Nom', 'Exemple', 'n doublé → coût'], [
+  [c('O(1)'), 'Constant', 'Accès t[i], fenêtre glissante optimisée', 'Inchangé'],
+  [c('O(log n)'), 'Logarithmique', 'Dichotomie', '+1 comparaison'],
+  [c('O(n)'), 'Linéaire', 'Parcours, recherche séquentielle', '×2'],
+  [c('O(n log n)'), 'Quasi-linéaire', 'Tri fusion, n dichotomies', 'Un peu plus que ×2'],
+  [c('O(n²)'), 'Quadratique', 'Double boucle, tris simples', '×4']
+])}
+<h2>Reconnaître au premier coup d'œil</h2>
+<ul>
+<li>Une boucle sur n cases : O(n). Deux boucles imbriquées sur n : O(n²).</li>
+<li>Un intervalle divisé par 2 à chaque tour : O(log n).</li>
+<li>Une boucle sur n qui appelle une dichotomie : O(n log n), les coûts se multiplient.</li>
+<li>Deux boucles à la suite, pas imbriquées : O(n) + O(n) = O(n), on garde le dominant.</li>
+</ul>
+<h2>Stabilité d'un tri</h2>
+<p>Un tri est <strong>stable</strong> si deux éléments égaux gardent leur ordre relatif d'origine. Trier des étudiants par note, puis par groupe avec un tri stable, conserve l'ordre des notes dans chaque groupe. Le tri fusion et le tri à bulles sont stables ; le tri par sélection ne l'est pas en général, car l'échange avec le minimum peut faire sauter un élément par-dessus un égal.</p>
+${note('attention', 'Piège', '<p>O(n) ne veut pas dire « rapide » pour les petites tailles, ni O(n²) « lent » : à n = 10, tout est instantané. La notation O parle de croissance, pas de secondes. C’est pour ça qu’on compte des opérations plutôt que de chronométrer.</p>')}`
+  },
+  {
+    id: 'l7', title: 'Traces d’exécution : la méthode', skill: 'Tracer ligne par ligne sans rien sauter, et s’en servir pour déboguer',
+    lead: "La trace est l'outil de débogage le plus rentable en DS : exécuter à la main, ligne par ligne, et comparer avec ce que le programme devrait faire. La première divergence est le bug.",
+    ex: ['l7-q1', 'l7-t1', 'l7-t2'],
+    body: () => `
+<h2>La méthode</h2>
+<ol>
+<li><strong>Une ligne par instruction exécutée</strong>, y compris les déclarations Var et chaque tour de boucle.</li>
+<li><strong>Les valeurs après la ligne</strong>, pour chaque variable suivie ; / si elle n'a pas encore de valeur.</li>
+<li><strong>Ne rien calculer de tête en avance</strong> : si la ligne dit <code>s ← s + i</code>, on prend le s de la ligne précédente, pas celui qu'on « sait » devoir obtenir.</li>
+<li><strong>Comparer avec l'attendu</strong> : dès qu'une valeur diffère de ce que la spécification prévoit, s'arrêter, le défaut est sur cette ligne ou juste avant.</li>
+</ol>
+<h2>Ce que les traces révèlent</h2>
+${tbl(['Symptôme dans la trace', 'Défaut probable'], [
+  ['La boucle fait un tour de trop ou de moins', 'Borne décalée : &lt; contre ≤, taille contre taille − 1'],
+  ['L’accumulateur repart de zéro à chaque tour', 'Initialisation dans la boucle au lieu d’avant'],
+  ['Le min ou le max ne bouge jamais', 'Comparaison inversée, ou initialisation à 0 au lieu de t[0]'],
+  ['La variable garde son ancienne valeur', 'Affectation oubliée, ou == écrit au lieu de ←']
+])}
+<p>En DS papier comme en DS machine, tracer le cas du test qui échoue, avec ses entrées exactes, vaut mieux que relire le code dix fois. Les exercices de cette page multiplient les traces : parcours, double boucle, dichotomie, recherche de caractère, accumulateurs.</p>`
+  }
+];
+const ORDER = LESSONS.map(l => l.id);
+const NAV = [
+  { group: 'DS machine et lecture de code', items: [{ id: 'accueil', label: 'Accueil', n: '⌂' }].concat(LESSONS.map((l, i) => ({ id: l.id, label: l.title, n: String(i + 1) }))) },
+  { group: 'Épreuve et outils', items: [{ id: 'ds', label: 'DS blanc avec barème', n: '★' }, { id: 'atelier', label: 'Atelier ExAlgo', n: '›' }, { id: 'memo', label: 'Mémo', n: '≡' }] }
+];
+const SOURCES = '<p class="note-line">Programme de référence : <strong>R1.01</strong> (BUT Informatique, initiation au développement). Formats d’épreuve génériques : projet fourni avec tests, fonctions à compléter, traces et complexité, valables d’une promotion à l’autre. Ta progression est conservée uniquement dans ton navigateur.</p>';
+
+/* runner.js — correction automatique, comme des tests JUnit */
+async function runCodeTests(def, src) {
+  let prog;
+  try { prog = Exalgo.compile((def.env ? def.env + '\n\n' : '') + src); }
+  catch (e) { return { fatal: e }; }
+  const results = [];
+  for (const t of def.tests) {
+    try {
+      const value = await Exalgo.call(prog, t.call, t.args, Exalgo.queueIO([]));
+      const exp = await Exalgo.evalExpression(t.expect);
+      const ok = Exalgo.valuesEqual(value, exp);
+      results.push({ ok, label: t.label, detail: ok ? '' : 'attendu : ' + Exalgo.describe(exp) + ', obtenu : ' + Exalgo.describe(value) });
+    } catch (e) {
+      results.push({ ok: false, label: t.label, detail: (e.line ? 'ligne ' + e.line + ' : ' : '') + e.message });
+    }
+  }
+  return { results, ok: results.every(r => r.ok) };
+}
+const normCell = s => {
+  let x = String(s).trim().toLowerCase();
+  x = x.replace(/^'(.*)'$/, '$1');
+  if (x === 'vrai' || x === 'true') return 'vrai';
+  if (x === 'faux' || x === 'false') return 'faux';
+  if (/^[+-]?\d+([.,]\d+)?$/.test(x)) return String(parseFloat(x.replace(',', '.')));
+  return x;
+};
+async function expectedTrace(def) {
+  const tr = await Exalgo.traceProgram(def.program, []);
+  const idx = def.vars.map(v => tr.vars.indexOf(v));
+  return { vars: def.vars, rows: tr.rows.map(r => ({ line: r.line, vals: idx.map(i => r.vals[i]) })) };
+}
+
+/* ui.js */
+function exercise(id) {
+  const def = EX[id], done = !!Store.data.done[id];
+  const head = k => `<header class="ex-h"><span class="ex-kind">${k}</span><span class="ex-badge" ${done ? '' : 'hidden'}>✓ Réussi</span></header>`;
+  if (def.type === 'qcm') {
+    return `<section class="ex ex-qcm${done ? ' is-done' : ''}" data-ex="${id}">${head('Question')}
+  <p class="ex-q">${esc(def.q)}</p>
+  <div class="choices" role="group" aria-label="Réponses">${qOrder(id, def.choices.length, def.answer).map(i => `<button type="button" class="choice" data-act="qcm" data-i="${i}"><span class="mark" aria-hidden="true"></span><span class="ct">${esc(def.choices[i])}</span></button>`).join('')}</div>
+  <p class="ex-fb" role="status"></p></section>`;
+  }
+  if (def.type === 'code') {
+    const saved = Store.data.notes[id];
+    return `<section class="ex ex-code${done ? ' is-done' : ''}" data-ex="${id}">${head('À toi de coder · tests automatiques')}
+  <h4 class="ex-title">${esc(def.title)}</h4><p class="ex-q">${esc(def.prompt)}</p>
+  ${def.env ? `<details class="tables-d"><summary>Base de code fournie (déjà écrite, à réutiliser)</summary>${cb(def.env)}</details>` : ''}
+  <label class="sr-only" for="ta-${id}">Ton code ExAlgo</label>
+  <textarea class="ds-ta" id="ta-${id}" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(saved != null ? saved : def.starter)}</textarea>
+  <div class="ex-actions"><button type="button" class="btn" data-act="code-check">Lancer les tests</button><button type="button" class="btn ghost" data-act="hint">Indice</button><button type="button" class="btn ghost" data-act="sol">Solution</button></div>
+  <p class="hint" hidden>${esc(def.hint)}</p>
+  <div class="sol" hidden><p>Une solution possible :</p>${cb(def.solution)}</div>
+  <div class="tests-res" aria-live="polite"></div><p class="ex-fb" role="status"></p></section>`;
+  }
+  if (def.type === 'trace') {
+    return `<section class="ex ex-trace${done ? ' is-done' : ''}" data-ex="${id}">${head('Trace d’exécution')}
+  <h4 class="ex-title">${esc(def.title)}</h4><p class="ex-q">${esc(def.prompt)}</p>
+  ${cb(def.program)}
+  <div class="ex-actions"><button type="button" class="btn" data-act="trace-open">Remplir la trace</button><button type="button" class="btn ghost" data-act="trace-show">Voir la trace corrigée</button></div>
+  <div class="trace-zone"></div><p class="ex-fb" role="status"></p></section>`;
+  }
+  return '';
+}
+function markDone(id) {
+  if (!Store.data.done[id]) { Store.data.done[id] = 1; Store.save(); }
+  const sec = $(`[data-ex="${id}"]`);
+  if (sec) { sec.classList.add('is-done'); const b = $('.ex-badge', sec); if (b) b.hidden = false; }
+  window.updateProgress();
+}
+function setFb(sec, text, cls) { const fb = $('.ex-fb', sec); if (fb) { fb.textContent = text; fb.className = 'ex-fb ' + (cls || ''); } }
+function traceTable(exp, editable) {
+  return `<div class="tbl-wrap"><table class="tbl trace-tbl"><thead><tr><th scope="col">Ligne</th>${exp.vars.map(v => `<th scope="col"><code>${esc(v)}</code></th>`).join('')}</tr></thead><tbody>${exp.rows.map((r, ri) => `<tr><td>${r.line}</td>${r.vals.map((v, ci) => editable ? `<td><input class="trace-in" data-r="${ri}" data-c="${ci}" aria-label="Ligne ${r.line}, ${esc(exp.vars[ci])}" autocomplete="off"></td>` : `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function mountWidgets(root) {
+  $$('.ex .ds-ta', root).forEach(ta => {
+    ta.addEventListener('input', () => { Store.data.notes[ta.closest('.ex').dataset.ex] = ta.value; Store.save(); });
+    ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); const b = $('[data-act="code-check"]', ta.closest('.ex')); if (b) b.click(); } });
+  });
+}
+function progress() {
+  const done = EX_IDS.filter(id => Store.data.done[id]).length;
+  return { done, total: EX_IDS.length, lessons: LESSONS.filter(l => Store.data.lessons[l.id]).length, nl: LESSONS.length };
+}
+function dsScore() { return DS.reduce((s, d) => s + (Store.data.done[d.id] ? d.pts : 0), 0); }
+function homeSummary() {
+  const p = progress(), nx = LESSONS.find(l => !Store.data.lessons[l.id]);
+  return `<p class="sum-line"><strong>${p.lessons}</strong> leçon${p.lessons > 1 ? 's' : ''} sur ${p.nl} terminée${p.lessons > 1 ? 's' : ''} · <strong>${p.done}</strong> exercice${p.done > 1 ? 's' : ''} réussi${p.done > 1 ? 's' : ''} sur ${p.total}</p>` +
+    (nx ? `<a class="btn" href="#${nx.id}">${p.done || p.lessons ? 'Continuer' : 'Commencer'} : ${esc(nx.title)}</a>` : '<p class="sum-line">Tout est fait. Le DS blanc et l’atelier sont là pour t’entraîner librement.</p>');
+}
+if (typeof window !== 'undefined') window.updateProgress = function () {
+  if (typeof document === 'undefined') return;
+  const p = progress(), pct = Math.round(100 * p.done / p.total);
+  const bar = $('#prog-bar'), txt = $('#prog-txt');
+  if (bar) { bar.style.width = pct + '%'; bar.parentElement.setAttribute('aria-valuenow', String(pct)); }
+  if (txt) txt.textContent = `${p.done}/${p.total} exercices`;
+  $$('.nav a').forEach(a => a.classList.toggle('is-done', !!Store.data.lessons[a.dataset.id]));
+  $$('.skill[data-l]').forEach(s => s.classList.toggle('is-done', !!Store.data.lessons[s.dataset.l]));
+  const sum = $('#home-sum'); if (sum) sum.innerHTML = homeSummary();
+  const ds = $('#ds-score'); if (ds) ds.textContent = dsScore().toLocaleString('fr-FR') + ' / 20';
+};
+const navHTML = () => NAV.map(g => `<div class="nav-g"><div class="nav-h">${g.group}</div>${g.items.map(i => `<a href="#${i.id}" data-id="${i.id}"><span class="nav-n">${i.n}</span><span class="nav-t">${esc(i.label)}</span></a>`).join('')}</div>`).join('');
+
+function pageAccueil() {
+  return `<div class="home">
+  <section class="hero"><p class="kicker">R1.01 · Algorithmique</p>
+  <h1>Lire un projet, le compléter, faire passer les tests.</h1>
+  <p class="lead">Le format DS machine entraîné pour de vrai : une base de code à lire, des fonctions à écrire ou corriger, des tests automatiques qui passent au vert ou restent rouges avec l'attendu et l'obtenu. Plus l'état statique, les agrégations temporelles, les histogrammes 2D, String, la complexité en notation O, des traces en nombre, et un DS blanc complet avec barème.</p>
+  <div id="home-sum" class="home-sum">${homeSummary()}</div></section>
+  <h2>Ce que tu sauras faire</h2><p>Chaque compétence se coche quand tu termines la leçon.</p>
+  <ul class="skills">${LESSONS.map((l, i) => `<li class="skill${Store.data.lessons[l.id] ? ' is-done' : ''}" data-l="${l.id}"><a href="#${l.id}"><span class="sk-n">${i + 1}</span><span class="sk-t">${esc(l.skill)}</span><span class="sk-l">${esc(l.title)}</span></a></li>`).join('')}</ul>
+  <p><a class="btn ghost" href="#ds">Faire le DS blanc</a> <a class="btn ghost" href="#atelier">Ouvrir l'atelier ExAlgo</a> <a class="btn ghost" href="#memo">Voir le mémo</a></p>
+  ${SOURCES}</div>`;
+}
+function pageLesson(l, idx) {
+  const done = !!Store.data.lessons[l.id], prev = ORDER[idx - 1], next = ORDER[idx + 1];
+  const t = id => LESSONS.find(x => x.id === id).title;
+  return `<article class="page"><p class="kicker">Leçon ${idx + 1} sur ${LESSONS.length}</p><h1>${esc(l.title)}</h1><p class="lead">${esc(l.lead)}</p>
+  <div class="body">${l.body()}</div>
+  <section class="practice"><h2>S'entraîner</h2>${l.ex.map(exercise).join('')}</section>
+  <div class="finish"><button type="button" class="btn${done ? ' ghost' : ''}" data-app="finish" data-l="${l.id}" aria-pressed="${done}">${done ? '✓ Leçon terminée' : 'Marquer la leçon comme terminée'}</button></div>
+  <nav class="pager" aria-label="Navigation">${prev ? `<a href="#${prev}"><span>Précédent</span>${esc(t(prev))}</a>` : '<span></span>'}${next ? `<a class="next" href="#${next}"><span>Suivant</span>${esc(t(next))}</a>` : '<a class="next" href="#ds"><span>Pour finir</span>DS blanc avec barème</a>'}</nav></article>`;
+}
+let chrono = { timer: null, restant: 90 * 60 };
+function fmtChrono(s) { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60; return (h ? h + ' h ' : '') + String(m).padStart(2, '0') + ' min ' + String(ss).padStart(2, '0') + ' s'; }
+function pageDS() {
+  return `<article class="page"><p class="kicker">Épreuve blanche · format générique</p><h1>DS blanc : projet à compléter</h1>
+  <p class="lead">Conditions d'épreuve : 1 h 30, sans aide extérieure, tests automatiques comme seul retour, comme en salle machine. Le barème est explicite, chaque exercice réussi rapporte ses points. Stratégie : commencer par ce qui rapporte vite, relancer les tests souvent, garder 10 minutes pour relire les cas limites.</p>
+  <div class="chrono"><span class="chrono-l">Temps restant</span><span class="chrono-t" id="chrono-t">${fmtChrono(chrono.restant)}</span>
+  <button type="button" class="btn mini" data-app="chrono-start">Démarrer</button><button type="button" class="btn mini ghost" data-app="chrono-pause">Pause</button><button type="button" class="btn mini ghost" data-app="chrono-reset">Réinitialiser</button>
+  <span class="chrono-l">Score : <strong id="ds-score">${dsScore().toLocaleString('fr-FR')} / 20</strong></span></div>
+  <h2>Barème</h2>
+  ${tbl(['Exercice', 'Points', 'Ce qui est évalué'], DS.map(d => [esc(d.titre), d.pts.toLocaleString('fr-FR'), Store.data.done[d.id] ? '✓ réussi' : 'à faire']))}
+  <p class="note-line">Total : 20 points. Un exercice de code ne rapporte ses points que si tous ses tests passent, comme en épreuve : d'où l'intérêt de traiter les cas limites (vide, absent, seuil exact) avant de passer au suivant.</p>
+  <section class="practice"><h2>Le sujet</h2>${DS.map(d => exercise(d.id)).join('')}</section>
+  ${SOURCES}</article>`;
+}
+const ATELIER_EXEMPLE = "Var temperatures : tableau de 5 réels\nVar i, nb : entier\ntemperatures ← [3.0, -1.0, 5.0, -4.0, 2.0]\nnb ← 0\nPour i de 0 à temperatures.taille - 1 Faire\n    Si temperatures[i] < 0 Alors\n        nb++\necrireLigne(nb)";
+function pageAtelier() {
+  return `<article class="page wide"><p class="kicker">Outil</p><h1>Atelier ExAlgo</h1>
+  <p class="lead">Écris un programme ExAlgo complet, exécute-le (Ctrl + Entrée), ou affiche sa trace ligne par ligne. C'est le même interpréteur que les cycles.</p>
+  <label class="sr-only" for="at-ta">Programme ExAlgo</label>
+  <textarea id="at-ta" class="ds-ta big" rows="11" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(Store.data.atelier || ATELIER_EXEMPLE)}</textarea>
+  <div class="ex-actions"><button type="button" class="btn" data-app="at-run">▶ Exécuter</button><button type="button" class="btn ghost" data-app="at-trace">Trace pas à pas</button><button type="button" class="btn ghost" data-app="at-reset">Exemple d'origine</button></div>
+  <div id="at-res" aria-live="polite"></div></article>`;
+}
+function mountAtelier() {
+  const ta = $('#at-ta');
+  ta.addEventListener('input', () => { Store.data.atelier = ta.value; Store.save(); });
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runAtelier(false); } });
+}
+async function runAtelier(avecTrace) {
+  const src = $('#at-ta').value, box = $('#at-res');
+  try {
+    const prog = Exalgo.compile(src), io = Exalgo.queueIO([]);
+    const r = await Exalgo.run(prog, io, { trace: avecTrace });
+    let html = '<h2>Sortie</h2>' + cb(io.out || '(rien affiché)', 'Sortie');
+    if (avecTrace && r.trace) html += '<h2>Trace</h2>' + traceTable({ vars: r.trace.vars, rows: r.trace.rows }, false);
+    box.innerHTML = html;
+  } catch (e) {
+    box.innerHTML = `<p class="ex-fb ko" role="alert"><strong>Erreur${e.line ? ' ligne ' + e.line : ''}.</strong> ${esc(e.message)}</p>`;
+  }
+}
+function pageMemo() {
+  return `<article class="page"><p class="kicker">Aide-mémoire</p><h1>Mémo DS machine</h1><p class="lead">Lecture de code, état, agrégations, échelles, String, complexité : sur une page.</p>
+  <h2>Devant un projet fourni</h2>
+  ${tbl(['Geste', 'Réflexe'], [
+    ['Lire', 'Les tests d’abord : fonction, entrées, attendu. Puis cartographier les fonctions et l’état.'],
+    ['Corriger', 'Un test rouge à la fois, hypothèse depuis l’écart attendu/obtenu, changement minimal, relancer.'],
+    ['Étendre', 'Réutiliser constantes et fonctions existantes plutôt que recopier leur logique.'],
+    ['Vérifier', 'Tests verts avant et après : non-régression. Cas limites : vide, absent (-1), seuil exact.']
+  ])}
+  <h2>État et Java</h2>
+  ${tbl(['Notion', 'À retenir'], [
+    [c('static'), 'Un seul exemplaire partagé par la classe : l’état du programme.'],
+    [c('final'), 'Valeur fixée une fois : constantes et seuils.'],
+    ['Getter / setter', 'Points de contrôle de l’état : refuser les valeurs incohérentes.'],
+    ['Cohérence', 'min ≤ moyenne ≤ max, compteur ≤ taille, une case vraie par colonne d’histogramme.'],
+    [c('equals'), 'Comparer le contenu des chaînes ; == compare les références.'],
+    [c('substring(a, b)'), 'De a inclus à b exclu. Normaliser : trim().toLowerCase() avant de comparer.']
+  ])}
+  <h2>Agrégations et échelles</h2>
+  ${tbl(['Calcul', 'Formule'], [
+    ['Paquet p de taille k', 'Indices p × k à p × k + k − 1'],
+    ['Minutes → heures', '1 440 minutes, 24 paquets de 60'],
+    ['Fenêtres glissantes', 'n − k + 1 fenêtres ; suivante = somme − sortante + entrante'],
+    ['Valeur → ligne', 'Partie entière de (maxi − valeur) / (maxi − mini) × nbLignes, bornée']
+  ])}
+  <h2>Complexité</h2>
+  ${tbl(['Notation', 'Reconnaître', 'n doublé'], [
+    [c('O(1)'), 'Accès direct', 'Inchangé'],
+    [c('O(log n)'), 'Intervalle divisé par 2', '+1 étape'],
+    [c('O(n)'), 'Un parcours', '×2'],
+    [c('O(n log n)'), 'Tri fusion, n dichotomies', 'Un peu plus que ×2'],
+    [c('O(n²)'), 'Double boucle imbriquée', '×4']
+  ])}
+  ${SOURCES}</article>`;
+}
+
+function route() {
+  let id = (location.hash || '').replace('#', '');
+  if (!['accueil', 'ds', 'atelier', 'memo'].concat(ORDER).includes(id)) id = 'accueil';
+  const li = LESSONS.findIndex(l => l.id === id);
+  let html;
+  if (id === 'accueil') html = pageAccueil();
+  else if (li >= 0) html = pageLesson(LESSONS[li], li);
+  else if (id === 'ds') html = pageDS();
+  else if (id === 'atelier') html = pageAtelier();
+  else html = pageMemo();
+  const m = $('#main'); m.innerHTML = html;
+  $$('.nav a').forEach(a => a.setAttribute('aria-current', a.dataset.id === id ? 'page' : 'false'));
+  document.title = id === 'accueil' ? 'DS machine, agrégations et lecture de code · Algorithmique R1.01' : ((li >= 0 ? LESSONS[li].title : id === 'ds' ? 'DS blanc' : id === 'atelier' ? 'Atelier ExAlgo' : 'Mémo') + ' · DS machine R1.01');
+  mountWidgets(m);
+  if (id === 'atelier') mountAtelier();
+  window.updateProgress(); closeDrawer(); window.scrollTo(0, 0); m.focus({ preventScroll: true });
+}
+function closeDrawer() { document.body.classList.remove('drawer-open'); const b = $('#menu-btn'); if (b) b.setAttribute('aria-expanded', 'false'); }
+
+async function act(b) {
+  const k = b.dataset.act, sec = b.closest('.ex'), id = sec && sec.dataset.ex, def = id && EX[id];
+  if (k === 'qcm') {
+    if (sec.classList.contains('is-done') && $('.choice.ok', sec)) return;
+    if (+b.dataset.i === def.answer) { b.classList.add('ok'); $$('.choice', sec).forEach(x => { x.disabled = true; }); setFb(sec, 'Exact. ' + def.why, 'ok'); markDone(id); }
+    else { b.classList.add('ko'); b.disabled = true; setFb(sec, "Ce n'est pas celle-là. Relis le cours et essaie une autre réponse.", 'ko'); }
+  } else if (k === 'hint') $('.hint', sec).hidden = false;
+  else if (k === 'sol') $('.sol', sec).hidden = false;
+  else if (k === 'code-check') {
+    const src = $('.ds-ta', sec).value, zone = $('.tests-res', sec);
+    if (!src.trim()) { setFb(sec, 'Écris ton code dans la zone ci-dessus.', 'ko'); return; }
+    const r = await runCodeTests(def, src);
+    if (r.fatal) { zone.innerHTML = ''; setFb(sec, 'Ton code ne compile pas : ' + (r.fatal.line ? 'ligne ' + r.fatal.line + ' : ' : '') + r.fatal.message, 'ko'); return; }
+    zone.innerHTML = '<ul class="vf-list">' + r.results.map(t => `<li class="vf ${t.ok ? 'ok' : 'ko'}"><span class="vf-mark" aria-hidden="true">${t.ok ? '✓' : '✗'}</span><span>${esc(t.label)}</span>${t.detail ? `<span class="vf-res">${esc(t.detail)}</span>` : ''}</li>`).join('') + '</ul>';
+    const nbOk = r.results.filter(t => t.ok).length;
+    setFb(sec, r.ok ? 'Tous les tests passent au vert. Réussi.' : nbOk + ' test(s) sur ' + r.results.length + ' au vert. Lis le premier rouge : attendu contre obtenu désigne le défaut.', r.ok ? 'ok' : 'ko');
+    if (r.ok) markDone(id);
+  } else if (k === 'trace-open') {
+    const exp = await expectedTrace(def);
+    $('.trace-zone', sec).innerHTML = traceTable(exp, true) + '<div class="ex-actions"><button type="button" class="btn" data-act="trace-check">Vérifier la trace</button></div>';
+  } else if (k === 'trace-show') {
+    const exp = await expectedTrace(def);
+    $('.trace-zone', sec).innerHTML = traceTable(exp, false);
+  } else if (k === 'trace-check') {
+    const exp = await expectedTrace(def);
+    let ok = true;
+    $$('.trace-in', sec).forEach(inp => {
+      const good = normCell(inp.value) === normCell(exp.rows[+inp.dataset.r].vals[+inp.dataset.c]);
+      inp.classList.toggle('ok', good); inp.classList.toggle('ko', !good);
+      if (!good) ok = false;
+    });
+    setFb(sec, ok ? 'Trace exacte, ligne par ligne. Réussi.' : 'Certaines cases sont fausses : la première ligne rouge est l’endroit où ton exécution mentale diverge.', ok ? 'ok' : 'ko');
+    if (ok) markDone(id);
+  }
+}
+function init() {
+  Store.load();
+  document.getElementById('app').innerHTML = `
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="top">
+  <button type="button" id="menu-btn" class="icon-btn" aria-label="Menu" aria-expanded="false" aria-controls="side">☰</button>
+  <a class="back" href="index.html" title="Retour à la matière" aria-label="Retour à la matière">⌂</a><a class="brand" href="#accueil"><span class="brand-mark">Ex</span>R1.01 · DS machine</a>
+  <div class="meter" role="progressbar" aria-label="Progression" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="prog-bar"></i></div>
+  <span id="prog-txt" class="prog-txt"></span>
+  <div class="tools"><button type="button" id="theme-btn" class="icon-btn" aria-label="Changer le thème" title="Thème clair / sombre">◐</button></div>
+</header>
+<div class="shell"><nav id="side" class="side nav" aria-label="Sommaire">${navHTML()}</nav><div class="scrim" data-app="scrim"></div><main id="main" tabindex="-1"></main></div>`;
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-act]'); if (a) act(a);
+    const b = e.target.closest('[data-app]'); if (!b) return;
+    const k = b.dataset.app;
+    if (k === 'finish') {
+      const id = b.dataset.l; Store.data.lessons[id] = !Store.data.lessons[id]; Store.save();
+      const on = !!Store.data.lessons[id];
+      b.textContent = on ? '✓ Leçon terminée' : 'Marquer la leçon comme terminée'; b.classList.toggle('ghost', on); b.setAttribute('aria-pressed', String(on)); window.updateProgress();
+    } else if (k === 'scrim') closeDrawer();
+    else if (k === 'at-run') runAtelier(false);
+    else if (k === 'at-trace') runAtelier(true);
+    else if (k === 'at-reset') { const ta = $('#at-ta'); ta.value = ATELIER_EXEMPLE; ta.dispatchEvent(new Event('input')); }
+    else if (k === 'chrono-start') {
+      if (chrono.timer) return;
+      chrono.timer = setInterval(() => { chrono.restant = Math.max(0, chrono.restant - 1); const el = $('#chrono-t'); if (el) { el.textContent = fmtChrono(chrono.restant); el.parentElement.classList.toggle('over', chrono.restant === 0); } if (!chrono.restant) { clearInterval(chrono.timer); chrono.timer = null; } }, 1000);
+    } else if (k === 'chrono-pause') { clearInterval(chrono.timer); chrono.timer = null; }
+    else if (k === 'chrono-reset') { clearInterval(chrono.timer); chrono.timer = null; chrono.restant = 90 * 60; const el = $('#chrono-t'); if (el) el.textContent = fmtChrono(chrono.restant); }
+  });
+  $('#menu-btn').addEventListener('click', () => { const o = document.body.classList.toggle('drawer-open'); $('#menu-btn').setAttribute('aria-expanded', String(o)); });
+  $('#theme-btn').addEventListener('click', () => { cycleTheme(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+  window.addEventListener('hashchange', route);
+  route();
+}
+if (typeof document !== 'undefined' && document.getElementById('app')) init();
+if (typeof module !== 'undefined') module.exports = { LESSONS, EX, EX_IDS, DS, runCodeTests, expectedTrace, normCell, qOrder, exercise, pageAccueil, pageDS, pageMemo };
+
+;(function(){if(typeof window==='undefined')return;var o=window.updateProgress;window.updateProgress=function(){if(o)o.apply(this,arguments);try{var d=Store.data.done||{},l=Store.data.lessons||{};localStorage.setItem('hub:algo/ds-machine',JSON.stringify({done:EX_IDS.filter(function(k){return d[k]}).length,total:EX_IDS.length,lessons:LESSONS.filter(function(x){return l[x.id]}).length,nl:LESSONS.length}))}catch(e){}};window.updateProgress()})();
+</script>
+</body>
+</html>
