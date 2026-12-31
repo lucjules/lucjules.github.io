@@ -36,9 +36,9 @@
       '<div class="chips cartes-filtres">' + filtres + '<button type="button" class="chip" data-melanger>Mélanger</button></div>' +
       (c
         ? '<p class="cartes-compteur">Carte ' + (i + 1) + ' / ' + liste.length + (etat[c.f] === 'known' ? ' · sue' : etat[c.f] === 'again' ? ' · à revoir' : '') + '</p>' +
-          '<button type="button" class="fcard-hub' + (retournee ? ' flip' : '') + '" data-retourner aria-label="' + esc(retournee ? 'Réponse : ' + c.v + '. Toucher pour revoir la question.' : 'Question : ' + c.f + '. Toucher pour retourner la carte.') + '">' +
-          '<span class="face front"><span class="lab">Question</span><span class="big">' + esc(c.f) + '</span><span class="cartes-aide">Touche pour retourner</span></span>' +
-          '<span class="face back"><span class="lab">Réponse</span><span class="ans">' + esc(c.v) + '</span></span></button>' +
+          '<div class="cartes-wrap"><div role="button" tabindex="0" class="fcard-hub' + (retournee ? ' flip' : '') + '" data-retourner aria-pressed="' + retournee + '" aria-label="' + esc(retournee ? 'Réponse : ' + c.v + '. Toucher pour revoir la question.' : 'Question : ' + c.f + '. Toucher pour retourner la carte.') + '">' +
+          '<div class="face front"><span class="lab">Question</span><div class="big">' + esc(c.f) + '</div><span class="cartes-aide">Touche pour retourner</span></div>' +
+          '<div class="face back"><span class="lab">Réponse</span><div class="ans">' + esc(c.v) + '</div></div></div></div>' +
           '<div class="cartes-actions"><button type="button" class="btn sec" data-again>À revoir</button><button type="button" class="btn" data-known>Je savais</button></div>' +
           '<p class="cartes-aide">Clavier : espace pour retourner, flèches pour changer de carte.</p>'
         : '<div class="cartes-vide"><b>Aucune carte dans ce filtre.</b><p>Change de filtre. Si tu as tout su, bravo.</p></div>');
@@ -48,7 +48,20 @@
     var m = el.querySelector('[data-melanger]');
     if (m) m.addEventListener('click', function () { reconstruire(true); rendre(); });
     var f = el.querySelector('[data-retourner]');
-    if (f) f.addEventListener('click', function () { retournee = !retournee; rendre(); var nf = el.querySelector('[data-retourner]'); if (nf) nf.focus(); });
+    /* Retournement en place, comme les cartes maths : on bascule la classe
+       sans reconstruire le HTML, sinon la transition ne peut pas jouer. */
+    function retourner() {
+      retournee = !retournee;
+      f.classList.toggle('flip', retournee);
+      f.setAttribute('aria-pressed', retournee);
+      f.setAttribute('aria-label', retournee ? 'Réponse : ' + c.v + '. Toucher pour revoir la question.' : 'Question : ' + c.f + '. Toucher pour retourner la carte.');
+    }
+    if (f) {
+      f.addEventListener('click', retourner);
+      f.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); retourner(); }
+      });
+    }
     function avancer() { if (i < liste.length - 1) { i++; retournee = false; rendre(); } else { reconstruire(false); rendre(); } }
     var ka = el.querySelector('[data-again]'), kk = el.querySelector('[data-known]');
     if (ka) ka.addEventListener('click', function () { etat[c.f] = 'again'; sauver(); avancer(); });
