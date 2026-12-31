@@ -1,8 +1,8 @@
-/* Vérifie le noyau de calcul du cours Outils fondamentaux (outils-fondamentaux/outils-algebre.js) et les résultats
+/* Vérifie le noyau de calcul du cours Outils fondamentaux (maths/outils-fondamentaux/outils-algebre.js) et les résultats
    donnés dans les corrections des TD 1 à 8 :
      node outils/tester-algebre.js        (depuis la racine du site ; aucun navigateur nécessaire)
    Les calculs sont exacts (fractions d'entiers). Chaque ligne « ok » compare le calcul au résultat écrit dans le cours. */
-const A = require('../outils-fondamentaux/outils-algebre.js');
+const A = require('../maths/outils-fondamentaux/outils-algebre.js');
 let echecs = 0, n = 0;
 const verifier = (nom, obtenu, attendu) => { n++; if (obtenu !== attendu) { echecs++; console.log('  ✗ ' + nom + '\n      obtenu  : ' + obtenu + '\n      attendu : ' + attendu); } };
 const M = t => A.parseMat(t);

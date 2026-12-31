@@ -25,7 +25,8 @@ async function indexer(page) {
       const f = dir + '/' + ch.href;
       await page.goto(url(f));
       await page.waitForTimeout(150);
-      const base = { m: m.nom, c: ch.nom };
+      // Chapitre 2 des maths : garder « Outils fondamentaux » dans le libellé de recherche
+      const base = { m: m.nom, c: ch.href.indexOf('outils-fondamentaux/') === 0 ? 'Outils fondamentaux · ' + ch.nom : ch.nom };
       // Pages de maths (maths/app.js) : une entrée par chapitre, avec ses parties, son « à retenir » et ses énoncés d'exercices
       const estMaths = await page.evaluate(() => typeof COURS !== 'undefined' && typeof MATHS !== 'undefined');
       if (estMaths) {

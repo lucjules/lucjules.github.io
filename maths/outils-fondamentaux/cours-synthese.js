@@ -1,7 +1,7 @@
 /* Contenu du cours — synthèse et préparation au DS (TD 8 de R1.07). Écrit avec les outils de maths/lib.js.
    Cette partie porte l’identifiant « revision » : c’est celle que la page de révisions utilise pour mélanger tous les chapitres. */
 COURS.revision = {
-id: 'revision', nom: 'Synthèse et DS', page: 'revision.html', partie: 'Synthèse', titre: 'Synthèse et préparation au Devoir Surveillé',
+id: 'revision', nom: 'Synthèse et DS', page: 'revision.html', partie: 'Chapitre 2 · Synthèse', titre: 'Synthèse et préparation au Devoir Surveillé',
 hero: 'Tout le module, mélangé : méthodes-types, exercices de DS et interro blanche',
 lead: 'Une fiche « que faire quand… », des exercices de synthèse dans le style du DS (systèmes à paramètre, inversion, polynôme annulateur, puissances) et un sujet d’interrogation avec un chronomètre. Les QCM, cartes, exercices et calculateurs couvrent ici <b>tous</b> les chapitres.',
 outils: ['gauss', 'prod', 'puiss', 'inv', 'binom'],

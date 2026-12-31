@@ -1,6 +1,6 @@
 /* Contenu du cours — revision. Écrit avec les outils de lib.js (formules $…$, boîtes bDef/bThm/…, quick, demo, Q, C, X). */
 COURS.revision = {
-id: 'revision', nom: 'Révisions', page: 'revision.html', partie: 'Révisions et interro', titre: 'Révisions générales',
+id: 'revision', nom: 'Révisions', page: 'revision.html', partie: 'Chapitre 1 · Révisions', titre: 'Révisions générales',
 hero: 'Tout le programme, mélangé : méthodes, synthèse et interro blanche',
 lead: 'Une fiche « que faire quand… », les exercices de synthèse de logique et d’arithmétique, et le sujet d’interrogation avec un chronomètre. Les QCM, cartes, exercices et calculateurs couvrent ici tous les chapitres.',
 outils: ['tv', 'adder', 'div', 'fact', 'sieve', 'pgcd', 'dio', 'clock', 'cong', 'quad'],

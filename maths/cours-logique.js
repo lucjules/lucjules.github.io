@@ -1,6 +1,6 @@
 /* Contenu du cours — logique. Écrit avec les outils de lib.js (formules $…$, boîtes bDef/bThm/…, quick, demo, Q, C, X). */
 COURS.logique = {
-id: 'logique', nom: 'Logique', page: 'logique.html', partie: 'Partie I', titre: 'Logique mathématique',
+id: 'logique', nom: 'Logique', page: 'logique.html', partie: 'Sous-chapitre 1.1', titre: 'Logique mathématique',
 hero: 'Raisonner sans se tromper : de la proposition au circuit',
 lead: 'Quatre chapitres pour passer des tables de vérité aux additionneurs : propositions et quantificateurs, algèbre de Boole, implication et contraposée, circuits logiques.',
 outils: ['tv', 'adder'],

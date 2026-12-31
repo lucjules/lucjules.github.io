@@ -1,6 +1,6 @@
 /* Contenu du cours — inversion de matrices (TD 6 et 7 de R1.07). Écrit avec les outils de maths/lib.js. */
 COURS.inversion = {
-id: 'inversion', nom: 'Inversion de matrices', page: 'inversion.html', partie: 'Partie III', titre: 'Inverse d’une matrice, Gauss-Jordan et systèmes AX = B',
+id: 'inversion', nom: 'Inversion de matrices', page: 'inversion.html', partie: 'Sous-chapitre 2.3', titre: 'Inverse d’une matrice, Gauss-Jordan et systèmes AX = B',
 hero: 'Diviser… par une matrice : inverse, polynôme annulateur et Gauss-Jordan',
 lead: 'Quatre chapitres : la notion d’inverse et ses règles de calcul, les cas particuliers (diagonale, triangulaire, polynôme annulateur), l’algorithme de Gauss-Jordan pour inverser n’importe quelle matrice, puis la résolution d’un système $AX = B$ avec l’inverse.',
 outils: ['inv', 'gauss', 'prod'],

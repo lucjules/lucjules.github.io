@@ -15,7 +15,8 @@ if(astuce&&/iphone|ipad|ipod/i.test(navigator.userAgent)&&!navigator.standalone&
 function reprendre(){var el=document.getElementById('resume');if(!el)return;var r=null;
  try{r=JSON.parse(localStorage.getItem('cours-reprendre'))}catch(e){}
  // seulement un chemin de leçon du site (« algo/cycle1.html#l1 ») : le lien peut venir d'une sauvegarde importée
- var dir=el.dataset.dir||'';if(!r||typeof r.u!=='string'||!/^[\w-]+\/[\w-]+\.html(#[\w-]*)?$/.test(r.u)||r.u.indexOf(dir)!==0){el.hidden=true;return}
+ if(r&&typeof r.u==='string'&&r.u.indexOf('outils-fondamentaux/')===0)r.u='maths/'+r.u; // ancienne adresse du chapitre 2 des maths
+ var dir=el.dataset.dir||'';if(!r||typeof r.u!=='string'||!/^[\w-]+(\/[\w-]+)+\.html(#[\w-]*)?$/.test(r.u)||r.u.indexOf(dir)!==0){el.hidden=true;return}
  var carte=!dir&&document.querySelector('.grid a.card[href^="'+r.u.split('/')[0]+'/"] h2');
  el.href=(el.dataset.base||'')+r.u;
  el.querySelector('.resume-k').textContent='Reprendre'+(carte?' · '+carte.textContent:'');

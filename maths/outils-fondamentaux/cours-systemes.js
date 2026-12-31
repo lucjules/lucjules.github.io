@@ -1,6 +1,6 @@
 /* Contenu du cours — systèmes linéaires (TD 1 à 3 de R1.07). Écrit avec les outils de maths/lib.js (formules $…$, boîtes bDef/bThm/…, ls, quick, demo, Q, C, X). */
 COURS.systemes = {
-id: 'systemes', nom: 'Systèmes linéaires', page: 'systemes.html', partie: 'Partie I', titre: 'Systèmes linéaires et pivot de Gauss',
+id: 'systemes', nom: 'Systèmes linéaires', page: 'systemes.html', partie: 'Sous-chapitre 2.1', titre: 'Systèmes linéaires et pivot de Gauss',
 hero: 'Résoudre n’importe quel système : droites, plans, pivot de Gauss et paramètres',
 lead: 'Quatre chapitres pour passer de la résolution d’un petit système 2 × 2 à une méthode qui marche toujours : le pivot de Gauss, puis la discussion d’un système selon un paramètre. Chaque notion est reliée à sa géométrie : droites, plans, intersections.',
 outils: ['gauss', 'prod'],

@@ -1,4 +1,4 @@
-/* Vérifie le cours de maths (maths/*.html) et celui d'Outils fondamentaux (outils-fondamentaux/*.html), lancé par la GitHub Action :
+/* Vérifie le cours de maths (maths/*.html) et le chapitre 2, Outils fondamentaux (maths/outils-fondamentaux/*.html), lancé par la GitHub Action :
      node outils/tester-maths.js        (depuis la racine du site ; Playwright et Chromium nécessaires)
    Pour chaque page (maths : logique, arithmétique, récurrence, second degré, révisions ; outils fondamentaux : systèmes, matrices, inversion, synthèse), dans un navigateur :
    - aucune erreur JavaScript ;
@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
 const path = require('path');
 const RACINE = path.resolve(__dirname, '..');
 const PAGES = ['maths/logique', 'maths/arithmetique', 'maths/recurrence', 'maths/second-degre', 'maths/revision',
-  'outils-fondamentaux/systemes', 'outils-fondamentaux/matrices', 'outils-fondamentaux/inversion', 'outils-fondamentaux/revision'];
+  'maths/outils-fondamentaux/systemes', 'maths/outils-fondamentaux/matrices', 'maths/outils-fondamentaux/inversion', 'maths/outils-fondamentaux/revision'];
 
 (async () => {
   const navigateur = await chromium.launch();

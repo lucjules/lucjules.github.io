@@ -6,13 +6,13 @@
 'use strict';
 
 /* ---------- réglages de la matière ----------
-   Par défaut : le cours de maths discrètes. Une autre matière construite sur le même moteur (voir outils-fondamentaux/)
+   Par défaut : le cours de maths discrètes. Le chapitre 2, Outils fondamentaux (voir maths/outils-fondamentaux/matiere.js), construit sur le même moteur,
    définit avant ce fichier  var MATIERE = { dir, key, parts, pages, … }  pour remplacer ces valeurs. */
 const CFG = Object.assign({
-  dir: 'maths', key: 'mdb1-v2', mark: '∀∃', court: 'Maths', hubNom: 'Mathématiques', eyebrow: 'Mathématiques discrètes',
+  dir: 'maths', key: 'mdb1-v2', mark: '∀∃', court: 'Maths · ch. 1', hubNom: 'Mathématiques', hub: 'index.html#chapitre-1', eyebrow: 'Mathématiques · Chapitre 1 · Maths discrètes · R1.06',
   parts: ['logique', 'arith', 'recurrence', 'second', 'revision'],
   pages: [['logique.html', 'Logique'], ['arithmetique.html', 'Arithmétique dans ℤ'], ['recurrence.html', 'Récurrence et suites'], ['second-degre.html', 'Second degré'], ['revision.html', 'Révisions et interro']],
-  pagesTitre: 'Les cours de maths',
+  pagesTitre: 'Chapitre 1 · Maths discrètes',
   plan: [
     ['Jour 1', 'Logique : propositions, connecteurs, tables de vérité', 'Chapitres 1 et 2', 'QCM Logique'],
     ['Jour 2', 'Logique : implication, circuits', 'Chapitres 3 et 4', 'Cartes Logique'],
@@ -92,7 +92,7 @@ function squelette() {
   const cur = location.pathname.split('/').pop();
   $('#app').innerHTML =
     '<div class="readbar" id="readbar"></div><div class="app"><aside class="side">' +
-    '<div class="toprow"><a class="homebtn" href="index.html" aria-label="Retour au hub ' + esc(CFG.hubNom) + '" title="Retour au hub ' + esc(CFG.hubNom) + '">⌂</a>' +
+    '<div class="toprow"><a class="homebtn" href="' + (CFG.hub || 'index.html') + '" aria-label="Retour au hub ' + esc(CFG.hubNom) + '" title="Retour au hub ' + esc(CFG.hubNom) + '">⌂</a>' +
     '<a class="brand" href="#accueil" data-view="accueil"><span class="brand-mark">' + CFG.mark + '</span><span><b>' + CFG.court + ' · ' + esc(PAGE.nom) + '</b><small>BUT1 Informatique · IUT de Bordeaux</small></span></a>' +
     '<button class="icon-btn mob-theme" id="themeBtn" type="button" aria-label="Changer de thème" title="Thème">◐</button></div>' +
     '<nav class="nav" id="nav" aria-label="Sections">' + nav.join('') + '</nav>' +
