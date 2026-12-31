@@ -97,7 +97,7 @@ const Sh = (() => {
   const HELLO_CPP = '#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << "Hello depuis C++ !" << endl;\n    return 0;\n}\n';
   const ROOST = ['xdupont', 'amartin', 'bxavier', 'cwang', 'dzola', 'ejules', 'flopez', 'wbernard', 'zkim', 'mdurand', 'tvaxelaire', 'hmaxence', 'cdubois', 'nwu'];
   const BIN = ['awk', 'bash', 'cat', 'chmod', 'chown', 'cp', 'cut', 'date', 'du', 'echo', 'egrep', 'grep', 'gzip', 'head', 'id', 'kill', 'less', 'ln', 'ls', 'mkdir', 'more', 'mv', 'od', 'ps', 'pwd', 'rm', 'rmdir', 'sed', 'sleep', 'sort', 'tail', 'tar', 'touch', 'tr', 'uname', 'wc', 'zcat'];
-  const USRBIN = ['2to3', '7z', 'apropos', 'bzip2', 'cal', 'code', 'diff', 'evince', 'file', 'g++', 'gcc', 'gedit', 'getfacl', 'iconv', 'java', 'javac', 'join', 'make', 'man', 'nano', 'openssl', 'python3', 'rsync', 'scp', 'setfacl', 'sftp', 'ssh', 'ssh-keygen', 'tree', 'uniq', 'vim', 'xdg-open', 'zip'];
+  const USRBIN = ['2to3', '7z', 'apropos', 'bzip2', 'cal', 'code', 'diff', 'evince', 'file', 'g++', 'gcc', 'gedit', 'getfacl', 'iconv', 'java', 'javac', 'join', 'make', 'man', 'nano', 'openssl', 'python3', 'rsync', 'scp', 'setfacl', 'sftp', 'ssh', 'ssh-keygen', 'ssh-copy-id', 'git', 'tmux', 'tree', 'uniq', 'vim', 'xdg-open', 'zip'];
 
   function buildFS(spec) {
     const root = mkDir(0o755, 'root', 'root');
@@ -173,6 +173,22 @@ const Sh = (() => {
     [H + 'lecture-seule.txt']: ['f', 0o444, 'Ne pas modifier\n']
   }));
   SEEDS.empty = () => buildFS(systemSpec());
+  /* Machine distante simulée « serveur » : un second système de fichiers, joignable par ssh/scp/sftp/rsync */
+  const REMOTE_HOST = 'serveur';
+  function remoteSpec() {
+    const s = systemSpec();
+    s['etc/hostname'] = ['f', 0o644, REMOTE_HOST + '\n', 'root'];
+    s[H + '.ssh'] = ['d', 0o700];
+    s[H + 'Documents'] = ['d', 0o755];
+    s[H + 'Documents/rapport-distant.txt'] = ['f', 0o644, 'Rapport stocké sur le serveur\n'];
+    s[H + 'TP'] = ['d', 0o755];
+    s[H + 'TP/tp3.java'] = ['f', 0o644, 'public class tp3 {\n    public static void main(String[] args) { System.out.println("TP3 distant"); }\n}\n'];
+    s[H + 'COURS'] = ['d', 0o755];
+    s[H + 'COURS/R1.04'] = ['d', 0o755];
+    s[H + 'COURS/R1.04/notes.txt'] = ['f', 0o644, 'Notes du cours R1.04, côté serveur\n'];
+    s[H + 'ARCHIVES'] = ['d', 0o755];
+    return s;
+  }
 
   /* ---------- Droits ---------- */
   const modeStr = (t, m, acl) => {
@@ -393,6 +409,15 @@ const Sh = (() => {
     'ssh-keygen': ['ssh-keygen - créer une paire de clés', 'ssh-keygen -t rsa', 'Crée une clé privée (~/.ssh/id_rsa, à garder secrète) et une clé publique (~/.ssh/id_rsa.pub, à diffuser).', []],
     scp: ['scp - copier des fichiers par ssh', 'scp [-r] SOURCE... DESTINATION', 'Comme cp, mais SOURCE ou DESTINATION peut être sur une autre machine : compte@machine:chemin.', [['-r', 'copier les répertoires récursivement']]],
     rsync: ['rsync - synchroniser des répertoires', 'rsync [-avz] [--delete] SOURCE DESTINATION', 'Copie seulement ce qui a changé. Avec / à la fin de SOURCE, c\'est le CONTENU du répertoire qui est copié.', [['-a', 'mode archive : récursif, conserve dates et droits'], ['-v', 'afficher les fichiers transférés'], ['-z', 'compresser pendant le transfert'], ['--delete', 'supprimer dans DESTINATION ce qui n\'est plus dans SOURCE']]],
+    sftp: ['sftp - transférer des fichiers par ssh, en interactif', 'sftp [COMPTE@]MACHINE', 'Ouvre une session de transfert chiffrée. Commandes : ls, cd, get FICHIER, put FICHIER, bye.', []],
+    'ssh-copy-id': ['ssh-copy-id - installer sa clé publique sur un serveur', 'ssh-copy-id [COMPTE@]MACHINE', 'Ajoute ta clé publique (~/.ssh/id_rsa.pub) dans ~/.ssh/authorized_keys de MACHINE : ensuite, connexion sans mot de passe.', [['-i FICHIER', 'clé publique à installer']]],
+    openssl: ['openssl - chiffrement et clés', 'openssl enc -aes-256-cbc -salt -in F -out G -pass pass:MOT\nopenssl genrsa -out privee.pem 2048\nopenssl rsa -in privee.pem -pubout -out publique.pem\nopenssl pkeyutl -encrypt -pubin -inkey publique.pem -in F -out G', 'Chiffrement symétrique (enc), génération de clé RSA, extraction de la clé publique, chiffrement asymétrique (pkeyutl, anciennement rsautl).', [['-d', 'déchiffrer'], ['-pass pass:MOT', 'mot de passe (sinon demandé)']]],
+    tmux: ['tmux - garder une session vivante sur le serveur', 'tmux new -s NOM\ntmux ls\ntmux attach -t NOM', 'Multiplexeur de terminaux : la session continue même si la connexion coupe. Ctrl+b puis d pour se détacher.', [['new -s NOM', 'nouvelle session nommée'], ['ls', 'lister les sessions'], ['attach -t NOM', 'se rattacher']]],
+    git: ['git - suivi de versions', 'git init | clone URL | status | add F... | commit -m MSG | log | branch [NOM] | checkout NOM | merge NOM | push | pull', 'Enregistre des versions (commits) du projet, permet les branches et le travail à plusieurs via un dépôt distant.', [['add', 'préparer des fichiers pour le prochain commit'], ['commit -m', 'enregistrer une version'], ['checkout -b', 'créer une branche et y aller']]],
+    useradd: ['useradd - créer un compte utilisateur (root)', 'sudo useradd -m [-G groupe,...] NOM', 'Crée le compte NOM ; -m crée aussi son répertoire personnel.', [['-m', 'créer le répertoire personnel'], ['-G LISTE', 'groupes supplémentaires']]],
+    groupadd: ['groupadd - créer un groupe (root)', 'sudo groupadd NOM', 'Crée le groupe NOM.', []],
+    usermod: ['usermod - modifier un compte (root)', 'sudo usermod -aG GROUPE NOM', 'Ajoute NOM au groupe GROUPE. Sans -a, -G remplace tous les groupes supplémentaires.', [['-aG', 'ajouter à un groupe (append)']]],
+    apt: ['apt - gérer les paquets (Debian/Ubuntu)', 'sudo apt update\nsudo apt install PAQUET\napt search MOT', 'Installe, met à jour et retire des logiciels depuis les dépôts. apt update d\'abord, pour rafraîchir la liste.', []],
     nano: ['nano - éditeur de texte simple dans le terminal', 'nano FICHIER', 'Les raccourcis sont affichés en bas : ^O enregistrer, ^X quitter (^ = Ctrl).', []],
     vim: ['vim - éditeur de texte puissant dans le terminal', 'vim FICHIER', 'i pour écrire, Échap pour revenir en mode commande, :wq pour enregistrer et quitter, :q! pour quitter sans enregistrer.', []],
     code: ['code - Visual Studio Code', 'code [FICHIER | RÉPERTOIRE]', 'Ouvre l\'éditeur VS Code. code . ouvre le répertoire courant.', []],
@@ -402,7 +427,7 @@ const Sh = (() => {
   const KNOWN = ['pwd', 'cd', 'ls', 'tree', 'mkdir', 'rmdir', 'touch', 'cp', 'mv', 'rm', 'cat', 'less', 'more', 'head', 'tail', 'wc', 'file', 'du', 'echo', 'clear', 'date', 'cal', 'history', 'man', 'apropos', 'whatis', 'help', 'type',
     'whoami', 'id', 'groups', 'hostname', 'uname', 'su', 'sudo', 'passwd', 'chmod', 'chown', 'chgrp', 'umask', 'getfacl', 'setfacl', 'grep', 'sort', 'uniq', 'cut', 'join', 'tr', 'diff', 'gzip', 'gunzip', 'zcat', 'zless', 'bzip2', 'bunzip2', 'bzcat', 'tar',
     'od', 'iconv', 'javac', 'java', 'g++', 'gcc', 'bash', 'sh', 'ps', 'jobs', 'fg', 'bg', 'kill', 'sleep', 'ssh', 'ssh-keygen', 'ssh-copy-id', 'scp', 'sftp', 'rsync', 'sshfs', 'tmux', 'rwho', 'ftp',
-    'nano', 'vim', 'vi', 'code', 'gedit', 'geany', 'evince', 'xdg-open', 'ccrypt', 'openssl', 'zip', 'unzip', 'apt', 'apt-get', 'quota', 'exit', 'logout', 'true', 'false', 'alias', 'astyle', 'ln'];
+    'nano', 'vim', 'vi', 'code', 'gedit', 'geany', 'evince', 'xdg-open', 'ccrypt', 'openssl', 'zip', 'unzip', 'apt', 'apt-get', 'quota', 'exit', 'logout', 'true', 'false', 'alias', 'astyle', 'ln', 'git', 'useradd', 'groupadd', 'usermod', 'userdel', 'groupdel'];
   const HELP = `Commandes du terminal simulé (man COMMANDE pour le détail) :
   se repérer   pwd cd ls tree du file
   fichiers     mkdir rmdir touch cp mv rm
@@ -412,7 +437,8 @@ const Sh = (() => {
   droits       whoami id groups chmod chown chgrp umask getfacl setfacl su sudo
   programmes   javac java g++ bash ./script
   processus    ps sleep jobs fg bg kill
-  divers       man apropos help type history date cal clear ssh-keygen exit
+  distant      ssh ssh-keygen ssh-copy-id scp sftp rsync tmux (machine « serveur » simulée)
+  divers       man apropos help type history date cal clear openssl git apt exit
 Le shell : | (tube)  > >> < 2> 2>&1 (redirections)  ; && || (enchaîner)  & (arrière-plan)
            * ? [abc] [a-z] [!a] (jokers)  "…" '…' \\ (protéger)  $USER $HOME $? (variables)
 Clavier : TAB complète, ↑ ↓ historique, Ctrl+C interrompt, Ctrl+Z suspend, Ctrl+L efface.
@@ -469,15 +495,23 @@ Clavier : TAB complète, ↑ ↓ historique, Ctrl+C interrompt, Ctrl+Z suspend, 
       this.nextPid = 4200;
       this.busy = null;
       this.sudoAsked = false;
+      this.users = JSON.parse(JSON.stringify(USERS));
+      this.groups = Object.assign({}, GROUPS);
+      this.session = null;      // { kind: 'ssh'|'sftp', user, cwd } sur la machine distante simulée
+      this.remoteRoot = buildFS(remoteSpec());
+      this.tmuxSessions = new Map();
+      this.tmuxAttached = null;
+      this.packages = new Set(['bash', 'coreutils', 'openssh-client', 'rsync', 'openssl', 'git', 'tmux']);
+      this.gitRemotes = { 'projet.git': { branch: 'main', commits: [{ id: 'a1b2c3d', msg: 'Version initiale du projet', files: { 'README.md': '# Projet\nUn projet de démonstration.\n', 'main.txt': 'ligne de départ\n' } }] } };
       this.now = () => new Date();
       this.syncVars();
     }
     syncVars() {
       const u = this.eff();
-      Object.assign(this.vars, { USER: u, LOGNAME: u, HOME: USERS[u].home, PWD: this.pathOf(this.cwd) });
+      Object.assign(this.vars, { USER: u, LOGNAME: u, HOME: this.users[u].home, PWD: this.pathOf(this.cwd) });
     }
     eff() { return this.asRoot ? 'root' : this.user; }
-    get home() { return USERS[this.user].home.split('/').filter(Boolean); }
+    get home() { return this.users[this.user].home.split('/').filter(Boolean); }
 
     /* ----- chemins ----- */
     normalize(path, base) {
@@ -496,7 +530,7 @@ Clavier : TAB complète, ↑ ↓ historique, Ctrl+C interrompt, Ctrl+Z suspend, 
       if (node.owner === u) return (node.mode >> 6) & 7;
       const acl = node.acl;
       if (acl && acl.u[u] != null) return acl.u[u] & acl.mask;
-      const gs = USERS[u] ? USERS[u].groups : [];
+      const gs = this.users[u] ? this.users[u].groups : [];
       let g = null;
       if (gs.includes(node.group)) g = acl ? acl.g0 : (node.mode >> 3) & 7;
       if (acl) Object.entries(acl.g).forEach(([name, b]) => { if (gs.includes(name)) g = (g || 0) | b; });
@@ -534,7 +568,12 @@ Clavier : TAB complète, ↑ ↓ historique, Ctrl+C interrompt, Ctrl+Z suspend, 
       if (c.startsWith(h + '/')) return '~/' + c.slice(h.length + 1);
       return '/' + c;
     }
-    prompt() { return `${this.eff()}@${HOST}:${this.prettyCwd()}${this.eff() === 'root' ? '#' : '$'}`; }
+    prompt() {
+      if (this.session && this.session.kind === 'sftp') return 'sftp>';
+      if (this.session) return `${this.session.user}@${REMOTE_HOST}:${this.session.cwd === this.users[this.session.user].home ? '~' : this.session.cwd}$`;
+      const t = this.tmuxAttached ? `[tmux:${this.tmuxAttached}] ` : '';
+      return `${t}${this.eff()}@${HOST}:${this.prettyCwd()}${this.eff() === 'root' ? '#' : '$'}`;
+    }
     get(path) { const r = this.lookup(this.normalize(path)); return r.node || null; }
     /* Accès sans contrôle des droits (pour les vérifications des exercices) */
     peek(path) {
@@ -548,7 +587,7 @@ Clavier : TAB complète, ↑ ↓ historique, Ctrl+C interrompt, Ctrl+Z suspend, 
     newNode(parent, t, data) {
       const base = t === 'd' ? 0o777 : 0o666;
       const u = this.eff();
-      const n = t === 'd' ? mkDir(base & ~this.umask, u, USERS[u].gid) : mkFile(base & ~this.umask, data || '', u, USERS[u].gid);
+      const n = t === 'd' ? mkDir(base & ~this.umask, u, this.users[u].gid) : mkFile(base & ~this.umask, data || '', u, this.users[u].gid);
       n.mtime = this.now();
       const def = parent && parent.acl && parent.acl.def;
       if (def) {
@@ -582,12 +621,133 @@ Clavier : TAB complète, ↑ ↓ historique, Ctrl+C interrompt, Ctrl+Z suspend, 
       const out = [];
       words.forEach(w => {
         let s = w.s;
-        if (w.tilde) s = USERS[this.user].home + s.slice(1);
+        if (w.tilde) s = this.users[this.user].home + s.slice(1);
         if (w.empty && !w.quoted && s === '') return;
-        if (w.glob) { const hit = this.glob(w.tilde ? USERS[this.user].home + w.pat.slice(1) : w.pat); if (hit.length) { out.push(...hit); return; } }
+        if (w.glob) { const hit = this.glob(w.tilde ? this.users[this.user].home + w.pat.slice(1) : w.pat); if (hit.length) { out.push(...hit); return; } }
         out.push(s);
       });
       return out;
+    }
+
+
+    /* ----- machine distante simulée (ssh, scp, sftp, rsync) ----- */
+    syncEtc() {
+      const pw = this.peek('/etc/passwd'), gr = this.peek('/etc/group');
+      if (pw) pw.data = Object.entries(this.users).map(([n, u]) => `${n}:x:${u.uid}:${this.groups[u.gid]}:${n}:${u.home}:/bin/bash`).join('\n') + '\n';
+      if (gr) gr.data = Object.entries(this.groups).map(([g, id]) => `${g}:x:${id}:${Object.keys(this.users).filter(u => u !== g && this.users[u].groups.includes(g)).join(',')}`).join('\n') + '\n';
+    }
+    remotePeek(path) {
+      let cur = this.remoteRoot;
+      for (const part of path.split('/').filter(Boolean)) { if (!cur || cur.t !== 'd') return null; cur = cur.kids.get(part); }
+      return cur || null;
+    }
+    remoteExists(path) { return !!this.remotePeek(path); }
+    remoteText(path) { const n = this.remotePeek(path); return n && n.t === 'f' ? n.data : null; }
+    remoteNorm(path, user, cwd) {
+      const home = (this.users[user] || this.users.etudiant).home;
+      let abs;
+      if (!path || path === '~') abs = home;
+      else if (path.startsWith('~/')) abs = home + path.slice(1);
+      else if (path.startsWith('/')) abs = path;
+      else abs = (cwd || home) + '/' + path;
+      const out = [];
+      abs.split('/').forEach(x => { if (!x || x === '.') return; if (x === '..') out.pop(); else out.push(x); });
+      return '/' + out.join('/');
+    }
+    sshConfig() {
+      const conf = {};
+      const n = this.peek(this.users[this.user].home + '/.ssh/config');
+      if (!n) return conf;
+      let cur = null;
+      n.data.split('\n').forEach(l => {
+        const m = l.trim().match(/^(\S+)\s+(.+)$/);
+        if (!m) return;
+        if (/^host$/i.test(m[1])) { cur = m[2].trim(); conf[cur] = {}; }
+        else if (cur) conf[cur][m[1].toLowerCase()] = m[2].trim();
+      });
+      return conf;
+    }
+    /* Résout [compte@]machine[:chemin] ; renvoie null si ce n'est pas une adresse distante */
+    parseRemote(spec) {
+      const m = String(spec).match(/^(?:([^@:/]+)@)?([^:/]+)(?::(.*))?$/);
+      if (!m) return null;
+      const conf = this.sshConfig()[m[2]];
+      const host = conf && conf.hostname ? conf.hostname : m[2];
+      const known = host === REMOTE_HOST || host === 'info-ssh1' || host === 'info-ssh2' || /^info-ssh[12]\./.test(host) || !!conf;
+      if (!known) return null;
+      return { user: m[1] || (conf && conf.user) || this.user, host: REMOTE_HOST, shown: m[2], path: m[3] };
+    }
+    /* Confiance SSH : empreinte du serveur dans ~/.ssh/known_hosts, clé publique dans authorized_keys distant */
+    sshTrust(user) {
+      let out = '', hint = '';
+      const khPath = this.users[this.user].home + '/.ssh/known_hosts';
+      const kh = this.peek(khPath);
+      const fp = 'SHA256:' + garble('serveur-cle-hote', 32).replace(/[^A-Za-z0-9]/g, 'x');
+      if (kh && kh.data.includes('ANCIENNE-CLE')) {
+        return { err: '@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @\n@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\nIT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!\nHost key verification failed.\n', hint: 'La clé du serveur ne correspond plus à celle de ~/.ssh/known_hosts : soit le serveur a été réinstallé, soit quelqu\'un intercepte la connexion. Vérifie l\'empreinte par un autre canal avant de retirer l\'ancienne ligne (ssh-keygen -R serveur).' };
+      }
+      if (!kh || !kh.data.includes(REMOTE_HOST)) {
+        out += `The authenticity of host '${REMOTE_HOST}' can't be established.\nED25519 key fingerprint is ${fp}.\nAre you sure you want to continue connecting (yes/no)? yes\nWarning: Permanently added '${REMOTE_HOST}' to the list of known hosts.\n`;
+        hint = 'Première connexion : ssh montre l\'empreinte du serveur et l\'enregistre dans ~/.ssh/known_hosts. Dans la vraie vie, compare cette empreinte avec celle annoncée par l\'administrateur avant de répondre yes.';
+        const dir = this.users[this.user].home + '/.ssh';
+        if (!this.peek(dir)) { this.exec('mkdir', [dir]); this.peek(dir).mode = 0o700; }
+        this.writeFile(khPath, 'append', `${REMOTE_HOST} ssh-ed25519 AAAAC3NzaC1lZDI1NTE5${garble('serveur', 24).replace(/[^A-Za-z0-9]/g, 'x')}\n`);
+      }
+      const pub = this.peek(this.users[this.user].home + '/.ssh/id_rsa.pub') || this.peek(this.users[this.user].home + '/.ssh/id_ed25519.pub');
+      const ak = this.remotePeek(this.remoteNorm('~/.ssh/authorized_keys', user));
+      const byKey = !!(pub && ak && ak.data.includes(pub.data.trim()));
+      if (!byKey) out += `${user}@${REMOTE_HOST}'s password: \n`;
+      return { out, hint: hint || (byKey ? 'Clé publique reconnue dans ~/.ssh/authorized_keys du serveur : pas de mot de passe.' : 'Mot de passe simulé accepté. Avec ssh-keygen puis ssh-copy-id, tu n\'aurais plus à le taper.') };
+    }
+    remoteExec(line, user, cwd) {
+      let out = '', err = '', code = 0;
+      const items = parseLine(line, {});
+      for (const it of items) for (const c of it.cmds) {
+        const w = c.words.map(x => x.s);
+        if (!w.length) continue;
+        const [cmd, ...a] = w;
+        const rp = x => this.remoteNorm(x, user, cwd);
+        if (cmd === 'hostname') out += REMOTE_HOST + '\n';
+        else if (cmd === 'whoami') out += user + '\n';
+        else if (cmd === 'pwd') out += cwd + '\n';
+        else if (cmd === 'echo') out += a.join(' ') + '\n';
+        else if (cmd === 'cd') { const t = rp(a[0] || '~'); const n = this.remotePeek(t); if (!n) { err += `bash: cd: ${a[0]}: No such file or directory\n`; code = 1; } else if (n.t !== 'd') { err += `bash: cd: ${a[0]}: Not a directory\n`; code = 1; } else cwd = t; }
+        else if (cmd === 'ls') {
+          const flags = a.filter(x => x.startsWith('-')).join('');
+          const t = rp(a.filter(x => !x.startsWith('-'))[0] || '.');
+          const n = this.remotePeek(t);
+          if (!n) { err += `ls: cannot access '${a[0]}': No such file or directory\n`; code = 2; }
+          else if (n.t !== 'd') out += t.split('/').pop() + '\n';
+          else {
+            const ks = [...n.kids.entries()].filter(([k]) => flags.includes('a') || !k.startsWith('.')).sort((x, y) => x[0].localeCompare(y[0]));
+            out += flags.includes('l') ? ks.map(([k, v]) => `${modeStr(v.t, v.mode)} 1 ${v.owner} ${v.group} ${String(sizeOf(v)).padStart(6)} ${fmtDate(v.mtime)} ${k}`).join('\n') + (ks.length ? '\n' : '')
+              : ks.map(([k, v]) => (v.t === 'd' ? M.D + k + M.END : k)).join('  ') + (ks.length ? '\n' : '');
+          }
+        }
+        else if (cmd === 'cat') a.forEach(f => { const n = this.remotePeek(rp(f)); if (!n) { err += `cat: ${f}: No such file or directory\n`; code = 1; } else out += n.data; });
+        else if (cmd === 'mkdir') { const t = rp(a[a.length - 1]); const par = this.remotePeek(t.split('/').slice(0, -1).join('/') || '/'); if (par && par.t === 'd' && !par.kids.has(t.split('/').pop())) par.kids.set(t.split('/').pop(), mkDir(0o755, user, user)); }
+        else if (cmd === 'touch') { const t = rp(a[0]); const par = this.remotePeek(t.split('/').slice(0, -1).join('/') || '/'); if (par && !par.kids.has(t.split('/').pop())) par.kids.set(t.split('/').pop(), mkFile(0o644, '', user, user)); }
+        else if (cmd === 'rm') { const t = rp(a[a.length - 1]); const par = this.remotePeek(t.split('/').slice(0, -1).join('/') || '/'); if (par) par.kids.delete(t.split('/').pop()); }
+        else { err += `bash: ${cmd}: command not found\n`; code = 127; }
+      }
+      return { out, err, code, cwd };
+    }
+    /* Copie un nœud vers un répertoire parent (local ou distant), récursivement */
+    plantNode(src, parent, name, owner) {
+      const c = clone(src);
+      const fix = n => { n.owner = owner; n.group = owner; n.mtime = this.now(); if (n.t === 'd') n.kids.forEach(fix); };
+      fix(c);
+      parent.kids.set(name, c);
+    }
+    localParent(path) {
+      const parts = this.normalize(path);
+      const r = this.lookup(parts.slice(0, -1));
+      return r.node && r.node.t === 'd' ? { parent: r.node, name: parts[parts.length - 1] } : null;
+    }
+    remoteParent(path) {
+      const parts = path.split('/').filter(Boolean);
+      const par = this.remotePeek('/' + parts.slice(0, -1).join('/'));
+      return par && par.t === 'd' ? { parent: par, name: parts[parts.length - 1] } : null;
     }
 
     /* ----- exécution d'une ligne ----- */
@@ -597,6 +757,26 @@ Clavier : TAB complète, ↑ ↓ historique, Ctrl+C interrompt, Ctrl+Z suspend, 
       if (this.busy) return res;
       if (!opts.inner) { this.log.push(line); if (line.trim()) this.history.push(line); }
       const push = (k, s) => { if (!s) return; res.chunks.push({ k, s }); if (k === 'out') res.out += s; else if (k === 'err') res.err += s; };
+      if (this.session && !opts.inner) {
+        const t = line.trim();
+        if (this.session.kind === 'ssh') {
+          if (t === 'exit' || t === 'logout') { this.session = null; push('out', 'logout\nConnection to ' + REMOTE_HOST + ' closed.\n'); this.record(line, res, opts); return res; }
+          const r = this.remoteExec(line, this.session.user, this.session.cwd);
+          this.session.cwd = r.cwd;
+          if (r.out) push('out', r.out);
+          if (r.err) push('err', r.err);
+          this.vars['?'] = r.code;
+          this.record(line, res, opts);
+          return res;
+        }
+        const r = this.sftpCmd(t);
+        if (r.out) push('out', r.out);
+        if (r.err) push('err', r.err);
+        if (r.hint) push('hint', r.hint);
+        this.vars['?'] = r.code || 0;
+        this.record(line, res, opts);
+        return res;
+      }
       let items;
       try { items = parseLine(line, this.vars); } catch (e) { push('err', e.message + '\n'); this.vars['?'] = 2; this.record(line, res, opts); return res; }
       let last = 0, prevNext = ';';
@@ -721,6 +901,52 @@ Clavier : TAB complète, ↑ ↓ historique, Ctrl+C interrompt, Ctrl+Z suspend, 
       return this.jobs.find(j => j.n === n) || null;
     }
 
+
+    sftpCmd(t) {
+      const w = t.split(/\s+/).filter(Boolean);
+      if (!w.length) return {};
+      const [cmd, ...a] = w;
+      const user = this.session.user;
+      if (cmd === 'exit' || cmd === 'bye' || cmd === 'quit') { this.session = null; return { out: '' }; }
+      if (cmd === 'help' || cmd === '?') return { out: 'Commandes sftp : ls [rép], cd rép, pwd, get FICHIER, put FICHIER, lls, lcd rép, exit\n' };
+      if (cmd === 'pwd') return { out: 'Remote working directory: ' + this.session.cwd + '\n' };
+      if (cmd === 'lpwd') return { out: 'Local working directory: ' + this.pathOf(this.cwd) + '\n' };
+      if (cmd === 'ls') {
+        const n = this.remotePeek(this.remoteNorm(a[0] || '.', user, this.session.cwd));
+        if (!n) return { err: `Can't ls: "${a[0]}" not found\n`, code: 1 };
+        if (n.t !== 'd') return { out: a[0] + '\n' };
+        return { out: [...n.kids.keys()].filter(k => !k.startsWith('.')).sort().join('  ') + '\n' };
+      }
+      if (cmd === 'lls') { const r = this.exec('ls', a); return { out: strip(r.out), err: r.err, code: r.code }; }
+      if (cmd === 'cd') {
+        const t2 = this.remoteNorm(a[0] || '~', user, this.session.cwd);
+        const n = this.remotePeek(t2);
+        if (!n || n.t !== 'd') return { err: `Couldn't canonicalise: No such file or directory\n`, code: 1 };
+        this.session.cwd = t2; return {};
+      }
+      if (cmd === 'lcd') { const r = this.exec('cd', a); return { err: r.err, code: r.code }; }
+      if (cmd === 'get' || cmd === 'put') {
+        if (!a[0]) return { err: `usage: ${cmd} fichier\n`, code: 1 };
+        if (cmd === 'get') {
+          const src = this.remotePeek(this.remoteNorm(a[0], user, this.session.cwd));
+          if (!src) return { err: `File "${a[0]}" not found.\n`, code: 1 };
+          const dest = a[1] || a[0].split('/').pop();
+          const lp = this.localParent(dest);
+          if (!lp) return { err: 'Destination locale introuvable\n', code: 1 };
+          this.plantNode(src, lp.parent, lp.name, this.eff());
+          return { out: `Fetching ${this.remoteNorm(a[0], user, this.session.cwd)} to ${dest}\n` };
+        }
+        const src = this.peek(a[0].startsWith('/') || a[0].startsWith('~') ? a[0] : this.pathOf(this.cwd) + '/' + a[0]);
+        if (!src) return { err: `stat ${a[0]}: No such file or directory\n`, code: 1 };
+        const destPath = this.remoteNorm(a[1] || a[0].split('/').pop(), user, this.session.cwd);
+        const rp2 = this.remoteParent(destPath);
+        if (!rp2) return { err: 'Destination distante introuvable\n', code: 1 };
+        this.plantNode(src, rp2.parent, rp2.name, user);
+        return { out: `Uploading ${a[0]} to ${destPath}\n` };
+      }
+      return { err: `Invalid command.\n`, code: 1, hint: 'Dans sftp : ls, cd, get, put, lls, exit. tape help.' };
+    }
+
     /* ----- les commandes ----- */
     exec(name, args, stdin) {
       let out = '', err = '', code = 0, hint = '', outEnc = null;
@@ -767,10 +993,10 @@ Clavier : TAB complète, ↑ ↓ historique, Ctrl+C interrompt, Ctrl+Z suspend, 
         case 'false': code = 1; break;
         case 'id': case 'groups': {
           const u = args[0] || this.eff();
-          if (!USERS[u]) { E(`${name}: '${u}': no such user`); break; }
-          const U = USERS[u];
+          if (!this.users[u]) { E(`${name}: '${u}': no such user`); break; }
+          const U = this.users[u];
           if (name === 'groups') out = (args[0] ? u + ' : ' : '') + U.groups.join(' ') + '\n';
-          else out = `uid=${U.uid}(${u}) gid=${GROUPS[U.gid]}(${U.gid}) groups=${U.groups.map(g => `${GROUPS[g]}(${g})`).join(',')}\n`;
+          else out = `uid=${U.uid}(${u}) gid=${this.groups[U.gid]}(${U.gid}) groups=${U.groups.map(g => `${this.groups[g]}(${g})`).join(',')}\n`;
           break;
         }
         case 'clear': this.cleared = true; break;
@@ -892,7 +1118,7 @@ Clavier : TAB complète, ↑ ↓ historique, Ctrl+C interrompt, Ctrl+Z suspend, 
           const fmt = (entries, isDirListing) => {
             if (!L) return entries.length ? entries.map(([n, node]) => color(n, node)).join(this.tty === false || flags.has('1') ? '\n' : '  ') + '\n' : '';
             const links = node => (node.t === 'd' ? String(2 + [...node.kids.values()].filter(k => k.t === 'd').length) : '1');
-            const rows = entries.map(([n, node]) => [modeStr(node.t, node.mode, !!node.acl), links(node), N ? String(USERS[node.owner] ? USERS[node.owner].uid : 0) : node.owner, N ? String(GROUPS[node.group] || 0) : node.group, HU ? human(sizeOf(node)) : String(sizeOf(node)), fmtDate(node.mtime), color(n, node) + (node.t === 'l' ? ' -> ' + node.target : '')]);
+            const rows = entries.map(([n, node]) => [modeStr(node.t, node.mode, !!node.acl), links(node), N ? String(this.users[node.owner] ? this.users[node.owner].uid : 0) : node.owner, N ? String(this.groups[node.group] || 0) : node.group, HU ? human(sizeOf(node)) : String(sizeOf(node)), fmtDate(node.mtime), color(n, node) + (node.t === 'l' ? ' -> ' + node.target : '')]);
             const w = [1, 2, 3, 4].map(i => Math.max(...rows.map(r => r[i].length), 0));
             const total = entries.reduce((a, [, node]) => a + (node.t === 'd' ? 4 : Math.ceil(sizeOf(node) / 4096) * 4), 0);
             return (isDirListing ? `total ${HU ? human(total * 1024) : total}\n` : '') + rows.map(r => `${r[0]} ${r[1].padStart(w[0])} ${r[2].padEnd(w[1])} ${r[3].padEnd(w[2])} ${r[4].padStart(w[3])} ${r[5]} ${r[6]}`).join('\n') + (rows.length ? '\n' : '');
@@ -1159,7 +1385,7 @@ Clavier : TAB complète, ↑ ↓ historique, Ctrl+C interrompt, Ctrl+Z suspend, 
           const pp = this.parentOf(this.normalize(rest[1]));
           if (pp.err) { E(`ln: failed to create symbolic link '${rest[1]}': ${pp.err}`); break; }
           if (pp.parent.kids.has(pp.name)) { E(`ln: failed to create symbolic link '${rest[1]}': File exists`); break; }
-          pp.parent.kids.set(pp.name, { t: 'l', mode: 0o777, owner: this.eff(), group: USERS[this.eff()].gid, mtime: this.now(), target: rest[0] });
+          pp.parent.kids.set(pp.name, { t: 'l', mode: 0o777, owner: this.eff(), group: this.users[this.eff()].gid, mtime: this.now(), target: rest[0] });
           break;
         }
         case 'chmod': {
@@ -1189,14 +1415,14 @@ Clavier : TAB complète, ↑ ↓ historique, Ctrl+C interrompt, Ctrl+Z suspend, 
           let owner = null, group = null;
           if (name === 'chgrp') group = rest[0];
           else { const [o, g] = rest[0].split(':'); owner = o || null; group = g || null; }
-          if (owner && !USERS[owner]) { E(`chown: invalid user: '${rest[0]}'`); break; }
-          if (group && GROUPS[group] == null) { E(`${name}: invalid group: '${rest[0]}'`); break; }
+          if (owner && !this.users[owner]) { E(`chown: invalid user: '${rest[0]}'`); break; }
+          if (group && this.groups[group] == null) { E(`${name}: invalid group: '${rest[0]}'`); break; }
           rest.slice(1).forEach(t => {
             const r = this.lookup(this.normalize(t));
             if (r.err) { E(`${name}: cannot access '${t}': ${r.err}`); return; }
             const me = this.eff();
             const apply = n => {
-              const ok = me === 'root' || (!owner && n.owner === me && USERS[me].groups.includes(group));
+              const ok = me === 'root' || (!owner && n.owner === me && this.users[me].groups.includes(group));
               if (!ok) { E(`${name}: changing ${owner ? 'ownership' : 'group'} of '${t}': Operation not permitted`); return false; }
               if (owner) n.owner = owner;
               if (group) n.group = group;
@@ -1260,8 +1486,8 @@ Clavier : TAB complète, ↑ ↓ historique, Ctrl+C interrompt, Ctrl+Z suspend, 
               const m = e.match(/^(u|user|g|group|m|mask|o|other):([^:]*)(?::([rwxX-]*))?$/);
               if (!m) { E(`setfacl: Option -${vals.m ? 'm' : 'x'}: Invalid argument near character 1`); okAll = false; return; }
               const kind = m[1][0], who = m[2], b = m[3] != null ? parseRwx(m[3]) : null;
-              if (who && kind === 'u' && !USERS[who]) { E(`setfacl: Option -m: Invalid argument near character 3`); okAll = false; return; }
-              if (who && kind === 'g' && GROUPS[who] == null) { E(`setfacl: Option -m: Invalid argument near character 3`); okAll = false; return; }
+              if (who && kind === 'u' && !this.users[who]) { E(`setfacl: Option -m: Invalid argument near character 3`); okAll = false; return; }
+              if (who && kind === 'g' && this.groups[who] == null) { E(`setfacl: Option -m: Invalid argument near character 3`); okAll = false; return; }
               if (def) {
                 if (n.t !== 'd') { E(`setfacl: ${t}: Only directories can have default ACLs`); okAll = false; return; }
                 const a = ensure();
@@ -1292,10 +1518,10 @@ Clavier : TAB complète, ↑ ↓ historique, Ctrl+C interrompt, Ctrl+Z suspend, 
         }
         case 'su': {
           const u = args.filter(a => a !== '-')[0] || 'root';
-          if (!USERS[u]) { E(`su: user ${u} does not exist or the user entry does not contain all the required fields`); break; }
+          if (!this.users[u]) { E(`su: user ${u} does not exist or the user entry does not contain all the required fields`); break; }
           this.userStack.push({ user: this.user, cwd: this.cwd, asRoot: this.asRoot });
           this.user = u; this.asRoot = false;
-          if (args.includes('-') || args.includes('-l')) this.cwd = USERS[u].home.split('/').filter(Boolean);
+          if (args.includes('-') || args.includes('-l')) this.cwd = this.users[u].home.split('/').filter(Boolean);
           hint = this.userStack[this.userStack.length - 1].user === 'root' ? '' : `Password: (simulé : mot de passe accepté) — tu es maintenant ${u}. Tape exit pour revenir.`;
           break;
         }
@@ -1306,7 +1532,7 @@ Clavier : TAB complète, ↑ ↓ historique, Ctrl+C interrompt, Ctrl+Z suspend, 
         }
         case 'sudo': {
           if (!args.length) { E('usage: sudo COMMANDE'); break; }
-          if (this.eff() !== 'root' && !USERS[this.user].groups.includes('sudo')) { E(`${this.user} is not in the sudoers file.  This incident will be reported.`); break; }
+          if (this.eff() !== 'root' && !this.users[this.user].groups.includes('sudo')) { E(`${this.user} is not in the sudoers file.  This incident will be reported.`); break; }
           if (args[0] === 'su' || args[0] === '-i' || args[0] === '-s') { this.userStack.push({ user: this.user, cwd: this.cwd, asRoot: this.asRoot }); this.user = 'root'; hint = 'Tu es root : prudence. Tape exit pour revenir.'; break; }
           const was = this.asRoot;
           this.asRoot = true;
@@ -1317,10 +1543,43 @@ Clavier : TAB complète, ↑ ↓ historique, Ctrl+C interrompt, Ctrl+Z suspend, 
         }
         case 'passwd': hint = 'Simulé : passwd demanderait l\'ancien mot de passe puis deux fois le nouveau (rien ne s\'affiche pendant la frappe, c\'est normal).'; break;
         case 'apt': case 'apt-get': {
-          if (args[0] !== 'install' || !args[1]) { hint = `${name} simulé : utilise « sudo ${name} install PAQUET ».`; break; }
-          if (this.eff() !== 'root') { E(`E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)\nE: Unable to acquire the dpkg frontend lock, are you root?`, 100); break; }
-          out = `Reading package lists... Done\nBuilding dependency tree... Done\nThe following NEW packages will be installed:\n  ${args.slice(1).join(' ')}\n`;
-          hint = 'Simulé : le paquet n\'est pas vraiment installé.';
+          const sub = args[0];
+          const pkgs = args.slice(1).filter(a => !a.startsWith('-'));
+          const CATALOGUE = { tmux: 'multiplexeur de terminaux, garder un terminal ouvert', htop: 'surveillance des processus', sshfs: 'monter un répertoire distant', tree: 'arborescence de répertoires', git: 'suivi de versions', rsync: 'synchronisation de fichiers', openssl: 'chiffrement et clés', vim: 'éditeur de texte', nano: 'éditeur simple', zip: 'archivage zip', curl: 'transférer des URL', wget: 'télécharger des fichiers' };
+          if (sub === 'update') {
+            if (this.eff() !== 'root') { E('E: Could not open lock file /var/lib/apt/lists/lock - open (13: Permission denied)', 100); hint = 'apt update demande root : sudo apt update'; break; }
+            out = 'Hit:1 http://deb.debian.org/debian bookworm InRelease\nReading package lists... Done\n';
+          } else if (sub === 'search') {
+            const w = (pkgs[0] || '').toLowerCase();
+            const hits = Object.entries(CATALOGUE).filter(([n, d]) => n.includes(w) || d.includes(w));
+            out = hits.map(([n, d]) => `${n}/stable 1.0 amd64\n  ${d}`).join('\n') + (hits.length ? '\n' : '');
+            if (!hits.length) code = 1;
+          } else if (sub === 'show') {
+            const n = pkgs[0];
+            if (!CATALOGUE[n]) { E(`N: Unable to locate package ${n}`, 100); break; }
+            out = `Package: ${n}\nVersion: 1.0 (simulé)\nDescription: ${CATALOGUE[n]}\n`;
+          } else if (sub === 'list') {
+            out = [...this.packages].sort().map(n => `${n}/stable,now 1.0 amd64 [installed]`).join('\n') + '\n';
+          } else if (sub === 'install' || sub === 'remove') {
+            if (!pkgs.length) { E(`E: ${sub} needs at least one package`, 100); break; }
+            if (this.eff() !== 'root') { E(`E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)\nE: Unable to acquire the dpkg frontend lock, are you root?`, 100); hint = `Il faut root : sudo apt ${sub} ${pkgs.join(' ')}`; break; }
+            const bad = pkgs.find(n => sub === 'install' && !CATALOGUE[n] && !this.packages.has(n));
+            if (bad) { E(`E: Unable to locate package ${bad}`, 100); hint = 'Paquet inconnu des dépôts simulés : apt search MOT pour chercher, apt update pour rafraîchir.'; break; }
+            out = 'Reading package lists... Done\nBuilding dependency tree... Done\n';
+            pkgs.forEach(n => {
+              if (sub === 'install') {
+                if (this.packages.has(n)) { out += `${n} is already the newest version (1.0).\n`; return; }
+                this.packages.add(n);
+                const bin = this.peek('/usr/bin');
+                if (bin && !bin.kids.has(n)) bin.kids.set(n, mkFile(0o755, '', 'root', 'root', { bin: { kind: 'elf' }, size: 60000 }));
+                out += `Setting up ${n} (1.0) ...\n`;
+              } else {
+                if (!this.packages.delete(n)) { out += `Package '${n}' is not installed, so not removed\n`; return; }
+                const bin = this.peek('/usr/bin'); if (bin) bin.kids.delete(n);
+                out += `Removing ${n} (1.0) ...\n`;
+              }
+            });
+          } else { hint = 'apt simulé : update, search MOT, show PAQUET, install, remove, list --installed. Voir man apt.'; }
           break;
         }
         case 'grep': case 'egrep': {
@@ -1492,7 +1751,7 @@ Clavier : TAB complète, ↑ ↓ historique, Ctrl+C interrompt, Ctrl+Z suspend, 
             rest.forEach(t => { const r = this.lookup(this.normalize(t)); if (r.err) { E(`tar: ${t}: Cannot stat: ${r.err}`); return; } add(t.replace(/^\/+/, ''), r.node); });
             if (rest.some(t => t.startsWith('/'))) err = 'tar: Removing leading `/\' from member names\n' + err;
             const size = Math.ceil((entries.reduce((x, e) => x + 512 + Math.ceil(sizeOf(e.node.t === 'd' ? { t: 'f', data: '' } : e.node) / 512) * 512, 0) + 1024) / 10240) * 10240;
-            let node = mkFile(0o666 & ~this.umask, '', this.eff(), USERS[this.eff()].gid, { tar: entries, size });
+            let node = mkFile(0o666 & ~this.umask, '', this.eff(), this.users[this.eff()].gid, { tar: entries, size });
             node.mtime = this.now();
             if (flags.has('z') || flags.has('j')) {
               const inner = node;
@@ -1721,24 +1980,537 @@ Clavier : TAB complète, ↑ ↓ historique, Ctrl+C interrompt, Ctrl+Z suspend, 
           break;
         }
         case 'ssh-keygen': {
-          const sshDir = USERS[this.user].home + '/.ssh';
+          if (args.includes('-R')) {
+            const host = args[args.indexOf('-R') + 1];
+            const khPath = this.users[this.user].home + '/.ssh/known_hosts';
+            const kh = this.peek(khPath);
+            if (kh) kh.data = kh.data.split('\n').filter(l => !l.startsWith(host + ' ')).join('\n');
+            out = `# Host ${host} found: line 1\n${khPath} updated.\n`;
+            hint = 'Ancienne empreinte retirée : à la prochaine connexion, ssh te montrera la nouvelle, à vérifier avant de répondre yes.';
+            break;
+          }
+          const type = args.includes('-t') ? args[args.indexOf('-t') + 1] : 'rsa';
+          const keyName = type === 'ed25519' ? 'id_ed25519' : 'id_rsa';
+          const sshDir = this.users[this.user].home + '/.ssh';
           if (!this.lookup(this.normalize(sshDir)).node) { this.exec('mkdir', [sshDir]); this.peek(sshDir).mode = 0o700; }
-          const pub = 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQC7' + garble(this.user, 40).replace(/[^A-Za-z0-9]/g, 'x') + ` ${this.user}@${HOST}\n`;
-          this.writeFile(sshDir + '/id_rsa', 'write', '-----BEGIN OPENSSH PRIVATE KEY-----\n(clé privée simulée : ne jamais la partager)\n-----END OPENSSH PRIVATE KEY-----\n');
-          this.peek(sshDir + '/id_rsa').mode = 0o600;
-          this.writeFile(sshDir + '/id_rsa.pub', 'write', pub);
-          this.peek(sshDir + '/id_rsa.pub').mode = 0o644;
-          out = `Generating public/private rsa key pair.\nEnter file in which to save the key (${sshDir}/id_rsa): \nEnter passphrase (empty for no passphrase): \nEnter same passphrase again: \nYour identification has been saved in ${sshDir}/id_rsa\nYour public key has been saved in ${sshDir}/id_rsa.pub\n`;
+          const pub = (type === 'ed25519' ? 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI' : 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQC7') + garble(this.user, 40).replace(/[^A-Za-z0-9]/g, 'x') + ` ${this.user}@${HOST}\n`;
+          this.writeFile(sshDir + '/' + keyName, 'write', '-----BEGIN OPENSSH PRIVATE KEY-----\n(clé privée simulée : ne jamais la partager)\n-----END OPENSSH PRIVATE KEY-----\n');
+          this.peek(sshDir + '/' + keyName).mode = 0o600;
+          this.writeFile(sshDir + '/' + keyName + '.pub', 'write', pub);
+          this.peek(sshDir + '/' + keyName + '.pub').mode = 0o644;
+          out = `Generating public/private ${type} key pair.\nEnter file in which to save the key (${sshDir}/${keyName}): \nEnter passphrase (empty for no passphrase): \nEnter same passphrase again: \nYour identification has been saved in ${sshDir}/${keyName}\nYour public key has been saved in ${sshDir}/${keyName}.pub\n`;
           hint = 'Simulé : les questions ont reçu la réponse par défaut (Entrée). Regarde ls -l ~/.ssh : la clé privée est en 600.';
           break;
         }
-        case 'ssh': case 'scp': case 'sftp': case 'rsync': case 'sshfs': case 'ssh-copy-id': case 'ftp': case 'rwho': case 'tmux': case 'screen':
-          if (!args.length && name !== 'rwho' && name !== 'tmux') { E(`usage: ${MAN[name] ? MAN[name][1].split('\n')[0] : name + ' ...'}`); break; }
-          hint = `${name} : ce terminal simulé n'a pas de réseau, la commande n'est pas exécutée. Sa syntaxe est expliquée dans la leçon « Travailler à distance » (et dans man ${MAN[name] ? name : 'ssh'}).`;
+        case 'ssh': {
+          const { flags, vals, rest } = S(args, 'p');
+          if (!rest.length) { E('usage: ssh [compte@]machine [commande]'); break; }
+          const r = this.parseRemote(rest[0]);
+          if (!r) { E(`ssh: Could not resolve hostname ${rest[0].split('@').pop()}: Name or service not known`, 255); hint = 'Machines simulées ici : serveur (ou info-ssh1). Vérifie le nom, ou définis un alias dans ~/.ssh/config.'; break; }
+          if (!this.users[r.user]) { E(`${r.user}@${REMOTE_HOST}: Permission denied (publickey,password).`, 255); break; }
+          const trust = this.sshTrust(r.user);
+          if (trust.err) { err += trust.err; code = 255; hint = trust.hint; break; }
+          out += trust.out; hint = trust.hint;
+          if (rest.length > 1) {
+            const rr = this.remoteExec(rest.slice(1).join(' '), r.user, this.users[r.user].home);
+            out += rr.out; err += rr.err; code = rr.code;
+          } else {
+            this.session = { kind: 'ssh', user: r.user, cwd: this.users[r.user].home };
+            out += `Bienvenue sur ${REMOTE_HOST} (machine simulée). Tape exit pour fermer la session.\n`;
+          }
           break;
-        case 'ccrypt': case 'openssl': case 'gpg':
-          hint = `${name} n'est pas simulé (il demande un mot de passe de façon interactive). Sa syntaxe est expliquée dans la leçon « Chiffrer ses données ».`;
+        }
+        case 'ssh-copy-id': {
+          const { vals, rest } = S(args, 'i');
+          if (!rest.length) { E('Usage: ssh-copy-id [compte@]machine'); break; }
+          const r = this.parseRemote(rest[0]);
+          if (!r) { E(`ssh: Could not resolve hostname ${rest[0]}`, 255); break; }
+          const pubPath = vals.i || (this.peek(this.users[this.user].home + '/.ssh/id_rsa.pub') ? this.users[this.user].home + '/.ssh/id_rsa.pub' : this.users[this.user].home + '/.ssh/id_ed25519.pub');
+          const pub = this.peek(pubPath);
+          if (!pub) { E(`ERROR: No identities found`, 1); hint = 'Génère d\'abord une paire de clés : ssh-keygen -t rsa (ou -t ed25519).'; break; }
+          const trust = this.sshTrust(r.user);
+          if (trust.err) { err += trust.err; code = 255; hint = trust.hint; break; }
+          out += `/usr/bin/ssh-copy-id: INFO: Source of key(s) to be installed: "${pubPath}"\n`;
+          const akPath = this.remoteNorm('~/.ssh/authorized_keys', r.user);
+          const ak = this.remotePeek(akPath);
+          if (ak && ak.data.includes(pub.data.trim())) { out += 'WARNING: All keys were skipped because they already exist on the remote system.\n'; break; }
+          const rp3 = this.remoteParent(akPath);
+          if (ak) ak.data += pub.data;
+          else rp3.parent.kids.set(rp3.name, mkFile(0o600, pub.data, r.user, r.user));
+          out += `\nNumber of key(s) added: 1\n\nNow try logging into the machine, with:   "ssh '${r.user}@${REMOTE_HOST}'"\nand check to make sure that only the key(s) you wanted were added.\n`;
           break;
+        }
+        case 'scp': {
+          const { flags, rest } = S(args, 'P');
+          if (rest.length < 2) { E('usage: scp [-r] source... destination'); break; }
+          const dest = rest[rest.length - 1], sources = rest.slice(0, -1);
+          const rd = this.parseRemote(dest.includes(':') ? dest : '');
+          for (const src of sources) {
+            const rs = src.includes(':') ? this.parseRemote(src) : null;
+            if (rs && rd) { E('scp: copie entre deux machines distantes non simulée'); continue; }
+            if (!rs && !rd) { const r = this.exec('cp', [...(flags.has('r') ? ['-r'] : []), src, dest]); out += r.out; err += r.err; code = r.code; hint = 'Sans « : », scp copie en local, comme cp. Pour une machine distante : compte@machine:chemin.'; continue; }
+            const trust = this.sshTrust((rs || rd).user);
+            if (trust.err) { err += trust.err; code = 255; hint = trust.hint; continue; }
+            out += trust.out;
+            if (rs) {
+              const srcPath = this.remoteNorm(rs.path || '~', rs.user);
+              const node = this.remotePeek(srcPath);
+              if (!node) { E(`scp: ${rs.path}: No such file or directory`); continue; }
+              if (node.t === 'd' && !flags.has('r')) { E(`scp: ${rs.path}: not a regular file`); hint = 'Pour un répertoire, ajoute -r.'; continue; }
+              let destPath = dest;
+              const dn = this.peek(destPath.startsWith('/') || destPath.startsWith('~') ? destPath : this.pathOf(this.cwd) + '/' + destPath);
+              if (dn && dn.t === 'd') destPath = dest.replace(/\/?$/, '/') + srcPath.split('/').pop();
+              const lp = this.localParent(destPath);
+              if (!lp) { E(`scp: ${dest}: No such file or directory`); continue; }
+              this.plantNode(node, lp.parent, lp.name, this.eff());
+              out += `${srcPath.split('/').pop()}  100%  ${sizeOf(node)}\n`;
+            } else {
+              const node = this.peek(src.startsWith('/') || src.startsWith('~') ? src : this.pathOf(this.cwd) + '/' + src);
+              if (!node) { E(`scp: ${src}: No such file or directory`); continue; }
+              if (node.t === 'd' && !flags.has('r')) { E(`scp: ${src}: not a regular file`); hint = 'Pour un répertoire, ajoute -r.'; continue; }
+              let destPath = this.remoteNorm(rd.path || '~', rd.user);
+              const dn = this.remotePeek(destPath);
+              if ((dn && dn.t === 'd') || (rd.path || '').endsWith('/')) destPath = destPath.replace(/\/?$/, '/') + src.split('/').filter(Boolean).pop();
+              const rp4 = this.remoteParent(destPath);
+              if (!rp4) { E(`scp: ${rd.path}: No such file or directory`); continue; }
+              this.plantNode(node, rp4.parent, rp4.name, rd.user);
+              out += `${src.split('/').pop()}  100%  ${sizeOf(node)}\n`;
+            }
+          }
+          break;
+        }
+        case 'sftp': {
+          const { rest } = S(args);
+          if (!rest.length) { E('usage: sftp [compte@]machine'); break; }
+          const r = this.parseRemote(rest[0]);
+          if (!r) { E(`ssh: Could not resolve hostname ${rest[0]}`, 255); break; }
+          const trust = this.sshTrust(r.user);
+          if (trust.err) { err += trust.err; code = 255; hint = trust.hint; break; }
+          out += trust.out + `Connected to ${REMOTE_HOST}.\n`;
+          this.session = { kind: 'sftp', user: r.user, cwd: this.users[r.user].home };
+          hint = 'Session sftp : ls, cd, get FICHIER, put FICHIER, lls (local), exit.';
+          break;
+        }
+        case 'rsync': {
+          const { flags, rest } = S(args);
+          const del = flags.has('--delete'), verbose = flags.has('v'), archive = flags.has('a') || flags.has('r');
+          if (rest.length < 2) { E('usage: rsync [-avz] [--delete] source destination'); break; }
+          const [src, dest] = rest;
+          const rs = src.includes(':') ? this.parseRemote(src) : null;
+          const rd = dest.includes(':') ? this.parseRemote(dest) : null;
+          if (rs && rd) { E('rsync: entre deux machines distantes non simulé'); break; }
+          if (rs || rd) {
+            const trust = this.sshTrust((rs || rd).user);
+            if (trust.err) { err += trust.err; code = 255; hint = trust.hint; break; }
+            out += trust.out;
+          }
+          const getNode = (spec, remote) => remote ? this.remotePeek(this.remoteNorm(remote.path || '~', remote.user))
+            : this.peek(spec.startsWith('/') || spec.startsWith('~') ? spec : this.pathOf(this.cwd) + '/' + spec.replace(/\/$/, ''));
+          const srcNode = getNode(src, rs);
+          if (!srcNode) { E(`rsync: link_stat "${src}" failed: No such file or directory`, 23); break; }
+          const slash = (rs ? rs.path || '' : src).endsWith('/');
+          const transferred = [], deleted = [];
+          const sameFile = (a, b) => a && b && a.t === b.t && (a.t === 'd' || a.data === b.data);
+          const syncInto = (sNode, dParent, dName, label) => {
+            const ex = dParent.kids.get(dName);
+            if (sNode.t !== 'd') {
+              if (!sameFile(sNode, ex)) { this.plantNode(sNode, dParent, dName, rd ? rd.user : this.eff()); transferred.push(label); }
+              return;
+            }
+            let d = ex;
+            if (!d || d.t !== 'd') { d = mkDir(sNode.mode, rd ? rd.user : this.eff(), rd ? rd.user : this.eff()); dParent.kids.set(dName, d); transferred.push(label + '/'); }
+            sNode.kids.forEach((k, kn) => syncInto(k, d, kn, label + '/' + kn));
+            if (del) [...d.kids.keys()].forEach(kn => { if (!sNode.kids.has(kn)) { d.kids.delete(kn); deleted.push(label + '/' + kn); } });
+          };
+          let dParent, dName, baseLabel;
+          if (rd) {
+            let destPath = this.remoteNorm(rd.path || '~', rd.user);
+            const dn = this.remotePeek(destPath);
+            if (!slash && srcNode.t === 'd') {
+              if (!dn) { const rp5 = this.remoteParent(destPath); rp5.parent.kids.set(rp5.name, mkDir(0o755, rd.user, rd.user)); }
+              destPath = destPath.replace(/\/?$/, '/') + src.replace(/\/$/, '').split('/').filter(Boolean).pop();
+              const rp6 = this.remoteParent(destPath); dParent = rp6.parent; dName = rp6.name; baseLabel = dName;
+            } else {
+              if (!dn) { const rp5 = this.remoteParent(destPath); rp5.parent.kids.set(rp5.name, mkDir(0o755, rd.user, rd.user)); }
+              const rp6 = this.remoteParent(destPath); dParent = rp6.parent; dName = rp6.name; baseLabel = '.';
+            }
+          } else {
+            let destPath = dest.replace(/\/$/, '') || '.';
+            const dn = this.peek(destPath.startsWith('/') || destPath.startsWith('~') ? destPath : this.pathOf(this.cwd) + '/' + destPath);
+            if (!slash && srcNode.t === 'd') {
+              if (!dn) this.exec('mkdir', ['-p', destPath]);
+              destPath = destPath + '/' + src.replace(/\/$/, '').split('/').filter(Boolean).pop();
+              const lp = this.localParent(destPath); dParent = lp.parent; dName = lp.name; baseLabel = dName;
+            } else {
+              if (!dn) this.exec('mkdir', ['-p', destPath]);
+              const lp = this.localParent(destPath === '.' ? this.pathOf(this.cwd) : destPath); dParent = lp.parent; dName = lp.name; baseLabel = '.';
+            }
+          }
+          if (srcNode.t === 'd' && !archive) { E('rsync: skipping directory ' + src, 23); hint = 'Sans -a (ou -r), rsync ne descend pas dans les répertoires.'; break; }
+          syncInto(srcNode, dParent, dName, baseLabel);
+          if (verbose) out += transferred.map(x => x.replace(/^\.\//, '')).join('\n') + (transferred.length ? '\n' : '') + deleted.map(x => 'deleting ' + x.replace(/^\.\//, '')).join('\n') + (deleted.length ? '\n' : '');
+          out += `\nNumber of files transferred: ${transferred.filter(x => !x.endsWith('/')).length}\n`;
+          if (!transferred.length && !deleted.length) hint = 'Rien à transférer : la destination est déjà à jour, c\'est tout l\'intérêt de rsync.';
+          break;
+        }
+        case 'sshfs': case 'ftp': case 'rwho': case 'screen':
+          hint = name === 'rwho' ? 'rwho listerait les utilisateurs connectés sur le réseau local (non simulé).'
+            : name === 'sshfs' ? 'sshfs monterait un répertoire distant comme un répertoire local (non simulé : entraîne-toi avec scp, sftp et rsync, qui partagent la même machine « serveur »).'
+            : name === 'ftp' ? 'FTP n\'est pas chiffré : préfère sftp, simulé ici avec la machine « serveur ».'
+            : 'screen est l\'ancêtre de tmux : entraîne-toi avec tmux, simulé ici.';
+          break;
+        case 'openssl': case 'ccrypt': {
+          const b64e = bytes => { const T = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'; let o = ''; for (let i = 0; i < bytes.length; i += 3) { const a = bytes[i], b = bytes[i + 1], c = bytes[i + 2]; o += T[a >> 2] + T[((a & 3) << 4) | ((b || 0) >> 4)] + (b === undefined ? '=' : T[((b & 15) << 2) | ((c || 0) >> 6)]) + (c === undefined ? '=' : T[c & 63]); } return o; };
+          const b64d = str => { const T = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'; const clean = str.replace(/[^A-Za-z0-9+/=]/g, ''); const o = []; for (let i = 0; i < clean.length; i += 4) { const v = [...clean.slice(i, i + 4)].map(ch => ch === '=' ? 0 : T.indexOf(ch)); o.push((v[0] << 2) | (v[1] >> 4)); if (clean[i + 2] !== '=') o.push(((v[1] & 15) << 4) | (v[2] >> 2)); if (clean[i + 3] !== '=') o.push(((v[2] & 3) << 6) | v[3]); } return o; };
+          const xor = (bytes, key) => bytes.map((b, i) => b ^ key.charCodeAt(i % key.length) ^ (i * 31 & 255));
+          const keyId = content => { const m = String(content).match(/simulee?:([a-z0-9]+)/); return m ? m[1] : garble(String(content), 12).replace(/[^A-Za-z0-9]/g, 'x').toLowerCase(); };
+          const readF = f => { const n = this.peek(f.startsWith('/') || f.startsWith('~') ? f : this.pathOf(this.cwd) + '/' + f); return n && n.t === 'f' ? n : null; };
+          if (name === 'ccrypt') {
+            const dec = args.includes('-d');
+            const ki = args.indexOf('-K'); const pass = ki >= 0 ? args[ki + 1] : 'simule';
+            const f = args.filter(a => !a.startsWith('-') && a !== pass)[0];
+            if (!f) { E('usage: ccrypt [-d] [-K motdepasse] fichier'); break; }
+            const n = readF(f);
+            if (!n) { E(`ccrypt: ${f}: No such file or directory`); break; }
+            if (!dec) {
+              const data = 'CCRYPT-SIMULE\n' + b64e(xor(utf8(n.data), pass)) + '\n';
+              const e = this.writeFile(f + '.cpt', 'write', data); if (e) { E('ccrypt: ' + e); break; }
+              const pp = this.localParent(f); if (pp) pp.parent.kids.delete(pp.name);
+              hint = 'ccrypt a remplacé le fichier par sa version chiffrée .cpt. ccrypt -d la déchiffre (même mot de passe).';
+            } else {
+              if (!n.data.startsWith('CCRYPT-SIMULE')) { E('ccrypt: ' + f + ': not a ccrypt file'); break; }
+              const plain = decode(xor(b64d(n.data.split('\n')[1] || ''), pass), 'utf8');
+              const dest = f.replace(/\.cpt$/, '');
+              this.writeFile(dest, 'write', plain.text || '');
+              const pp = this.localParent(f); if (pp) pp.parent.kids.delete(pp.name);
+            }
+            break;
+          }
+          const sub = args[0];
+          const opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+          if (sub === 'enc') {
+            const dec = args.includes('-d');
+            const algo = args.find(a => /^-(aes|des|camellia)/.test(a)) || '-aes-256-cbc';
+            const inF = opt('-in'), outF = opt('-out');
+            let pass = opt('-pass') || opt('-k') || 'simule';
+            pass = String(pass).replace(/^pass:/, '');
+            if (!inF || !outF) { E('usage: openssl enc -aes-256-cbc -salt -in F -out G [-pass pass:MOT]'); break; }
+            const n = readF(inF);
+            if (!n) { E(`Can't open "${inF}" for reading, No such file or directory`); break; }
+            if (!dec) {
+              const data = 'Salted__SIMULE:' + garble(n.data, 10).replace(/[^A-Za-z0-9]/g, 'x') + '\n' + b64e(xor(utf8(n.data), pass + algo)).replace(/(.{64})/g, '$1\n') + '\n';
+              const e = this.writeFile(outF, 'write', data); if (e) E('openssl: ' + e);
+              else hint = `Chiffré en ${algo.slice(1)} (simulé). Le fichier d'origine existe toujours : openssl enc ne le supprime pas.`;
+            } else {
+              if (!n.data.startsWith('Salted__')) { E('bad magic number'); break; }
+              const plain = decode(xor(b64d(n.data.split('\n').slice(1).join('')), pass + algo), 'utf8');
+              const sum = (n.data.match(/^Salted__SIMULE:([A-Za-z0-9]+)/) || [])[1];
+              if (plain.bad != null || (sum && garble(plain.text || '', 10).replace(/[^A-Za-z0-9]/g, 'x') !== sum)) { E('bad decrypt'); hint = 'Mauvais mot de passe ou mauvais algorithme : impossible de déchiffrer.'; break; }
+              this.writeFile(outF, 'write', plain.text || '');
+            }
+            break;
+          }
+          if (sub === 'genrsa' || sub === 'genpkey') {
+            const outF = opt('-out') || 'privee.pem';
+            const id = garble(outF + this.user + this.now().getTime(), 12).replace(/[^A-Za-z0-9]/g, 'x').toLowerCase();
+            this.writeFile(outF, 'write', `-----BEGIN PRIVATE KEY-----\n(cle RSA simulee:${id} - a garder secrete, droits 600)\n-----END PRIVATE KEY-----\n`);
+            const n = readF(outF); if (n) n.mode = 0o600;
+            out = 'Generating RSA private key, 2048 bit long modulus (simulé)\n';
+            break;
+          }
+          if (sub === 'rsa') {
+            const inF = opt('-in'), outF = opt('-out');
+            if (!args.includes('-pubout') || !inF || !outF) { E('usage: openssl rsa -in privee.pem -pubout -out publique.pem'); break; }
+            const n = readF(inF);
+            if (!n) { E(`Can't open "${inF}" for reading`); break; }
+            this.writeFile(outF, 'write', `-----BEGIN PUBLIC KEY-----\n(cle publique simulee:${keyId(n.data)} - a diffuser)\n-----END PUBLIC KEY-----\n`);
+            out = 'writing RSA key\n';
+            break;
+          }
+          if (sub === 'pkeyutl' || sub === 'rsautl') {
+            const dec = args.includes('-decrypt');
+            const inF = opt('-in'), outF = opt('-out'), ink = opt('-inkey');
+            if (!inF || !outF || !ink) { E('usage: openssl pkeyutl -encrypt -pubin -inkey publique.pem -in F -out G'); break; }
+            const key = readF(ink), n = readF(inF);
+            if (!key) { E(`Can't open "${ink}" for reading`); break; }
+            if (!n) { E(`Can't open "${inF}" for reading`); break; }
+            if (!dec) {
+              if (!args.includes('-pubin')) hint = 'Sans -pubin, openssl attend une clé privée. Pour chiffrer pour quelqu\'un : -encrypt -pubin -inkey sa_cle_publique.pem.';
+              const data = 'RSA-SIMULE:' + keyId(key.data) + '\n' + b64e(xor(utf8(n.data), keyId(key.data))) + '\n';
+              this.writeFile(outF, 'write', data);
+            } else {
+              const m = n.data.match(/^RSA-SIMULE:([a-z0-9]+)\n/);
+              if (!m) { E('pkeyutl: ' + inF + ' n\'est pas un fichier chiffré RSA (simulé)'); break; }
+              if (m[1] !== keyId(key.data)) { E('Private key operation failed'); hint = 'Cette clé privée ne correspond pas à la clé publique utilisée pour chiffrer : seule la bonne clé privée déchiffre.'; break; }
+              const plain = decode(xor(b64d(n.data.split('\n')[1] || ''), m[1]), 'utf8');
+              this.writeFile(outF, 'write', plain.text || '');
+            }
+            break;
+          }
+          E(`openssl: '${sub || ''}' is an invalid command.`);
+          hint = 'Commandes simulées : enc, genrsa, rsa -pubout, pkeyutl -encrypt/-decrypt. Voir man openssl.';
+          break;
+        }
+        case 'tmux': {
+          const sub = args[0] || 'new';
+          const optT = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+          if (sub === 'ls' || sub === 'list-sessions') {
+            if (!this.tmuxSessions.size) { E('no server running on /tmp/tmux-1000/default', 1); break; }
+            out = [...this.tmuxSessions.entries()].map(([n, s]) => `${n}: ${s.windows} windows (created ${fmtDate(s.created)})${this.tmuxAttached === n ? ' (attached)' : ''}`).join('\n') + '\n';
+          } else if (sub === 'new' || sub === 'new-session' || !args.length) {
+            const n = optT('-s') || String(this.tmuxSessions.size);
+            if (this.tmuxSessions.has(n)) { E(`duplicate session: ${n}`); break; }
+            this.tmuxSessions.set(n, { windows: 1, panes: 1, created: this.now() });
+            if (!args.includes('-d')) { this.tmuxAttached = n; hint = `Session tmux « ${n} » attachée. Ctrl+b puis d pour te détacher sans la fermer (ici : tmux detach).`; }
+            else out = '';
+          } else if (sub === 'attach' || sub === 'a' || sub === 'attach-session') {
+            const n = optT('-t') || [...this.tmuxSessions.keys()][0];
+            if (!n || !this.tmuxSessions.has(n)) { E(`no sessions`, 1); hint = 'Crée d\'abord une session : tmux new -s travail'; break; }
+            this.tmuxAttached = n;
+            hint = `Rattaché à la session « ${n} » : tu retrouves tes fenêtres comme tu les avais laissées.`;
+          } else if (sub === 'detach' || sub === 'detach-client') {
+            if (!this.tmuxAttached) { E('no current client', 1); break; }
+            out = `[detached (from session ${this.tmuxAttached})]\n`;
+            this.tmuxAttached = null;
+          } else if (sub === 'kill-session') {
+            const n = optT('-t');
+            if (!n || !this.tmuxSessions.delete(n)) { E(`can't find session: ${n}`, 1); break; }
+            if (this.tmuxAttached === n) this.tmuxAttached = null;
+          } else if (sub === 'new-window' || sub === 'split-window') {
+            const n = optT('-t') || this.tmuxAttached;
+            if (!n || !this.tmuxSessions.has(n)) { E('no current session', 1); hint = 'Attache-toi d\'abord : tmux attach -t NOM'; break; }
+            const s2 = this.tmuxSessions.get(n);
+            if (sub === 'new-window') s2.windows++; else s2.panes++;
+            out = `${n}: ${s2.windows} fenêtre(s), ${s2.panes} panneau(x)\n`;
+          } else if (sub === 'kill-server') { this.tmuxSessions.clear(); this.tmuxAttached = null; }
+          else { E(`unknown command: ${sub}`); hint = 'tmux simulé : new -s NOM, ls, attach -t NOM, detach, new-window, split-window, kill-session -t NOM.'; }
+          break;
+        }
+        case 'useradd': case 'groupadd': case 'usermod': case 'userdel': case 'groupdel': {
+          if (this.eff() !== 'root') { E(`${name}: Permission denied.`, 1); hint = `L'administration demande root : sudo ${name} ...`; break; }
+          const optA = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+          const skip = new Set([optA('-G'), optA('-aG'), optA('-s'), optA('-d')]); const target = args.filter(a => !a.startsWith('-') && !skip.has(a))[0];
+          if (!target) { E(`Usage: ${name} [options] NOM`, 2); break; }
+          if (name === 'groupadd') {
+            if (this.groups[target] != null) { E(`groupadd: group '${target}' already exists`, 9); break; }
+            this.groups[target] = Math.max(...Object.values(this.groups)) + 1;
+          } else if (name === 'groupdel') {
+            if (this.groups[target] == null) { E(`groupdel: group '${target}' does not exist`, 6); break; }
+            delete this.groups[target];
+            Object.values(this.users).forEach(u => { u.groups = u.groups.filter(g => g !== target); });
+          } else if (name === 'useradd') {
+            if (this.users[target]) { E(`useradd: user '${target}' already exists`, 9); break; }
+            const extra = (optA('-G') || '').split(',').filter(Boolean);
+            const bad = extra.find(g => this.groups[g] == null);
+            if (bad) { E(`useradd: group '${bad}' does not exist`, 6); break; }
+            if (this.groups[target] == null) this.groups[target] = Math.max(...Object.values(this.groups)) + 1;
+            const uid = Math.max(...Object.values(this.users).map(u => u.uid)) + 1;
+            this.users[target] = { uid, gid: target, home: '/home/' + target, groups: [target, ...extra] };
+            if (args.includes('-m')) {
+              const home = this.peek('/home');
+              if (!home.kids.has(target)) { const d = mkDir(0o750, target, target); d.kids.set('.bashrc', mkFile(0o644, '# configuration du shell bash\n', target, target)); home.kids.set(target, d); }
+            }
+          } else if (name === 'usermod') {
+            if (!this.users[target]) { E(`usermod: user '${target}' does not exist`, 6); break; }
+            const gi = args.findIndex(a => a === '-G' || a === '-aG'); const list = (gi >= 0 ? args[gi + 1] || '' : '').split(',').filter(Boolean);
+            const bad = list.find(g => this.groups[g] == null);
+            if (bad) { E(`usermod: group '${bad}' does not exist`, 6); break; }
+            const u = this.users[target];
+            u.groups = args.includes('-a') || args.some(a => /^-[a-z]*a/.test(a)) ? [...new Set([...u.groups, ...list])] : [u.gid, ...list];
+            hint = 'Le nouvel utilisateur doit se reconnecter pour que ses groupes soient pris en compte (id le montre tout de suite ici).';
+          } else if (name === 'userdel') {
+            if (!this.users[target]) { E(`userdel: user '${target}' does not exist`, 6); break; }
+            delete this.users[target];
+            if (args.includes('-r')) { const home = this.peek('/home'); if (home) home.kids.delete(target); }
+          }
+          this.syncEtc();
+          break;
+        }
+        case 'gpg':
+          hint = 'gpg n\'est pas simulé ici : entraîne-toi avec openssl enc et pkeyutl, qui couvrent symétrique et asymétrique.';
+          break;
+        case 'git': {
+          const sub = args[0];
+          const rest = args.slice(1);
+          const findRepo = () => {
+            let parts = this.cwd.slice();
+            while (true) {
+              const n = this.peek('/' + parts.join('/'));
+              if (n && n.t === 'd' && n.kids.has('.git')) return { parts, dir: n, git: n.kids.get('.git').gitState };
+              if (!parts.length) return null;
+              parts.pop();
+            }
+          };
+          const snapshot = repo => {
+            const files = {};
+            const walk = (n, pre) => n.kids.forEach((k, kn) => {
+              if (kn === '.git') return;
+              if (k.t === 'd') walk(k, pre + kn + '/');
+              else if (k.t === 'f') files[pre + kn] = k.data;
+            });
+            walk(repo.dir, '');
+            return files;
+          };
+          const applyFiles = (repo, files) => {
+            [...repo.dir.kids.keys()].forEach(k => { if (k !== '.git') repo.dir.kids.delete(k); });
+            Object.entries(files).forEach(([path, data]) => {
+              const parts = path.split('/');
+              let cur = repo.dir;
+              parts.slice(0, -1).forEach(x => { if (!cur.kids.has(x)) cur.kids.set(x, mkDir(0o755, this.eff(), this.eff())); cur = cur.kids.get(x); });
+              cur.kids.set(parts[parts.length - 1], mkFile(0o644, data, this.eff(), this.eff()));
+            });
+          };
+          const headFiles = git => git.commits.length ? git.commits[git.commits.length - 1].files : {};
+          const newId = git => { let h = 2166136261; const seed = git.commits.length + ':' + this.now().getTime() + ':' + Math.random(); for (const ch of seed) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16).padStart(7, '0').slice(0, 7); };
+          if (sub === 'init') {
+            const target = rest.filter(a => !a.startsWith('-'))[0];
+            let dir = this.peek(this.pathOf(this.cwd));
+            if (target) { this.exec('mkdir', ['-p', target]); dir = this.peek(target.startsWith('/') ? target : this.pathOf(this.cwd) + '/' + target); }
+            if (!dir) { E('git init: répertoire introuvable'); break; }
+            if (dir.kids.has('.git')) { out = 'Reinitialized existing Git repository\n'; break; }
+            const g = mkDir(0o755, this.eff(), this.eff());
+            g.gitState = { branch: 'main', branches: { main: [] }, commits: [], staged: {}, remote: null, merging: false };
+            dir.kids.set('.git', g);
+            out = `Initialized empty Git repository in ${target ? target.replace(/\/?$/, '/') : ''}.git/\n`;
+            break;
+          }
+          if (sub === 'clone') {
+            const url = rest.filter(a => !a.startsWith('-'))[0];
+            if (!url) { E('usage: git clone URL [répertoire]'); break; }
+            const name2 = url.replace(/\/$/, '').split('/').pop();
+            const remote = this.gitRemotes[name2] || this.gitRemotes[name2 + '.git'];
+            if (!remote) { E(`fatal: repository '${url}' does not exist`, 128); hint = 'Dépôt distant simulé disponible : projet.git (git clone projet.git).'; break; }
+            const dirName = rest.filter(a => !a.startsWith('-'))[1] || name2.replace(/\.git$/, '');
+            if (this.peek(this.pathOf(this.cwd) + '/' + dirName)) { E(`fatal: destination path '${dirName}' already exists and is not an empty directory.`, 128); break; }
+            this.exec('mkdir', [dirName]);
+            const dir = this.peek(this.pathOf(this.cwd) + '/' + dirName);
+            const g = mkDir(0o755, this.eff(), this.eff());
+            const commits = JSON.parse(JSON.stringify(remote.commits));
+            g.gitState = { branch: 'main', branches: { main: commits }, commits, staged: {}, remote: name2.endsWith('.git') ? name2 : name2 + '.git', merging: false };
+            dir.kids.set('.git', g);
+            applyFiles({ dir }, headFiles(g.gitState));
+            out = `Cloning into '${dirName}'...\ndone.\n`;
+            break;
+          }
+          const repo = findRepo();
+          if (!repo) { E('fatal: not a git repository (or any of the parent directories): .git', 128); hint = 'Commence par git init dans le répertoire du projet, ou git clone projet.git.'; break; }
+          const git = repo.git;
+          git.commits = git.branches[git.branch];
+          if (sub === 'status') {
+            const files = snapshot(repo), head = headFiles(git);
+            const staged = Object.keys(git.staged).filter(f => git.staged[f] !== head[f]);
+            const modified = Object.keys(files).filter(f => head[f] !== undefined && files[f] !== head[f] && git.staged[f] === undefined);
+            const untracked = Object.keys(files).filter(f => head[f] === undefined && git.staged[f] === undefined);
+            const deleted = Object.keys(head).filter(f => files[f] === undefined);
+            out = `On branch ${git.branch}\n`;
+            if (git.merging) out += 'You have unmerged paths.\n  (fix conflicts and run "git commit")\n';
+            if (staged.length) out += 'Changes to be committed:\n' + staged.map(f => `\t${head[f] === undefined ? 'new file' : 'modified'}:   ${f}`).join('\n') + '\n';
+            if (modified.length || deleted.length) out += 'Changes not staged for commit:\n' + modified.map(f => `\tmodified:   ${f}`).join('\n') + deleted.map(f => `\tdeleted:    ${f}`).join('\n') + '\n';
+            if (untracked.length) out += 'Untracked files:\n' + untracked.map(f => '\t' + f).join('\n') + '\n';
+            if (!staged.length && !modified.length && !untracked.length && !deleted.length) out += 'nothing to commit, working tree clean\n';
+          } else if (sub === 'add') {
+            const files = snapshot(repo);
+            const targets = rest.includes('.') || rest.includes('-A') || rest.includes('--all') ? Object.keys(files) : rest.filter(a => !a.startsWith('-'));
+            if (!targets.length) { E('Nothing specified, nothing added.'); break; }
+            targets.forEach(f => {
+              const rel = f.replace(/^\.\//, '');
+              const hit = Object.keys(files).filter(x => x === rel || x.startsWith(rel.replace(/\/?$/, '/')));
+              if (!hit.length) { E(`fatal: pathspec '${f}' did not match any files`, 128); return; }
+              hit.forEach(x => { git.staged[x] = files[x]; });
+            });
+          } else if (sub === 'commit') {
+            const mi = rest.indexOf('-m');
+            const msg = mi >= 0 ? rest[mi + 1] : null;
+            if (!msg) { E('git commit: il faut un message : git commit -m "message"', 1); break; }
+            if (rest.includes('-a') || rest.includes('--all')) {
+              const files = snapshot(repo), head = headFiles(git);
+              Object.keys(files).forEach(f => { if (head[f] !== undefined) git.staged[f] = files[f]; });
+            }
+            const files = Object.assign({}, headFiles(git), git.staged);
+            if (JSON.stringify(files) === JSON.stringify(headFiles(git)) && !git.merging) { out = 'nothing to commit, working tree clean\n'; code = 1; break; }
+            const c = { id: newId(git), msg, files };
+            git.commits.push(c);
+            git.staged = {};
+            git.merging = false;
+            out = `[${git.branch} ${c.id}] ${msg}\n`;
+          } else if (sub === 'log') {
+            if (!git.commits.length) { E(`fatal: your current branch '${git.branch}' does not have any commits yet`, 128); break; }
+            out = git.commits.slice().reverse().map(c => `commit ${c.id}\nAuthor: ${this.eff()} <${this.eff()}@exemple.fr>\n\n    ${c.msg}\n`).join('\n');
+          } else if (sub === 'branch') {
+            const n = rest.filter(a => !a.startsWith('-'))[0];
+            if (!n) out = Object.keys(git.branches).map(b => (b === git.branch ? '* ' : '  ') + b).join('\n') + '\n';
+            else if (git.branches[n]) { E(`fatal: a branch named '${n}' already exists`, 128); }
+            else git.branches[n] = JSON.parse(JSON.stringify(git.commits));
+          } else if (sub === 'checkout' || sub === 'switch') {
+            const create = rest.includes('-b') || rest.includes('-c');
+            const n = rest.filter(a => !a.startsWith('-'))[0];
+            if (!n) { E(`usage: git ${sub} [-b] branche`); break; }
+            if (create) {
+              if (git.branches[n]) { E(`fatal: a branch named '${n}' already exists`, 128); break; }
+              git.branches[n] = JSON.parse(JSON.stringify(git.commits));
+            }
+            if (!git.branches[n]) { E(`error: pathspec '${n}' did not match any file(s) known to git`, 1); break; }
+            git.branch = n;
+            git.commits = git.branches[n];
+            git.staged = {};
+            applyFiles(repo, headFiles(git));
+            out = `Switched to ${create ? 'a new ' : ''}branch '${n}'\n`;
+          } else if (sub === 'merge') {
+            const n = rest.filter(a => !a.startsWith('-'))[0];
+            if (!n || !git.branches[n]) { E(`merge: ${n} - not something we can merge`, 1); break; }
+            const theirs = git.branches[n].length ? git.branches[n][git.branches[n].length - 1].files : {};
+            const ours = headFiles(git);
+            if (JSON.stringify(theirs) === JSON.stringify(ours)) { out = 'Already up to date.\n'; break; }
+            const conflicts = Object.keys(theirs).filter(f => ours[f] !== undefined && ours[f] !== theirs[f]);
+            const merged = Object.assign({}, ours, theirs);
+            conflicts.forEach(f => { merged[f] = `<<<<<<< HEAD\n${ours[f]}=======\n${theirs[f]}>>>>>>> ${n}\n`; });
+            applyFiles(repo, merged);
+            if (conflicts.length) {
+              git.merging = true;
+              err += conflicts.map(f => `CONFLICT (content): Merge conflict in ${f}`).join('\n') + '\nAutomatic merge failed; fix conflicts and then commit the result.\n';
+              code = 1;
+              hint = 'Conflit : ouvre le fichier, choisis le bon contenu entre <<<<<<< et >>>>>>>, enlève les marqueurs, puis git add et git commit.';
+            } else {
+              git.commits.push({ id: newId(git), msg: `Merge branch '${n}'`, files: merged });
+              out = `Merge made by the 'ort' strategy.\n`;
+            }
+          } else if (sub === 'remote') {
+            if (rest[0] === 'add') { git.remote = rest[2]; out = ''; }
+            else out = git.remote ? `origin\t${git.remote} (fetch)\norigin\t${git.remote} (push)\n` : '';
+          } else if (sub === 'push') {
+            if (!git.remote) { E('fatal: No configured push destination.', 128); hint = 'Ajoute un dépôt distant : git remote add origin projet.git'; break; }
+            const remote = this.gitRemotes[git.remote] || (this.gitRemotes[git.remote] = { branch: 'main', commits: [] });
+            const remoteHead = remote.commits.length ? remote.commits[remote.commits.length - 1].id : null;
+            const localIds = git.commits.map(c => c.id);
+            if (remoteHead && !localIds.includes(remoteHead)) {
+              E(` ! [rejected]        ${git.branch} -> ${git.branch} (non-fast-forward)\nerror: failed to push some refs to '${git.remote}'`, 1);
+              hint = 'Le dépôt distant a avancé sans toi : git pull d\'abord, résous les éventuels conflits, puis git push.';
+              break;
+            }
+            remote.commits = JSON.parse(JSON.stringify(git.commits));
+            out = `To ${git.remote}\n   ${remoteHead || '0000000'}..${localIds[localIds.length - 1] || ''}  ${git.branch} -> ${git.branch}\n`;
+          } else if (sub === 'pull') {
+            if (!git.remote) { E('fatal: No configured remote repository.', 128); break; }
+            const remote = this.gitRemotes[git.remote];
+            if (!remote) { E(`fatal: '${git.remote}' does not appear to be a git repository`, 128); break; }
+            const localIds = git.commits.map(c => c.id);
+            const remoteHead = remote.commits.length ? remote.commits[remote.commits.length - 1].id : null;
+            if (remoteHead && localIds.includes(remoteHead)) { out = 'Already up to date.\n'; break; }
+            git.branches[git.branch] = JSON.parse(JSON.stringify(remote.commits));
+            git.commits = git.branches[git.branch];
+            applyFiles(repo, headFiles(git));
+            out = `Updating ${localIds[localIds.length - 1] || '0000000'}..${remoteHead}\nFast-forward\n`;
+          } else if (sub === 'diff') {
+            const files = snapshot(repo), head = headFiles(git);
+            Object.keys(files).filter(f => head[f] !== undefined && files[f] !== head[f]).forEach(f => {
+              out += `diff --git a/${f} b/${f}\n` + diffLines(lines(head[f]), lines(files[f])).join('\n') + '\n';
+            });
+          } else {
+            E(`git: '${sub || ''}' is not a git command. See 'git --help'.`, 1);
+            hint = 'git simulé : init, clone, status, add, commit, log, branch, checkout, merge, remote, push, pull, diff.';
+          }
+          break;
+        }
         case 'nano': case 'vim': case 'vi': case 'code': case 'gedit': case 'geany': case 'emacs':
           hint = `${name} ouvrirait un éditeur${['nano', 'vim', 'vi'].includes(name) ? ' dans le terminal' : ' dans une fenêtre'}. Ici, pas d'éditeur : écris dans un fichier avec echo "texte" > fichier (ou >> pour ajouter une ligne).`;
           break;
@@ -1793,14 +2565,14 @@ Clavier : TAB complète, ↑ ↓ historique, Ctrl+C interrompt, Ctrl+Z suspend, 
         if (!this.can(src, 4)) return `cp: cannot open '${label}' for reading: Permission denied\n`;
         const ex = parent.kids.get(name);
         const f = clone(src);
-        if (!keep) { f.owner = me; f.group = USERS[me].gid; f.mode = src.mode & ~this.umask & 0o777; f.mtime = this.now(); delete f.acl; }
+        if (!keep) { f.owner = me; f.group = this.users[me].gid; f.mode = src.mode & ~this.umask & 0o777; f.mtime = this.now(); delete f.acl; }
         if (ex && ex.t === 'f') { if (!this.can(ex, 2)) return `cp: cannot create regular file '${label}': Permission denied\n`; if (!keep) { f.mode = ex.mode; f.owner = ex.owner; f.group = ex.group; } }
         parent.kids.set(name, f);
         return '';
       }
       if (!this.can(src, 4) || !this.can(src, 1)) return `cp: cannot access '${label}': Permission denied\n`;
       let d = parent.kids.get(name);
-      if (!d) { d = mkDir(keep ? src.mode : src.mode & ~this.umask & 0o777, keep ? src.owner : me, keep ? src.group : USERS[me].gid); d.mtime = keep ? src.mtime : this.now(); if (keep && src.acl) d.acl = JSON.parse(JSON.stringify(src.acl)); parent.kids.set(name, d); }
+      if (!d) { d = mkDir(keep ? src.mode : src.mode & ~this.umask & 0o777, keep ? src.owner : me, keep ? src.group : this.users[me].gid); d.mtime = keep ? src.mtime : this.now(); if (keep && src.acl) d.acl = JSON.parse(JSON.stringify(src.acl)); parent.kids.set(name, d); }
       let problem = '';
       src.kids.forEach((k, kn) => { problem += this.copyNode(k, d, kn, label + '/' + kn, keep); });
       return problem;

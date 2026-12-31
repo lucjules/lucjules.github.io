@@ -75,7 +75,8 @@ const PARTS = [
   { id: 'p2', title: 'Éditer et travailler à distance', td: 'TD 2' },
   { id: 'p3', title: 'Redirections, filtres, codage', td: 'TD 3' },
   { id: 'p4', title: 'Utilisateurs et droits', td: 'TD 4' },
-  { id: 'p5', title: 'Programmes et processus', td: 'Aide-mémoire' }
+  { id: 'p5', title: 'Programmes et processus', td: 'Aide-mémoire' },
+  { id: 'p6', title: 'Pratiquer et administrer', td: 'Atelier' }
 ];
 
 const LESSONS = [
@@ -916,4 +917,170 @@ kill 1`)}
     retenir: ['Processus = programme qui tourne, identifié par son PID ; ps, ps -ef.', 'commande & = arrière-plan ; Ctrl+Z suspend, bg relance derrière, fg ramène devant, jobs liste.', 'Ctrl+C arrête ; kill PID (ou %N) demande l\'arrêt, kill -9 force.'],
     ex: ['l23-q1', 'l23-q2', 'l23-q3', 'l23-q4', 'l23-t1', 'l23-t2']
   }
+  ,
+  /* =================================================================== PARTIE 6 : PRATIQUER */
+  {
+    id: 'l24', part: 'p6', title: 'ssh en pratique : confiance, clés, alias', skill: 'Se connecter à serveur, vérifier son empreinte, installer sa clé, définir un alias',
+    lead: "Le terminal simulé contient maintenant une deuxième machine, « serveur » : tout ce qui suit s'exécute pour de vrai, session distante comprise. Programme de référence : R1.04, travail à distance. Sources : pages de manuel OpenSSH (ssh, ssh-keygen, ssh-copy-id, ssh_config).",
+    obj: ['Ouvrir et fermer une session ssh, lancer une commande distante', 'Comprendre known_hosts et l\'empreinte du serveur', 'Générer une clé ed25519 et l\'installer avec ssh-copy-id', 'Définir un alias dans ~/.ssh/config'],
+    body: () => `
+<h2>Une machine distante dans le simulateur</h2>
+<p>La machine <strong>serveur</strong> a son propre système de fichiers, son répertoire personnel, ses dossiers Documents, TP, COURS et ARCHIVES. L'invite montre toujours où tu es : <code>etudiant@intro</code> ici, <code>etudiant@serveur</code> là-bas.</p>
+${ex(`ssh serveur
+hostname
+ls
+exit`, { long: true })}
+<p>${c('ssh machine commande')} lance une seule commande là-bas, sans ouvrir de session : pratique dans un script.</p>
+${ex(`ssh serveur cat Documents/rapport-distant.txt`)}
+<h2>La confiance : known_hosts</h2>
+<p>À la première connexion, ssh ne connaît pas le serveur : il montre l'<strong>empreinte</strong> de sa clé d'hôte et demande confirmation. En répondant <code>yes</code>, l'empreinte est enregistrée dans ${c('~/.ssh/known_hosts')}. Aux connexions suivantes, ssh compare : si la clé a changé, il bloque avec <code>REMOTE HOST IDENTIFICATION HAS CHANGED</code>. Deux causes possibles : le serveur a été réinstallé, ou quelqu'un intercepte la connexion. On vérifie la nouvelle empreinte par un autre canal, puis on retire l'ancienne ligne avec ${c('ssh-keygen -R serveur')}.</p>
+${note('attention', 'Le réflexe à prendre', '<p>Ne réponds jamais <code>yes</code> machinalement : compare l\'empreinte affichée avec celle annoncée par l\'administrateur du serveur. C\'est ce qui empêche de taper ton mot de passe sur une fausse machine.</p>')}
+<h2>Clé ed25519 et ssh-copy-id</h2>
+<p>ed25519 est l'algorithme de clé moderne recommandé : clés courtes, rapide, sûr. ${c('ssh-copy-id')} ajoute ta clé publique dans ${c('~/.ssh/authorized_keys')} du serveur ; ensuite, plus de mot de passe.</p>
+${ex(`ssh-keygen -t ed25519
+ssh-copy-id serveur
+ssh serveur hostname`)}
+<h2>Alias : ~/.ssh/config</h2>
+<p>Pour ne pas retaper compte et machine à chaque fois :</p>
+${ex(`mkdir -p ~/.ssh
+echo "Host distant" >> ~/.ssh/config
+echo "  HostName serveur" >> ~/.ssh/config
+ssh distant hostname`)}
+<p>On peut aussi y mettre ${c('User')}, ${c('Port')} ou ${c('IdentityFile')}. scp, sftp et rsync utilisent le même fichier.</p>
+`,
+    retenir: ['ssh machine ouvre une session, ssh machine commande lance une commande, exit ferme.', 'Première connexion : vérifier l\'empreinte, elle part dans ~/.ssh/known_hosts.', 'ssh-keygen -t ed25519 + ssh-copy-id = connexion sans mot de passe.', '~/.ssh/config définit des alias Host / HostName / User.'],
+    ex: ['l24-q1', 'l24-q2', 'l24-q3', 'l24-t1', 'l24-t2', 'l24-t3', 'l24-w1']
+  },
+  {
+    id: 'l25', part: 'p6', title: 'Transferts en pratique : scp, sftp, rsync', skill: 'Copier et synchroniser avec la machine serveur, dans les deux sens',
+    lead: "scp, sftp et rsync fonctionnent maintenant pour de vrai avec la machine serveur : les fichiers bougent, la correction regarde l'état des deux machines. Sources : pages de manuel scp, sftp, rsync.",
+    obj: ['Récupérer et envoyer avec scp, répertoires avec -r', 'Utiliser une session sftp : get, put, lls', 'Synchroniser avec rsync -av, --delete, et le / final'],
+    body: () => `
+<h2>scp dans les deux sens</h2>
+${ex(`scp serveur:TP/tp3.java .
+cat tp3.java
+scp Documents/rapport.txt serveur:Documents/`)}
+<p>Le chemin après les deux-points part du répertoire personnel distant. Destination terminée par ${c('/')} : le fichier garde son nom dedans.</p>
+<h2>sftp, session interactive</h2>
+${ex(`sftp serveur
+ls
+get COURS/R1.04/notes.txt
+exit`, { long: true })}
+<p>Dans sftp, ${c('ls')} et ${c('cd')} agissent là-bas, ${c('lls')} et ${c('lcd')} ici. ${c('put')} envoie, ${c('get')} récupère.</p>
+<h2>rsync : ne transférer que ce qui a changé</h2>
+${ex(`rsync -av Documents/ serveur:ARCHIVES
+rsync -av Documents/ serveur:ARCHIVES`)}
+<p>Deuxième passage : <strong>0 fichier transféré</strong>. rsync a comparé et n'a rien trouvé à faire. Avec ${c('--delete')}, la destination devient un miroir exact : ce qui a disparu de la source est supprimé là-bas. À réserver aux sauvegardes assumées.</p>
+${tbl(['Commande', 'Résultat'], [[c('rsync -a Documents serveur:ARCHIVES'), 'ARCHIVES/Documents/…'], [c('rsync -a Documents/ serveur:ARCHIVES'), 'ARCHIVES/… (le contenu)'], [c('rsync -av --delete Documents/ serveur:ARCHIVES'), 'miroir exact, suppressions comprises']])}
+`,
+    retenir: ['scp machine:chemin . récupère ; scp fichier machine:répertoire/ envoie ; -r pour un répertoire.', 'sftp : get récupère, put envoie, lls regarde en local.', 'rsync -av ne transfère que les différences ; --delete fait un miroir ; le / final copie le contenu.'],
+    ex: ['l25-q1', 'l25-q2', 'l25-q3', 'l25-t1', 'l25-t2', 'l25-t3', 'l25-t4', 'l25-w1']
+  },
+  {
+    id: 'l26', part: 'p6', title: 'openssl en pratique : symétrique et RSA', skill: 'Chiffrer et déchiffrer avec un mot de passe, puis avec une paire de clés',
+    lead: "openssl enc, genrsa, rsa -pubout et pkeyutl s'exécutent dans le simulateur : le fichier chiffré est illisible, le déchiffré doit être identique, diff le prouve. Sources : pages de manuel OpenSSL (enc, genrsa, rsa, pkeyutl).",
+    obj: ['Chiffrer/déchiffrer en AES avec un mot de passe', 'Générer une clé RSA et extraire la clé publique', 'Chiffrer avec la publique, déchiffrer avec la privée', 'ccrypt comme alternative simple'],
+    body: () => `
+<h2>Symétrique : openssl enc</h2>
+${ex(`echo "Je suis clair" > clair.txt
+openssl enc -aes-256-cbc -salt -in clair.txt -out chiffre.txt -pass pass:secret
+cat chiffre.txt
+openssl enc -aes-256-cbc -d -in chiffre.txt -out dechiffre.txt -pass pass:secret
+diff clair.txt dechiffre.txt`)}
+<p>Le fichier d'origine existe toujours après chiffrement : ${c('openssl enc')} ne le supprime pas, à toi de décider. Mauvais mot de passe ou mauvais algorithme au déchiffrement : <code>bad decrypt</code>.</p>
+<h2>Asymétrique : RSA de bout en bout</h2>
+${ex(`openssl genrsa -out privee.pem 2048
+openssl rsa -in privee.pem -pubout -out publique.pem
+openssl pkeyutl -encrypt -pubin -inkey publique.pem -in clair.txt -out clair.rsa
+openssl pkeyutl -decrypt -inkey privee.pem -in clair.rsa -out clair2.txt
+diff clair.txt clair2.txt`)}
+<p>La clé privée générée est en <strong>600</strong>. On diffuse ${c('publique.pem')}, on garde ${c('privee.pem')} secrète. Les anciennes versions écrivent ${c('rsautl')} au lieu de ${c('pkeyutl')}.</p>
+<h2>ccrypt</h2>
+<p>${c('ccrypt fichier')} remplace le fichier par ${c('fichier.cpt')} ; ${c('ccrypt -d fichier.cpt')} fait l'inverse. Ici, ${c('-K motdepasse')} évite la saisie interactive.</p>
+`,
+    retenir: ['openssl enc -aes-256-cbc -salt -in F -out G ; -d pour déchiffrer, même mot de passe.', 'genrsa crée la privée (600), rsa -pubout extrait la publique.', 'pkeyutl -encrypt -pubin -inkey publique ; -decrypt -inkey privée.', 'diff silencieux = aller-retour parfait.'],
+    ex: ['l26-q1', 'l26-q2', 'l26-q3', 'l26-t1', 'l26-t2', 'l26-t3']
+  },
+  {
+    id: 'l27', part: 'p6', title: 'tmux, administration et apt', skill: 'Garder une session vivante, créer comptes et groupes, installer des paquets',
+    lead: "Les gestes d'administration du programme R1.04, pratiqués dans le simulateur : tmux, useradd, groupadd, usermod, apt. Sources : pages de manuel tmux, useradd, usermod, apt.",
+    obj: ['Créer, lister, attacher, détacher une session tmux', 'Créer un groupe et un compte avec son répertoire', 'Ajouter un utilisateur à un groupe sans écraser les autres', 'apt update, search, install, list'],
+    body: () => `
+<h2>tmux : la session survit aux coupures</h2>
+${ex(`tmux new -d -s travail
+tmux ls
+tmux attach -t travail
+tmux detach
+tmux ls`)}
+<p>Sur un vrai serveur, ${c('Ctrl+b')} puis ${c('d')} détache, ${c('Ctrl+b')} puis ${c('c')} crée une fenêtre, ${c('%')} coupe en panneaux. Ici, ${c('tmux new-window')} et ${c('tmux split-window')} font la même chose en commande.</p>
+<h2>Comptes et groupes</h2>
+${ex(`sudo groupadd projet
+sudo useradd -m -G projet,info lea
+id lea
+sudo usermod -aG sudo lea
+groups lea`)}
+<p>Tout demande root, d'où ${c('sudo')}. ${c('-m')} crée le répertoire personnel, ${c('-G')} les groupes supplémentaires. Piège : ${c('usermod -G')} sans ${c('-a')} <strong>remplace</strong> les groupes au lieu d'ajouter. Les comptes vivent dans ${c('/etc/passwd')} et ${c('/etc/group')}, mis à jour en direct.</p>
+<h2>apt : installer proprement</h2>
+${ex(`sudo apt update
+apt search terminal
+sudo apt install htop
+apt list --installed`)}
+<p>Ordre à retenir : ${c('update')} d'abord (rafraîchir la liste), ${c('search')} pour chercher, ${c('install')} ensuite. Sans sudo, apt refuse : le verrou des paquets appartient à root.</p>
+`,
+    retenir: ['tmux new -s nom, ls, attach -t nom, Ctrl+b d pour détacher.', 'sudo groupadd, sudo useradd -m -G groupes nom, id pour vérifier.', 'usermod -aG ajoute ; sans -a, -G remplace.', 'sudo apt update, puis install ; search et list sans sudo.'],
+    ex: ['l27-q1', 'l27-q2', 'l27-q3', 'l27-q4', 'l27-t1', 'l27-t2', 'l27-t3']
+  },
+  {
+    id: 'l28', part: 'p6', title: 'git complet : branches, conflits, push et pull', skill: 'Versionner un projet, brancher, fusionner, résoudre un conflit, pousser et tirer',
+    lead: "git au-delà de clone : init, status, add, commit, log, branches, merge avec vrai conflit à résoudre, push et pull vers le dépôt distant simulé projet.git. Sources : documentation Git (git-scm.com) et pages de manuel git.",
+    obj: ['Initialiser un dépôt et enregistrer des commits', 'Cloner, modifier, pousser ; tirer avec pull', 'Créer une branche, fusionner, résoudre un conflit'],
+    body: () => `
+<h2>Le cycle de base</h2>
+${ex(`git clone projet.git
+cd projet
+git status
+echo "ma ligne" >> main.txt
+git status
+git add main.txt
+git commit -m "Ajoute ma ligne"
+git log
+git push`)}
+<p>${c('status')} est la boussole : fichiers non suivis, modifiés, préparés. ${c('add')} prépare, ${c('commit -m')} enregistre, ${c('push')} envoie sur le dépôt distant, ${c('pull')} récupère le travail des autres. Push rejeté « non-fast-forward » : pull d'abord.</p>
+<h2>Branches et conflit</h2>
+${ex(`git checkout -b essai
+echo "version essai" > main.txt
+git commit -a -m "Version essai"
+git checkout main
+echo "version main" > main.txt
+git commit -a -m "Version main"
+git merge essai
+cat main.txt`)}
+<p>Les deux branches ont modifié la même ligne : git ne peut pas choisir. Le fichier contient les marqueurs ${c('<<<<<<<')}, ${c('=======')}, ${c('>>>>>>>')}. On réécrit le contenu voulu, puis ${c('git add')} et ${c('git commit')} terminent la fusion.</p>
+${note('methode', 'Méthode conflit', '<p>1. Lire les deux versions entre les marqueurs. 2. Écrire le contenu final, sans marqueurs. 3. Tester. 4. git add le fichier. 5. git commit. Ne jamais commiter un fichier qui contient encore des marqueurs.</p>')}
+`,
+    retenir: ['status, add, commit -m, log : le cycle local.', 'clone, push, pull : le cycle distant ; push rejeté = pull d\'abord.', 'checkout -b branche, merge branche ; conflit = choisir, add, commit.'],
+    ex: ['l28-q1', 'l28-q2', 'l28-q3', 'l28-q4', 'l28-t1', 'l28-t2', 'l28-t3']
+  },
+  {
+    id: 'l29', part: 'p6', title: 'Compte rendu de TP et DS système', skill: 'Rédiger un compte rendu reproductible et aborder un DS au format type',
+    lead: "Le format générique des épreuves système : compte rendu de TP et DS sur terminal. Aucune date, que de la méthode durable, valable pour toutes les promotions.",
+    obj: ['Structurer un compte rendu : objectif, démarche, résultat, conclusion', 'Noter les commandes exactes et les sorties qui prouvent', 'Stratégie DS : man, vérifier l\'état, tester avant de rendre'],
+    body: () => `
+<h2>Le compte rendu qui se corrige tout seul</h2>
+${tbl(['Section', 'Contenu'], [['Objectif', 'Ce qu\'on cherche à obtenir, en une ou deux phrases.'], ['Démarche / commandes', 'Les commandes exactes, dans l\'ordre, avec les options expliquées quand elles comptent.'], ['Résultat', 'La sortie qui prouve : ls -l, id, diff silencieux, capture de l\'état final.'], ['Conclusion', 'Ce qui a marché, ce qui a coincé, ce qu\'on ferait autrement.']])}
+<p>Exemple de preuve plutôt que d'affirmation : au lieu de « j'ai protégé le fichier », écrire la commande ${c('chmod 600 secret.txt')} suivie de la sortie de ${c('ls -l secret.txt')} montrant <code>-rw-------</code>.</p>
+<h2>DS système, format type</h2>
+<ul>
+<li><strong>Lire tout le sujet d'abord</strong>, repérer les questions indépendantes, commencer par celles qu'on sait faire.</li>
+<li><strong>man est autorisé</strong> dans l'esprit de la matière : synopsis et options plutôt que mémoire approximative.</li>
+<li><strong>Vérifier l'état après chaque commande</strong> : pwd, ls -l, id, cat. La plupart des points se perdent sur un répertoire ou des droits non vérifiés.</li>
+<li><strong>Tester le cas limite</strong> : fichier vide, répertoire non vide, droit manquant, mauvaise clé.</li>
+<li><strong>Relire avant de rendre</strong> : les fichiers demandés existent-ils, au bon endroit, avec les bons droits et le bon contenu ?</li>
+</ul>
+<p>Les exercices ci-dessous sont au format : un squelette de compte rendu à produire, un mini-DS complet sur terminal, et le réflexe man.</p>
+`,
+    retenir: ['Compte rendu : objectif, commandes exactes, résultat prouvé, conclusion.', 'Une sortie de commande vaut mieux qu\'une affirmation.', 'DS : tout lire, man, vérifier l\'état, tester les limites, relire.'],
+    ex: ['l29-q1', 'l29-q2', 'l29-q3', 'l29-t1', 'l29-t2', 'l29-w1']
+  }
+
 ];
