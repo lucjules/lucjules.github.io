@@ -294,19 +294,36 @@ const SQLE = (() => {
   }
 
   const fmt = v => v === null ? 'NULL' : isF(v) ? (Number.isInteger(v.v) ? v.v.toFixed(1) : String(+v.v.toFixed(6))) : String(v);
-  const keyRow = r => JSON.stringify(r.map(v => v === null ? null : typeof v === 'string' ? norm(v) : nv(v)));
+  /* valeur normalisée pour comparaison : texte sans accents ni casse, nombres arrondis
+     à 10 chiffres significatifs pour absorber les erreurs de flottant (0,1 + 0,2) */
+  const keyVal = v => v === null ? null : typeof v === 'string' ? norm(v) : typeof nv(v) === 'number' ? Number(nv(v).toPrecision(10)) : nv(v);
+  const keyRow = r => JSON.stringify(r.map(keyVal));
 
-  /* compare le résultat d'un élève à celui de la requête de référence */
+  /* compare le résultat d'un élève à celui de la requête de référence.
+     L'ordre des colonnes ne compte pas : SELECT prénom, nom vaut SELECT nom, prénom.
+     On cherche donc une permutation des colonnes de l'élève qui rende les lignes égales
+     (en multi-ensemble, ou dans l'ordre si un tri est demandé). */
   function compare(got, exp, ordered) {
     if (got.cols.length !== exp.cols.length) return [false, `Ton résultat a ${got.cols.length} colonne${got.cols.length > 1 ? 's' : ''}, on en attend ${exp.cols.length}.`];
-    const g = got.rows.map(keyRow), e = exp.rows.map(keyRow);
-    if (g.length !== e.length) {
-      const diff = g.length > e.length ? 'trop de lignes' : 'pas assez de lignes';
+    if (got.rows.length !== exp.rows.length) {
+      const diff = got.rows.length > exp.rows.length ? 'trop de lignes' : 'pas assez de lignes';
       return [false, `Ton résultat contient ${got.rows.length} ligne${got.rows.length > 1 ? 's' : ''} (${diff}) : on en attend ${exp.rows.length}.`];
     }
-    const sg = [...g].sort(), se = [...e].sort();
-    for (let i = 0; i < sg.length; i++) if (sg[i] !== se[i]) return [false, 'Le nombre de lignes est bon, mais le contenu ne correspond pas : vérifie les colonnes choisies et ta condition.'];
-    if (ordered) for (let i = 0; i < g.length; i++) if (g[i] !== e[i]) return [false, 'Les bonnes lignes sont là, mais pas dans le bon ordre : vérifie ORDER BY (ASC ou DESC).'];
+    const e = exp.rows.map(keyRow), se = [...e].sort();
+    const n = exp.cols.length, perm = [], used = new Array(n).fill(false);
+    let contenuOk = false, ordreOk = false;
+    (function essayer() {
+      if (ordreOk) return;
+      if (perm.length === n) {
+        const g = got.rows.map(r => keyRow(perm.map(j => r[j])));
+        const sg = [...g].sort();
+        if (sg.every((k, i) => k === se[i])) { contenuOk = true; if (!ordered || g.every((k, i) => k === e[i])) ordreOk = true; }
+        return;
+      }
+      for (let j = 0; j < n; j++) if (!used[j]) { used[j] = true; perm.push(j); essayer(); perm.pop(); used[j] = false; if (ordreOk) return; }
+    })();
+    if (!contenuOk) return [false, 'Le nombre de lignes est bon, mais le contenu ne correspond pas : vérifie les colonnes choisies et ta condition.'];
+    if (!ordreOk) return [false, 'Les bonnes lignes sont là, mais pas dans le bon ordre : vérifie ORDER BY (ASC ou DESC).'];
     return [true, 'Le résultat correspond exactement à celui attendu.'];
   }
   return { run, parse, fmt, compare, norm, SqlError, like, F };
