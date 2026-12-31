@@ -290,6 +290,38 @@ window.CARTES_DONNEES = {
   {
    "f": "Lien symbolique : création ?",
    "v": "ln -s cible lien"
+  }  ,
+  {
+   "f": "Première connexion ssh : que vérifier ?",
+   "v": "L'empreinte du serveur, comparée à celle de l'administrateur ; elle part dans ~/.ssh/known_hosts."
+  },
+  {
+   "f": "Installer sa clé publique sur un serveur ?",
+   "v": "ssh-keygen -t ed25519, puis ssh-copy-id compte@machine : elle va dans ~/.ssh/authorized_keys distant."
+  },
+  {
+   "f": "Alias ssh ?",
+   "v": "Dans ~/.ssh/config : Host alias, HostName machine, User compte. Puis ssh alias."
+  },
+  {
+   "f": "rsync : miroir exact ?",
+   "v": "rsync -av --delete source/ machine:destination (le / copie le contenu, --delete supprime là-bas les disparus)."
+  },
+  {
+   "f": "Chiffrer un fichier avec un mot de passe ?",
+   "v": "openssl enc -aes-256-cbc -salt -in f -out g ; déchiffrer avec -d et le même mot de passe."
+  },
+  {
+   "f": "Chiffrer pour quelqu'un en RSA ?",
+   "v": "Avec sa clé publique : openssl pkeyutl -encrypt -pubin -inkey publique.pem ; il déchiffre avec sa clé privée."
+  },
+  {
+   "f": "tmux : créer, lister, rattacher, détacher ?",
+   "v": "tmux new -s nom ; tmux ls ; tmux attach -t nom ; Ctrl+b puis d."
+  },
+  {
+   "f": "git : cycle complet ?",
+   "v": "status, add, commit -m, push ; pull pour récupérer ; checkout -b branche, merge branche."
   }
  ],
  "sql": [

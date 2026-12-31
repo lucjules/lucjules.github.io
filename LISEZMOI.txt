@@ -17,7 +17,7 @@ algo/index.html                 Algorithmique : cycle1.html, cycle2.html, cycle3
                                 ds-machine.html (lecture de code, tests automatiques, agrégations, DS blanc ; moteur assets/exalgo-moteur.js)
 algo/ressources-cycle3/         projets NetBeans du cycle 3 (Cycle3.zip, analyseTableaux.zip)
 algo/ressources-cycle4/         projet NetBeans du cycle 4 (Statuettes.zip)
-systeme/index.html              Système : intro-systeme.html (cours R1.04, scripts dans systeme/intro/), sae-103.html (guide de la SAE 1.03 : installer un poste)
+systeme/index.html              Système : intro-systeme.html (cours R1.04, 29 leçons dont atelier pratiqué ssh/scp/sftp/rsync/openssl/tmux/git sur machine distante simulée, scripts dans systeme/intro/), sae-103.html (guide de la SAE 1.03 : installer un poste)
 sql/index.html                  Bases de données : sql-requetes-simples.html, exercices-requetes.html (+ .js), acsi-mcd.html, conversion-ldd.html, requetes-avancees.html
 management/index.html           Management : introduction.html, chapitre1.html
 web/index.html                  Développement web R1.02 : fondations.html, mise-en-page.html, formulaires.html,
