@@ -5,6 +5,28 @@
 let PRESET={};
 const K=(root,k)=>$('[data-k="'+k+'"]',root);
 function fld(k,label,val,cls){const v=PRESET[k]!==undefined?PRESET[k]:val;return '<label class="field"><span>'+label+'</span><input class="inp '+(cls||'')+'" data-k="'+k+'" value="'+esc(v)+'" inputmode="text" autocomplete="off" spellcheck="false"></label>';}
+/* Valeurs des manipulateurs conservées d'une visite à l'autre, par outil
+   (clé « maths-manipulateurs-v1 »). Une valeur imposée par une leçon (PRESET) reste prioritaire
+   à l'affichage et n'écrase pas la valeur gardée tant que l'élève ne modifie rien. */
+const MANIP_KEY='maths-manipulateurs-v1';
+function manipLire(){try{const o=JSON.parse(localStorage.getItem(MANIP_KEY));return o&&typeof o==='object'?o:{}}catch(e){return{}}}
+function persisterManipulateur(root,id){
+  if(!root||!id)return;
+  const champs=$$('[data-k]',root).filter(e=>e.tagName==='INPUT'||e.tagName==='TEXTAREA'||e.tagName==='SELECT');
+  if(!champs.length)return;
+  const garde=(manipLire()[id]||{});
+  let restaure=false;
+  champs.forEach(e=>{
+    if(PRESET[e.dataset.k]===undefined&&typeof garde[e.dataset.k]==='string'&&e.value!==garde[e.dataset.k]){
+      e.value=garde[e.dataset.k];restaure=true;
+    }
+    e.addEventListener('input',()=>{
+      try{const tout=manipLire();tout[id]=tout[id]||{};tout[id][e.dataset.k]=e.value;
+        localStorage.setItem(MANIP_KEY,JSON.stringify(tout));}catch(err){/* stockage indisponible */}
+    });
+  });
+  if(restaure)champs[0].dispatchEvent(new Event('input',{bubbles:true}));
+}
 function wire(root,ids,fn){
   const run=()=>{
     try{fn();}catch(e){const o=$('.out',root);if(o)o.innerHTML='<span class="err">'+esc(e.message||String(e))+'</span>';}

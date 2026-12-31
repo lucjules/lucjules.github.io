@@ -246,7 +246,7 @@ function mountDemos(root) {
       if (nom === 'demi' || nom === 'complet') wAdder(body, nom);
       else if (nom === 'circf') wFonc(body);
       else if (nom === 'timer') wTimer(body);
-      else { const t = TOOLS.find(x => x.id === nom); if (t) t.fn(body); else body.textContent = 'Outil introuvable : ' + nom; }
+      else { const t = TOOLS.find(x => x.id === nom); if (t) { t.fn(body); persisterManipulateur(body, nom); } else body.textContent = 'Outil introuvable : ' + nom; }
     } finally { PRESET = {}; }
   });
 }
@@ -465,7 +465,7 @@ function renderTools() {
   el.innerHTML = '<div class="head"><span class="eyebrow">Vérification</span><h2>Calculateurs</h2><p class="lead">Pour contrôler tes résultats : chaque outil montre les étapes, comme tu dois les écrire en copie.</p></div>' +
     '<div class="tabs" role="tablist">' + TOOLS_ON.map((t, i) => '<button class="chip" role="tab" data-t="' + t.id + '" aria-selected="' + (i === 0) + '">' + esc(t.name) + '</button>').join('') + '</div>' +
     TOOLS_ON.map((t, i) => '<div class="tpanel" id="tp-' + t.id + '"' + (i === 0 ? '' : ' hidden') + '><p class="muted">' + esc(t.desc) + '</p><div class="tbody"></div></div>').join('');
-  TOOLS_ON.forEach(t => t.fn($('#tp-' + t.id + ' .tbody', el)));
+  TOOLS_ON.forEach(t => { const corps = $('#tp-' + t.id + ' .tbody', el); t.fn(corps); persisterManipulateur(corps, t.id); });
   $$('.chip[data-t]', el).forEach(b => b.addEventListener('click', () => {
     $$('.chip[data-t]', el).forEach(x => x.setAttribute('aria-selected', x === b));
     TOOLS_ON.forEach(t => { $('#tp-' + t.id, el).hidden = t.id !== b.dataset.t; });
