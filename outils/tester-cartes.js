@@ -25,5 +25,18 @@ for (const mat of ['algo', 'systeme', 'sql', 'management', 'web']) {
 }
 const moteur = fs.readFileSync(path.join(racine, 'assets', 'cartes.js'), 'utf8');
 ok(!/mdb1-v2|outils-fond-v1/.test(moteur), 'clés maths/outils intactes');
+/* Bug du 31 décembre 2026 : carte en <button> effondrée en petit carré sur
+   mobile et aucun retournement animé. Même structure que les cartes maths. */
+ok(!/<button[^>]*fcard-hub/.test(moteur), 'la carte n\'est pas un <button>');
+ok(moteur.includes('cartes-wrap') && moteur.includes('role="button"'), 'enveloppe + carte en div role=button');
+ok(moteur.includes("classList.toggle('flip'"), 'retournement en place par bascule de classe');
+const corpsRetourner = (moteur.match(/function retourner\(\) \{([\s\S]*?)\n    \}/) || [])[1] || '';
+ok(corpsRetourner && !/rendre\(\)|innerHTML/.test(corpsRetourner), 'le clic ne reconstruit pas la carte');
+const style = fs.readFileSync(path.join(racine, 'assets', 'cartes.css'), 'utf8');
+ok(/\.cartes-wrap\{[^}]*perspective:/.test(style), 'perspective sur l\'enveloppe');
+ok(/\.fcard-hub\{[^}]*min-height:(2[4-9][0-9]|[3-9][0-9][0-9])px/.test(style), 'hauteur minimale de carte suffisante');
+ok(/\.fcard-hub \.face\{[^}]*position:absolute;inset:0/.test(style), 'faces plein cadre');
+ok(/backface-visibility:hidden/.test(style) && /transition:transform/.test(style), 'faces masquées au dos + transition');
+ok(/\.fcard-hub\.flip \.back\{transform:rotateY\(0\)\}/.test(style), 'verso visible après retournement');
 if (erreurs) { console.error(erreurs + ' erreur(s)'); process.exit(1); }
 console.log('tester-cartes : OK');
